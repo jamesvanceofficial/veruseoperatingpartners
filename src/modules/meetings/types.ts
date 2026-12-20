@@ -12,6 +12,7 @@ export type Meeting = {
   /** Stage 50. Null length = not booked online. */
   duration_minutes: number | null;
   held_at: string | null;
+  missed_at: string | null;
   cancelled_at: string | null;
   agenda: string | null;
   notes: string | null;

@@ -5,7 +5,7 @@ const UNLISTED = ["/start", "/contact/thank-you", "/call"];
 const KNOWN = new Set<string>([...INDEXED_ROUTES.map((r) => r || "/"), ...UNLISTED]);
 
 /** True for a page whose address carries someone's private link. Ad tags never load there. */
-export const isPrivateLink = (path: string) => /^\/(book|call|stop)\/./.test(path);
+export const isPrivateLink = (path: string) => /^\/(book|call|stop|answer)\/./.test(path);
 
 /**
  * The page name to record, or null for anything that isn't a public page.

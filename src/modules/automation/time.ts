@@ -53,6 +53,12 @@ export function zonedToUtc(year: number, month: number, day: number, hour: numbe
   return null;
 }
 
+/** The calendar date (YYYY-MM-DD) an instant falls on in a time zone. */
+export function dateIn(at: Date, timeZone: string): string {
+  const p = zonedParts(at, timeZone);
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+}
+
 /** "09:00" or "09:00:00" as minutes past midnight. */
 export function minutesOf(time: string): number {
   const [h, m] = time.split(":").map(Number);

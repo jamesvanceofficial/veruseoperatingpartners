@@ -29,6 +29,8 @@ const PUBLIC_PATHS = [
   "/book",
   "/call",
   "/stop",
+  // Stage 51 — the "did the call happen?" buttons in James's email.
+  "/answer",
   // Stage 27 — static marketing imagery (product screenshots, photography)
   // under public/images/, referenced by plain <img> tags on public pages;
   // the middleware matcher only skips _next/static, not public/, so these

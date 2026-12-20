@@ -3,7 +3,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { stopEmails } from "@/modules/automation/leads";
 
 /**
- * Stage 50 — ends all automated email to the address behind the token. Used
+ * Stage 50 — ends follow-up and missed-call email to the address behind the token. Used
  * by the stop page (token in the body) and by the mail app's own
  * "Unsubscribe" button (token in the query, RFC 8058). POST only, so a
  * scanner that opens every link in an email can't trigger it.

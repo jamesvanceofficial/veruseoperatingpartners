@@ -3,6 +3,9 @@ import { getSessionUser, getMyProfile } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { AutomationSettingsForm } from "@/modules/automation/AutomationSettingsForm";
+import { listDaysOff, type DayOff } from "@/modules/automation/daysOff";
+import { DaysOffPanel } from "@/modules/automation/DaysOffPanel";
+import { dateIn } from "@/modules/automation/time";
 import { getAutomationSettings, type AutomationSettings } from "@/modules/automation/settings";
 import { BrandLogoUpload } from "@/modules/settings/BrandLogoUpload";
 
@@ -21,11 +24,15 @@ export default async function SettingsPage() {
   }
 
   let automation: AutomationSettings | null = null;
+  let daysOff: DayOff[] = [];
   if (canEdit) {
     try {
-      automation = await getAutomationSettings(await createServerSupabase());
+      const supabase = await createServerSupabase();
+      const loaded = await getAutomationSettings(supabase);
+      daysOff = await listDaysOff(supabase, dateIn(new Date(), loaded.booking_time_zone));
+      automation = loaded;
     } catch {
-      // The Stage 50 migration hasn't been run: the rest of Settings still works.
+      // The Stage 50/51 migrations haven't been run: the rest of Settings still works.
     }
   }
 
@@ -33,6 +40,7 @@ export default async function SettingsPage() {
     <PageShell title="Settings" subtitle="Brand and system configuration for COMPASS.">
       <BrandLogoUpload initialLogoUrl={logoUrl} canEdit={canEdit} />
       {automation ? <AutomationSettingsForm settings={automation} /> : null}
+      {automation ? <DaysOffPanel days={daysOff} /> : null}
     </PageShell>
   );
 }

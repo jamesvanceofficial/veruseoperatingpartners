@@ -1,27 +1,28 @@
-// Server-only. The background job: reminders, follow-ups, missed calls and
-// retries. Safe to run twice, or twice at once — every email is recorded
+// Server-only. The background job: reminders, follow-ups, "did the call
+// happen?" and retries. Safe to run twice, or twice at once — every email is recorded
 // under a unique key before it is sent (see email.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/seo";
 import { createAdminClient } from "@/shared/supabase/admin";
-import { getUpcomingBooking, leadOf, manageUrl, type Booking } from "./booking";
+import { leadOf, manageUrl, type Booking } from "./booking";
 import { deliverEmail, dropEmail, listOpenEmails, queueEmail } from "./email";
 import { bookUrl, isStillWaiting, type Lead } from "./leads";
-import { CALL_MINUTES, getAutomationSettings, type AutomationSettings } from "./settings";
-import { callReminder, followUp, missedCall, staffCallSoon } from "./templates";
-import { minutesOf, zonedParts, zonedToUtc } from "./time";
+import { dealMovedOn, missedEmailBlocked } from "./outcome";
+import { getAutomationSettings, type AutomationSettings } from "./settings";
+import { callReminder, followUp, staffCallQuestion, staffCallSoon } from "./templates";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 /** An email more than a day late is skipped, so switching a sequence back on never sends a backlog. */
 const GRACE = DAY;
+const QUESTION_DELAY = 15 * 60_000;
 
-type LiveMeeting = { id: string; scheduled_at: string | null; held_at: string | null; cancelled_at: string | null };
+type LiveMeeting = { id: string; scheduled_at: string | null; held_at: string | null; missed_at: string | null; cancelled_at: string | null };
 
 async function bookingsBetween(admin: SupabaseClient, from: Date, to: Date): Promise<{ booking: Booking; meeting: LiveMeeting }[]> {
   const { data, error } = await admin
     .from("call_bookings")
-    .select("*, meetings!inner(id, scheduled_at, held_at, cancelled_at)")
+    .select("*, meetings!inner(id, scheduled_at, held_at, missed_at, cancelled_at)")
     .eq("status", "booked")
     .gte("starts_at", from.toISOString())
     .lte("starts_at", to.toISOString())
@@ -107,46 +108,32 @@ async function queueFollowUps(admin: SupabaseClient, s: AutomationSettings, now:
   }
 }
 
-async function wasMissed(admin: SupabaseClient, booking: Booking, meeting: LiveMeeting, lead: Lead): Promise<boolean> {
-  if (meeting.held_at || meeting.cancelled_at) return false;
-  if (lead.opportunity_id) {
-    // Moving the deal on past the booked stage says the call happened (or no longer matters).
-    const { data, error } = await admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle();
-    if (error) throw error;
-    if (data && !["lead", "discovery_scheduled"].includes(data.stage as string)) return false;
-  }
-  return !(await getUpcomingBooking(admin, booking.visitor_email));
-}
-
-/** The morning after a call, in VERUS's own time zone. */
-function morningAfter(startsAt: string, s: AutomationSettings): number {
-  const p = zonedParts(new Date(startsAt), s.booking_time_zone);
-  const next = new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
-  const m = minutesOf(s.missed_send_time);
-  const at = zonedToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), Math.floor(m / 60), m % 60, s.booking_time_zone);
-  return at ? at.getTime() : Date.parse(startsAt) + DAY;
-}
-
-async function queueMissedCalls(admin: SupabaseClient, s: AutomationSettings, now: number): Promise<void> {
-  if (!s.missed_enabled) return;
-  for (const { booking, meeting } of await bookingsBetween(admin, new Date(now - 3 * DAY), new Date(now - CALL_MINUTES * 60_000))) {
-    const due = morningAfter(booking.starts_at, s);
-    // Past that same day, "yesterday" would no longer be true.
-    if (now < due || now >= due + 12 * HOUR) continue;
+/** Fifteen minutes after a call ends, ask James whether it happened. Nothing goes to the visitor unless he says it didn't. */
+async function queueOutcomeQuestions(admin: SupabaseClient, s: AutomationSettings, now: number): Promise<void> {
+  for (const { booking, meeting } of await bookingsBetween(admin, new Date(now - 2 * DAY), new Date(now))) {
+    const due = Date.parse(booking.ends_at) + QUESTION_DELAY;
+    if (now < due || now >= due + GRACE || !booking.answer_token) continue;
     const lead = await leadOf(admin, booking);
-    if (!lead || !(await wasMissed(admin, booking, meeting, lead))) continue;
+    if (!lead || meeting.cancelled_at || meeting.held_at || meeting.missed_at || (await dealMovedOn(admin, lead.opportunity_id))) continue;
     await queueEmail(admin, {
-      key: `missed_call:${booking.id}:${Date.parse(booking.starts_at)}`,
-      kind: "missed_call",
-      audience: "visitor",
-      to: booking.visitor_email,
-      stopToken: lead.stop_token,
+      key: `staff_call_outcome:${booking.id}:${Date.parse(booking.starts_at)}`,
+      kind: "staff_call_outcome",
+      audience: "staff",
       orgId: booking.org_id,
       leadId: lead.id,
       bookingId: booking.id,
       opportunityId: lead.opportunity_id,
-      content: missedCall({ name: booking.visitor_name, bookUrl: bookUrl(lead) }),
-      expiresAt: new Date(due + 12 * HOUR),
+      content: staffCallQuestion({
+        name: booking.visitor_name,
+        company: lead.company_name,
+        email: booking.visitor_email,
+        phone: booking.visitor_phone,
+        startsAt: booking.starts_at,
+        timeZone: s.booking_time_zone,
+        meetingUrl: `${SITE_URL}/meetings/${booking.meeting_id}`,
+        answerUrl: `${SITE_URL}/answer/${booking.answer_token}`,
+      }),
+      expiresAt: new Date(due + GRACE),
     });
   }
 }
@@ -162,11 +149,23 @@ async function deliverOpen(admin: SupabaseClient): Promise<number> {
         continue;
       }
     }
-    if ((email.kind.startsWith("reminder_") || email.kind === "staff_call_soon" || email.kind === "missed_call") && email.booking_id) {
-      const { data } = await admin.from("call_bookings").select("status, time_set_at").eq("id", email.booking_id).maybeSingle();
+    if ((email.kind.startsWith("reminder_") || email.kind === "staff_call_soon" || email.kind === "staff_call_outcome" || email.kind === "missed_call") && email.booking_id) {
+      const { data } = await admin.from("call_bookings").select("*, meetings!inner(id, scheduled_at, held_at, missed_at, cancelled_at)").eq("id", email.booking_id).maybeSingle();
       if (!data || data.status !== "booked" || Date.parse(data.time_set_at as string) > Date.parse(email.created_at)) {
         await dropEmail(admin, email.id, "The call was moved or cancelled");
         continue;
+      }
+      const { meetings: meeting, ...booking } = data as Booking & { meetings: LiveMeeting };
+      if (email.kind === "staff_call_outcome" && (meeting.held_at || meeting.missed_at)) {
+        await dropEmail(admin, email.id, "Already answered");
+        continue;
+      }
+      if (email.kind === "missed_call") {
+        const lead = await leadOf(admin, booking);
+        if (!meeting.missed_at || (await missedEmailBlocked(admin, booking, lead?.opportunity_id ?? null))) {
+          await dropEmail(admin, email.id, "No longer applies");
+          continue;
+        }
       }
     }
     await deliverEmail(admin, email.id);
@@ -192,7 +191,7 @@ async function pass(): Promise<number> {
   for (const [name, step] of [
     ["reminders", queueReminders],
     ["follow-ups", queueFollowUps],
-    ["missed calls", queueMissedCalls],
+    ["call questions", queueOutcomeQuestions],
   ] as const) {
     try {
       await step(admin, settings, now);

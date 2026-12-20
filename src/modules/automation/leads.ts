@@ -137,7 +137,7 @@ export async function getLeadPhone(admin: SupabaseClient, lead: Lead): Promise<s
   return (data?.phone as string) || null;
 }
 
-/** The stop link: ends all automated email to the address behind the token. Returns false for a token we don't know. */
+/** The stop link: ends follow-up and missed-call email to the address behind the token (see isStoppable). Returns false for a token we don't know. */
 export async function stopEmails(admin: SupabaseClient, token: string): Promise<boolean> {
   if (!isToken(token)) return false;
   const { data, error } = await admin.from("leads").select("email").eq("stop_token", token).maybeSingle();

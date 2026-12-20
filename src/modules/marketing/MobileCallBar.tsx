@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BOOK_A_CALL_HREF } from "./links";
 
-const NEVER_ON = ["/contact", "/book", "/call", "/stop"];
+const NEVER_ON = ["/contact", "/book", "/call", "/stop", "/answer"];
 
 /**
  * Phones only: one "Book a call" button fixed to the bottom of the screen,

@@ -4,6 +4,7 @@ import { submitContactInquiry } from "@/modules/marketing/data";
 import { SITE_URL } from "@/modules/marketing/seo";
 import { createMeeting } from "@/modules/meetings/data";
 import { transitionStage } from "@/modules/opportunities/stageTransition";
+import { listDaysOff } from "./daysOff";
 import { adminContact, newToken, normalizeEmail, queueEmail, senderAddress } from "./email";
 import { buildInvite } from "./ics";
 import { bookUrl, captureLead, getLatestLeadByEmail, getLeadByToken, getLeadPhone, isToken, type Lead } from "./leads";
@@ -29,6 +30,8 @@ export type Booking = {
   visitor_phone: string | null;
   visitor_time_zone: string;
   manage_token: string;
+  /** Good for one answer to "did the call happen?", for this time only. */
+  answer_token: string | null;
   invite_sequence: number;
   time_set_at: string;
   created_at: string;
@@ -53,7 +56,8 @@ export async function getOpenSlots(admin: SupabaseClient, settings: AutomationSe
   const now = new Date();
   const from = new Date(now.getTime() - 24 * 60 * MINUTE).toISOString();
   const to = new Date(now.getTime() + (BOOKING_WINDOW_DAYS + 1) * 24 * 60 * MINUTE).toISOString();
-  const [meetings, bookings] = await Promise.all([
+  const [daysOff, meetings, bookings] = await Promise.all([
+    listDaysOff(admin, from.slice(0, 10)),
     admin.from("meetings").select("id, scheduled_at, duration_minutes").is("cancelled_at", null).gte("scheduled_at", from).lte("scheduled_at", to).limit(1000),
     admin.from("call_bookings").select("id, starts_at, ends_at").eq("status", "booked").gte("starts_at", from).lte("starts_at", to).limit(1000),
   ]);
@@ -68,7 +72,7 @@ export async function getOpenSlots(admin: SupabaseClient, settings: AutomationSe
       }),
     ...(bookings.data ?? []).filter((b) => b.id !== moving?.id).map((b) => ({ start: Date.parse(b.starts_at as string), end: Date.parse(b.ends_at as string) })),
   ];
-  return openSlots(settings, busy, now);
+  return openSlots(settings, busy, now, daysOff);
 }
 
 const times = (startsAt: string, gapMinutes: number) => {
@@ -186,6 +190,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
       visitor_phone: phone,
       visitor_time_zone: input.timeZone,
       manage_token: newToken(),
+      answer_token: newToken(),
     })
     .select("*")
     .single();
@@ -220,7 +225,7 @@ export async function rescheduleCall(admin: SupabaseClient, booking: Booking, st
   if (!(await getOpenSlots(admin, settings, booking)).includes(startsAt)) throw new BookingError(TAKEN, 409, { taken: true });
   const { data, error } = await admin
     .from("call_bookings")
-    .update({ ...times(startsAt, settings.booking_gap_minutes), visitor_time_zone: timeZone, invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString() })
+    .update({ ...times(startsAt, settings.booking_gap_minutes), visitor_time_zone: timeZone, invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString(), answer_token: newToken(), answer_used_at: null })
     .eq("id", booking.id)
     .eq("status", "booked")
     .eq("invite_sequence", booking.invite_sequence)
@@ -231,7 +236,7 @@ export async function rescheduleCall(admin: SupabaseClient, booking: Booking, st
     throw error;
   }
   if (!data) throw new BookingError("This call was just changed. Reload the page to see it.", 409);
-  const { error: meetingError } = await admin.from("meetings").update({ scheduled_at: startsAt, held_at: null }).eq("id", booking.meeting_id);
+  const { error: meetingError } = await admin.from("meetings").update({ scheduled_at: startsAt, held_at: null, missed_at: null }).eq("id", booking.meeting_id);
   if (meetingError) throw meetingError;
   const moved = data as Booking;
   return { booking: moved, emails: await queueCallEmails(admin, "moved", moved, await leadOf(admin, moved), settings) };
@@ -275,9 +280,11 @@ export async function syncBookingWithMeeting(admin: SupabaseClient, meetingId: s
   const settings = await getAutomationSettings(admin);
   const { error } = await admin
     .from("call_bookings")
-    .update({ ...times(new Date(scheduledAt).toISOString(), settings.booking_gap_minutes), invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString() })
+    .update({ ...times(new Date(scheduledAt).toISOString(), settings.booking_gap_minutes), invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString(), answer_token: newToken(), answer_used_at: null })
     .eq("id", booking.id);
   if (error) console.error("[automation] booking did not follow its meeting's new time:", error.message);
+  // A new time is a new call: whatever was recorded about the old one no longer applies.
+  await admin.from("meetings").update({ held_at: null, missed_at: null }).eq("id", meetingId);
 }
 
 /** The confirmation to the visitor and the one to James, each with the calendar invite. */
@@ -346,7 +353,6 @@ async function queueCallEmails(admin: SupabaseClient, what: "booked" | "moved" |
           startsAt: booking.starts_at,
           timeZone: settings.booking_time_zone,
           meetingUrl,
-          missedOn: settings.missed_enabled,
         }),
         ...(staff.email && from
           ? {

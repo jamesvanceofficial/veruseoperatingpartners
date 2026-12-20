@@ -11,6 +11,7 @@ export type AutomationSettings = {
   booking_time_zone: string;
   booking_notice_hours: number;
   booking_gap_minutes: number;
+  block_federal_holidays: boolean;
   reminders_enabled: boolean;
   reminder_first_hours: number;
   reminder_second_hours: number;
@@ -25,7 +26,7 @@ export type AutomationSettings = {
 };
 
 const COLUMNS =
-  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, meta_pixel_id, google_tag_id";
+  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, meta_pixel_id, google_tag_id";
 
 export async function getAutomationSettings(supabase: SupabaseClient): Promise<AutomationSettings> {
   const { data, error } = await supabase.from("automation_settings").select(COLUMNS).eq("id", 1).single();
@@ -78,6 +79,7 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
       booking_time_zone: body.booking_time_zone,
       booking_notice_hours: notice,
       booking_gap_minutes: gap,
+      block_federal_holidays: body.block_federal_holidays === true,
       reminders_enabled: body.reminders_enabled === true,
       reminder_first_hours: first,
       reminder_second_hours: second,

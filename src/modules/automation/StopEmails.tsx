@@ -22,8 +22,8 @@ export function StopEmails({ token }: { token: string }) {
   }, [token]);
 
   const TEXT = {
-    working: ["One moment...", "We're stopping the email now."],
-    done: ["You're off the list.", "You won't get any more automated email from VERUS at this address. That includes call confirmations and reminders."],
+    working: ["One moment...", "We're stopping the follow-up email now."],
+    done: ["You're off the list.", "We won't send this address any more follow-up or missed-call email. If you book a call, you'll still get its confirmation, calendar invite and reminders, and any change to its time."],
     invalid: ["This link isn't valid.", "Open the stop link from the most recent email we sent you."],
     failed: ["That didn't go through.", "We couldn't save it. Please try again."],
   }[state];

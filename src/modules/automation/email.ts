@@ -34,6 +34,9 @@ export async function adminContact(admin: SupabaseClient): Promise<{ id: string 
   return { id: (data?.id as string) ?? null, email: (data?.email as string) ?? process.env.LEAD_NOTIFICATION_TO ?? null };
 }
 
+/** What the stop link ends. Anything about a call the person booked themselves, and the first reply to a form they sent, still arrives. */
+export const isStoppable = (kind: string) => kind.startsWith("followup_") || kind === "missed_call";
+
 export async function hasStopped(admin: SupabaseClient, email: string): Promise<boolean> {
   const { data, error } = await admin.from("email_stops").select("email").eq("email", normalizeEmail(email)).maybeSingle();
   if (error) throw error;
@@ -52,6 +55,8 @@ export type QueueInput = {
   invite?: { ics: string; method: "REQUEST" | "CANCEL" };
   /** After this, a late or retried send would be wrong (a reminder for a call that already started). */
   expiresAt: Date;
+  /** Hold it until then; the background job sends it. */
+  notBefore?: Date;
 } & ({ audience: "visitor"; to: string; stopToken: string } | { audience: "staff" });
 
 type Payload = { html: string; text: string; log: string; stopToken: string | null; invite: { ics: string; method: string } | null };
@@ -77,6 +82,7 @@ export async function queueEmail(admin: SupabaseClient, input: QueueInput): Prom
       subject: input.content.subject.replace(/[\r\n]+/g, " ").slice(0, 200),
       payload,
       expires_at: input.expiresAt.toISOString(),
+      not_before: input.notBefore?.toISOString() ?? null,
     })
     .select("id")
     .single();
@@ -90,6 +96,7 @@ export async function queueEmail(admin: SupabaseClient, input: QueueInput): Prom
 type Row = {
   id: string;
   dedupe_key: string;
+  kind: string;
   audience: "visitor" | "staff";
   org_id: string;
   opportunity_id: string | null;
@@ -100,6 +107,7 @@ type Row = {
   attempts: number;
   attempted_at: string | null;
   expires_at: string;
+  not_before: string | null;
   log_id: string | null;
 };
 
@@ -109,6 +117,7 @@ export async function deliverEmail(admin: SupabaseClient, id: string): Promise<v
     const { data } = await admin.from("automated_emails").select("*").eq("id", id).maybeSingle();
     const row = data as Row | null;
     if (!row || row.attempts >= MAX_ATTEMPTS) return;
+    if (row.not_before && Date.parse(row.not_before) > Date.now()) return;
     const interrupted = row.status === "sending" && Date.now() - Date.parse(row.attempted_at ?? "") > CLAIM_TIMEOUT_MS;
     if (row.status !== "queued" && row.status !== "failed" && !interrupted) return;
 
@@ -123,8 +132,8 @@ export async function deliverEmail(admin: SupabaseClient, id: string): Promise<v
     if (claimError) throw claimError;
     if (!claimed?.length) return;
 
-    if (row.audience === "visitor" && (await hasStopped(admin, row.recipient))) {
-      return await finish(admin, row, { status: "stopped", result: "Not sent: they asked for no more automated email" });
+    if (row.audience === "visitor" && isStoppable(row.kind) && (await hasStopped(admin, row.recipient))) {
+      return await finish(admin, row, { status: "stopped", result: "Not sent: they asked for no more follow-up email" });
     }
     if (Date.parse(row.expires_at) <= Date.now()) {
       return await finish(admin, row, { status: "failed", attempts: MAX_ATTEMPTS, error: "Too late to send", result: "Not sent: too late to be useful" });
@@ -224,13 +233,14 @@ export async function sendNow(admin: SupabaseClient, input: QueueInput): Promise
 
 export type OpenEmail = { id: string; kind: string; lead_id: string | null; booking_id: string | null; created_at: string };
 
-/** Everything recorded but not yet sent: new, failed, or interrupted mid-send. */
+/** Everything recorded, due and not yet sent: new, failed, or interrupted mid-send. */
 export async function listOpenEmails(admin: SupabaseClient): Promise<OpenEmail[]> {
   const { data, error } = await admin
     .from("automated_emails")
     .select("id, kind, lead_id, booking_id, created_at")
     .in("status", ["queued", "sending", "failed"])
     .lt("attempts", MAX_ATTEMPTS)
+    .or(`not_before.is.null,not_before.lte."${new Date().toISOString()}"`)
     .order("created_at", { ascending: true })
     .limit(200);
   if (error) throw error;

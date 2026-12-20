@@ -9,6 +9,8 @@ export type EmailContent = {
   /** Paragraphs; an array is a numbered list. */
   body: (string | string[])[];
   button?: { label: string; url: string };
+  /** Two or more equal choices, one under the other. */
+  choices?: { label: string; url: string }[];
   /** Plain links under the button. */
   links?: { label: string; url: string }[];
   after?: string[];
@@ -132,10 +134,11 @@ export function callReminder(p: Call & { hours: number }): EmailContent {
   };
 }
 
-export function missedCall(p: { name: string; bookUrl: string }): EmailContent {
+/** `day` says when the call was, as of the day this goes out: "yesterday", "today" or "on Monday, January 4". */
+export function missedCall(p: { name: string; bookUrl: string; day: string }): EmailContent {
   return {
     subject: "We missed each other. Pick a new time?",
-    body: [greeting(p.name), "We didn't get to talk yesterday. If you still want the call, pick a new time and we'll start fresh."],
+    body: [greeting(p.name), `We didn't get to talk ${p.day}. If you still want the call, pick a new time and we'll start fresh.`],
     button: { label: "Pick a new time", url: p.bookUrl },
     after: ["If we did talk, ignore this one."],
   };
@@ -143,13 +146,13 @@ export function missedCall(p: { name: string; bookUrl: string }): EmailContent {
 
 type StaffCall = { name: string; company: string; email: string; phone: string | null; startsAt: string; timeZone: string; meetingUrl: string };
 
-export function staffCallNotice(what: "booked" | "moved" | "cancelled", p: StaffCall & { missedOn: boolean }): EmailContent {
+export function staffCallNotice(what: "booked" | "moved" | "cancelled", p: StaffCall): EmailContent {
   return {
     subject: `Call ${what}: ${p.name}, ${p.company}, ${formatCallTime(p.startsAt, p.timeZone)}`,
     body: [
       `${p.name} from ${p.company} ${what === "booked" ? "booked a call for" : what === "moved" ? "moved their call to" : "cancelled their call on"} ${formatCallTime(p.startsAt, p.timeZone)}.`,
       `Phone: ${p.phone ?? "not given"}. Email: ${p.email}.`,
-      ...(what === "cancelled" || !p.missedOn ? [] : ["After the call, open the meeting and press Mark as held. Otherwise they get a missed-call email the next morning."]),
+      ...(what === "cancelled" ? [] : ["After the call you'll get an email asking if it happened."]),
     ],
     links: [{ label: "Open the meeting in COMPASS", url: p.meetingUrl }],
   };
@@ -162,8 +165,22 @@ export function staffCallSoon(p: StaffCall & { hours: number }): EmailContent {
   };
 }
 
+export function staffCallQuestion(p: StaffCall & { answerUrl: string }): EmailContent {
+  return {
+    subject: `${p.name}, ${p.company} — did the call happen?`,
+    body: [`Your call with ${p.name} from ${p.company} was set for ${formatCallTime(p.startsAt, p.timeZone)}.`, "No-show sends them an email offering a new time. If you don't answer, the call counts as held and they get nothing."],
+    choices: [
+      { label: "Call happened", url: `${p.answerUrl}?call=happened` },
+      { label: "No-show", url: `${p.answerUrl}?call=no-show` },
+    ],
+    links: [{ label: "Open the meeting in COMPASS", url: p.meetingUrl }],
+  };
+}
+
 // ---------- layout ----------
 
+/** Says only what the link does: confirmations and reminders for a call they book still arrive. */
+const STOP_LABEL = "Stop follow-up email from VERUS";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
@@ -179,21 +196,23 @@ export function renderEmail(c: EmailContent, stopUrl: string | null): { html: st
 <tr><td style="padding:28px;${FONT};font-size:16px;line-height:1.55;color:#08090b">
 ${c.body.map((b) => (Array.isArray(b) ? `<ol style="margin:0 0 16px;padding-left:22px">${b.map((li) => `<li style="margin:0 0 8px">${esc(li)}</li>`).join("")}</ol>` : p(b))).join("\n")}
 ${c.button ? `<p style="margin:8px 0 24px"><a href="${esc(c.button.url)}" style="display:inline-block;background:#c4f43b;color:#08090b;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px">${esc(c.button.label)}</a></p>` : ""}
+${(c.choices ?? []).map((b) => `<p style="margin:8px 0 12px"><a href="${esc(b.url)}" style="display:block;background:#c4f43b;color:#08090b;font-weight:700;text-align:center;text-decoration:none;padding:16px 26px;border-radius:999px">${esc(b.label)}</a></p>`).join("\n")}
 ${c.links?.length ? `<p style="margin:0 0 16px">${c.links.map((l) => `<a href="${esc(l.url)}" style="color:#08090b;font-weight:600">${esc(l.label)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</p>` : ""}
 ${(c.after ?? []).map(p).join("\n")}${sign}
 </td></tr>
-${stopUrl ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FONT};font-size:13px;line-height:1.5;color:#5a5c63">VERUS Operating Partners, ${SITE_ADDRESS}<br><a href="${esc(stopUrl)}" style="color:#5a5c63">Stop all automated email from VERUS</a></td></tr>` : ""}
+${stopUrl ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FONT};font-size:13px;line-height:1.5;color:#5a5c63">VERUS Operating Partners, ${SITE_ADDRESS}<br><a href="${esc(stopUrl)}" style="color:#5a5c63">${STOP_LABEL}</a></td></tr>` : ""}
 </table></td></tr></table></body></html>`;
 
   const lines = (withLinks: boolean) =>
     [
       ...c.body.map((b) => (Array.isArray(b) ? b.map((li, i) => `${i + 1}. ${li}`).join("\n") : b)),
       ...(c.button ? [withLinks ? `${c.button.label}: ${c.button.url}` : `[${c.button.label}]`] : []),
+      ...(c.choices ?? []).map((b) => (withLinks ? `${b.label}: ${b.url}` : `[${b.label}]`)),
       ...(c.links?.length ? [c.links.map((l) => (withLinks ? `${l.label}: ${l.url}` : `[${l.label}]`)).join("\n")] : []),
       ...(c.after ?? []),
     ].join("\n\n");
   const text = stopUrl
-    ? `${lines(true)}\n\nJames Vance\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\nStop all automated email from VERUS: ${stopUrl}\n`
+    ? `${lines(true)}\n\nJames Vance\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\n${STOP_LABEL}: ${stopUrl}\n`
     : `${lines(true)}\n`;
   return { html, text, log: lines(false) };
 }

@@ -6,7 +6,7 @@ const FIRST_RUN_DELAY_MS = 30 * 1000;
 const INTERVAL_MS = 5 * 60 * 1000;
 const globalFlag = globalThis as unknown as { __verusAutomationSchedulerStarted?: boolean };
 
-/** Reminders, follow-ups and missed calls: 30 seconds after boot, then every 5 minutes. Failures are logged, never thrown. */
+/** Reminders, follow-ups and "did the call happen?": 30 seconds after boot, then every 5 minutes. Failures are logged, never thrown. */
 export function startAutomationScheduler(): void {
   if (globalFlag.__verusAutomationSchedulerStarted) return;
   globalFlag.__verusAutomationSchedulerStarted = true;

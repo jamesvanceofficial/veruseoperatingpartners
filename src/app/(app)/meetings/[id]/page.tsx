@@ -61,7 +61,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
           <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{meeting.title}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Badge tone={MEETING_TYPE_TONE[meeting.meeting_type]}>{MEETING_TYPE_LABELS[meeting.meeting_type]}</Badge>
-            {meeting.cancelled_at ? <Badge tone="red">Cancelled</Badge> : meeting.held_at ? <Badge tone="green">Held</Badge> : null}
+            {meeting.cancelled_at ? <Badge tone="red">Cancelled</Badge> : meeting.held_at ? <Badge tone="green">Held</Badge> : meeting.missed_at ? <Badge tone="yellow">No-show</Badge> : null}
             {orgName ? (
               <Link href={`/organizations/${meeting.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
                 {orgName}
@@ -97,7 +97,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
         )}
       </Card>
 
-      {booking ? <CallPanel meetingId={id} booking={booking} heldAt={meeting.held_at} cancelled={Boolean(meeting.cancelled_at)} /> : null}
+      {booking ? <CallPanel meetingId={id} booking={booking} outcome={meeting.held_at ? "held" : meeting.missed_at ? "no_show" : null} started={new Date(booking.starts_at) <= new Date()} cancelled={Boolean(meeting.cancelled_at)} /> : null}
 
       <RecordSection label="Agenda" content={meeting.agenda} />
       <RecordSection label="Notes" content={meeting.notes} />

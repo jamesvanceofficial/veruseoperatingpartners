@@ -2056,8 +2056,8 @@ row beside the CRM records. Only leads with a row are ever followed up, so
 nobody already in the CRM gets email. The row holds the private
 `booking_token` (`/book/<token>`), the `stop_token` (`/stop/<token>`) and the
 first source. `/stop` sends its request from the browser (POST), so email
-scanners opening links can't trigger it; `email_stops` then blocks every
-visitor email to that address, confirmations included.
+scanners opening links can't trigger it; `email_stops` then blocks the
+follow-up and missed-call emails to that address (Stage 51).
 
 *Booking*: `slots.ts` (pure) lists open half-hour starts; `getOpenSlots()`
 feeds it every uncancelled meeting (no length set = 60 minutes) and booking.
@@ -2075,8 +2075,7 @@ visitor; the "Reschedule or cancel" button on the meeting page does.
 the Stripe scheduler in `instrumentation.ts`. Follow-ups stop on a booking, a
 stop, a newer form from the same address, or the opportunity leaving Lead. An
 email more than a day late is skipped, so switching a sequence on never sends
-a backlog. A call is missed when it isn't marked held (`meetings.held_at`,
-"Mark as held" on the meeting) and its opportunity hasn't moved on.
+a backlog. Missed calls: see Stage 51.
 
 *Traffic*: `SiteTracker` posts to `/api/public/track` from the marketing
 layout, `/scan` and `/start`; any new public page outside that layout needs
@@ -2090,6 +2089,33 @@ under the caller's RLS.
 *Times*: the server runs in UTC, so a server-formatted time is hours off.
 Show a meeting, email or lead time with `LocalTime` (`shared/ui/`), which
 uses the viewer's own time zone and names it.
+
+**No manual trap, days off, stop link (Stage 51)** — principle: nothing may
+go wrong for a lead because James did not press something.
+
+*Call outcomes* (`outcome.ts`): silence counts as held. `meetings.held_at`
+and `missed_at` both null means nobody has said, and nothing is sent. Fifteen
+minutes after a booked call ends, the job emails James "did the call happen?"
+with two no-login buttons (`/answer/<token>?call=happened|no-show`). The page
+records the answer with a POST on load, so mail scanners can't answer.
+`answer_token` belongs to one booked time (a new time gets a new one) and the
+first answer settles it; corrections go through "Mark as held" / "Mark as
+no-show" on the meeting (`/api/meetings/[id]/outcome`). Only a no-show queues
+the missed-call email: now, or through `automated_emails.not_before` at the
+next `missed_send_time` when outside sending hours (that time to 8:00 PM,
+booking time zone). It is dropped if the deal moved past Discovery Scheduled,
+they rebooked, or it was corrected to held first. Never send a visitor email
+because an answer is missing.
+
+*Days off*: `slots.ts` skips `isFederalHoliday()` (`holidays.ts`, any year,
+the holiday and its observed weekday) while
+`automation_settings.block_federal_holidays` is on, and every range in
+`booking_days_off`. Neither touches calls already booked.
+
+*Stop link*: `isStoppable()` in `email.ts` is the one list of what it ends:
+`followup_*` and `missed_call`. Email about a call the person booked, and the
+first reply to a form they sent, always goes. A new marketing-type email must
+be added there.
 
 ## Migrations rule
 
@@ -2578,6 +2604,12 @@ other table below is still staff-write-only, no exceptions.
   `communication_log.recipient`/`result`. `leads`, `call_bookings` and
   `automated_emails` cascade with their organization; `page_views` holds
   nothing that identifies a person and is not tied to one.
+- `booking_days_off` (Stage 51, migration `0064`) — starts_on/ends_on,
+  inclusive dates in the booking time zone. Staff-only read, no write policy.
+  The same migration added `meetings.missed_at`,
+  `call_bookings.answer_token`/`answer_used_at`,
+  `automated_emails.not_before` and
+  `automation_settings.block_federal_holidays`.
 - Storage bucket `brand` (public) — the one working Settings feature this
   stage: brand logo upload, staff-only write.
 

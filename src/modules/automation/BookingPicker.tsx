@@ -37,7 +37,7 @@ export function BookingPicker({ booker, heading = "Pick a time for your call." }
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<{ text: string; manage?: string } | null>(null);
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState<{ startsAt: string; manage: string; emailed: boolean } | null>(null);
+  const [done, setDone] = useState<{ startsAt: string; manage: string } | null>(null);
   const [reload, setReload] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const confirmation = useRef<HTMLDivElement>(null);
@@ -144,7 +144,7 @@ export function BookingPicker({ booker, heading = "Pick a time for your call." }
         <h2 className="text-[28px] leading-tight sm:text-[32px]">{booker.kind === "call" ? "Your call has moved." : "You're booked."}</h2>
         <p className="text-[19px] font-semibold leading-snug text-[var(--accent)]">{formatCallTime(done.startsAt, timeZone)}</p>
         <p className="text-[16px] leading-relaxed text-[var(--muted)]">
-          {done.emailed ? "A confirmation with a calendar invite is on its way to your inbox." : "You asked us for no more automated email, so there's no confirmation coming. Keep the link below to change or cancel the call."}
+          A confirmation with a calendar invite is on its way to your inbox.
         </p>
         {/* A plain link: a full page load, so nothing on this page follows them to their private one. */}
         <a href={`/call/${done.manage}`} className="self-start text-[16px] font-semibold underline underline-offset-4">

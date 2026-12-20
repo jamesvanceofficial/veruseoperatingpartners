@@ -32,11 +32,11 @@ function Group({ title, note, toggle, children }: { title: string; note: string;
   );
 }
 
-function Toggle({ name, on }: { name: string; on: boolean }) {
+function Toggle({ name, on, label = "On" }: { name: string; on: boolean; label?: string }) {
   return (
     <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--cream)]">
       <input type="checkbox" name={name} defaultChecked={on} className="h-4 w-4 accent-[var(--gold)]" />
-      On
+      {label}
     </label>
   );
 }
@@ -52,7 +52,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
     const form = new FormData(e.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(form.entries());
     body.booking_days = form.getAll("booking_days").map(Number);
-    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled"]) body[key] = form.has(key);
+    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled", "block_federal_holidays"]) body[key] = form.has(key);
     setSaving(true);
     setMessage(null);
     const res = await fetch("/api/settings/automation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -101,6 +101,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
           {number("booking_notice_hours", "Minimum notice (hours)", 0, 336)}
           {number("booking_gap_minutes", "Gap (minutes)", 0, 240)}
         </div>
+        <Toggle name="block_federal_holidays" on={settings.block_federal_holidays} label="Block US federal holidays" />
       </Group>
 
       <Group title="Call reminders" note="Emails to the visitor before a booked call. You get one line at the second reminder." toggle={<Toggle name="reminders_enabled" on={settings.reminders_enabled} />}>
@@ -124,10 +125,10 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
 
       <Group
         title="Missed calls"
-        note="One email the next morning offering a new time, when a booked call passes and its meeting isn't marked as held."
+        note="One email offering a new time, sent only when you say a call was a no-show. It goes out right away, or at this time if you answer outside sending hours (which end at 8:00 PM)."
         toggle={<Toggle name="missed_enabled" on={settings.missed_enabled} />}
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{time("missed_send_time", "Send at")}</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{time("missed_send_time", "Sending starts at")}</div>
       </Group>
 
       <Group title="Ad tracking" note="Optional. Each tag loads on the public pages only while its ID is filled in, and reports form submissions and booked calls.">
