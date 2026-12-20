@@ -11,8 +11,8 @@ const DESCRIPTION =
 export const metadata = pageMetadata({ title: "AI That Does Real Work in Your Company | VERUS", description: DESCRIPTION, path: "/ai" });
 
 const PRINCIPLES = [
-  { title: "It works from your facts", body: "The AI reads your schedule, your customers and your rules. When the answer isn't there, it asks a person." },
-  { title: "You set the limits", body: "We agree what it may do alone and what waits for a yes. Anything that moves money can be set to wait." },
+  { title: "It works from your facts", body: "The AI reads your schedule, your customers and your rules. You decide what it does when the answer isn't there." },
+  { title: "You set the limits", body: "You decide how much it does on its own. It can run fully by itself, moving money, making calls, sending messages and launching ads, or stop for your approval wherever you want it to. We build it to your rules." },
   { title: "Everything is on the record", body: "Each action is logged in the system, so you can see what was done, when, and what it was based on." },
 ];
 
@@ -49,9 +49,9 @@ export default function AiPage() {
       <Band tone="raised">
         <BandHeading title="How we put AI to work" />
         <MethodSteps
-          find="We look at where your people lose hours and where things get missed, and find the work AI can do reliably. Sometimes the answer is a simpler fix, and we say so."
-          build="We connect it to your systems, start it on one job, and run it beside your people until the work is right."
-          run="We review what it did every month, correct it, and give it more to do as it earns it."
+          find="We look at where your people lose hours and where things get missed, and find the work worth handing to AI. Sometimes the answer is a simpler fix, and we say so."
+          build="We connect it to your systems, start it on one job, and run it beside your people for as long as you want."
+          run="We review what it did every month, correct it, and give it more to do whenever you want it to take more."
         />
       </Band>
 

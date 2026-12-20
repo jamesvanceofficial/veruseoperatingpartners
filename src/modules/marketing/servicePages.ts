@@ -37,7 +37,7 @@ export type ServicePage = {
 };
 
 const REL = {
-  agents: { href: "/ai/ai-agents", label: "AI agents", short: "AI that does a whole job and brings you the decisions." },
+  agents: { href: "/ai/ai-agents", label: "AI agents", short: "AI that does a whole job, by your rules." },
   office: { href: "/ai/ai-office-staff", label: "AI office staff", short: "AI that reads, files and prepares the office paperwork." },
   dispatch: { href: "/ai/ai-dispatch-and-scheduling", label: "AI dispatch and scheduling", short: "AI that matches the work to the right available person." },
   customers: { href: "/ai/ai-customer-assistants", label: "AI customer assistants", short: "AI that answers customers at any hour, from your own facts." },
@@ -66,19 +66,19 @@ export const SERVICE_PAGES: ServicePage[] = [
   {
     path: "/ai/ai-agents",
     name: "AI agents",
-    short: "AI that does a whole job, step by step, and brings you only the decisions that need you.",
+    short: "AI that does a whole job, step by step, and brings you the decisions you want to make.",
     metaTitle: "AI Agents for Owner-Run Companies | VERUS",
     metaDescription:
       "An AI agent does a whole job, checks its own list and brings the owner the decisions. VERUS designs, builds and runs AI agents for owner-run companies.",
     serviceType: "AI agent design, development and operation",
     scenario: "agents",
     h1: "AI agents that finish the job.",
-    lead: "An agent works through a job the way a good employee would: it checks, sorts, prepares and follows up. Then it brings you the few decisions that need an owner.",
+    lead: "An agent works through a job the way a good employee would: it checks, sorts, prepares and follows up. You choose which decisions it makes itself and which come to you.",
     plain: {
       title: "A chatbot answers questions. An agent does the work.",
       body: [
         "You give an agent a job, the information it needs, and the rules it must follow. It runs on a schedule or whenever something happens, and works through the steps in order.",
-        "It writes down everything it did. Where the rules say a person decides, it stops, lays out the choice and waits for a yes.",
+        "It writes down everything it did. Where you want to decide, it stops and lays out the choice. Everywhere else, it carries on.",
       ],
     },
     problem: {
@@ -91,9 +91,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     build: {
       title: "How we build an agent",
-      find: "We pick one job worth handing over: repeated often, easy to check, expensive when it slips. We agree what the agent may do alone and what always waits for you.",
+      find: "We pick one job worth handing over: repeated often, easy to check, expensive when it slips. You decide what the agent does alone and what comes to you first.",
       build: "We connect it to your systems and run it beside the person who does the job today. We compare its work with theirs until you trust it.",
-      run: "We watch its work every month, correct it when your business changes, and hand it the next job when the first one is steady.",
+      run: "We watch its work every month, correct it when your business changes, and hand it the next job when you want to.",
     },
     connects: {
       title: "What it connects to",
@@ -106,14 +106,14 @@ export const SERVICE_PAGES: ServicePage[] = [
       note: "It scans, prices and reconciles overnight. Nothing moves money until somebody approves it.",
     },
     faq: [
-      { question: "Will an agent act without my approval?", answer: "Only where you have said it can. We agree the limits before we build. Anything that moves money or makes a promise to a customer can be set to wait for a person." },
+      { question: "Will an agent act without my approval?", answer: "If you want it to. It can run fully by itself, including moving money and making promises to customers, or stop for your approval wherever you choose. We build it to your rules." },
       { question: "What happens when it gets something wrong?", answer: "Every action is logged, so you can see what it did and what information it used. We correct the rule behind the mistake, and that work is part of running it every month." },
       { question: "Do I have to replace the software I have?", answer: "Not always. If your current tools can be connected, the agent works with them. If they can't, we tell you before we build anything." },
-      { question: "Does it replace my people?", answer: "It takes over the checking, sorting and chasing. Your people keep the judgment, the relationships and the work that has to be done by hand." },
+      { question: "Does it replace my people?", answer: "That is up to you. It can take over the checking, sorting and chasing so your people can do other work, or it can run the whole job. You decide where people stay involved." },
       AI_COST,
     ],
     related: [REL.office, REL.dispatch, REL.software],
-    cta: { heading: "Which job would you hand over first?", line: "Tell us on one call. We'll tell you whether an agent can do it." },
+    cta: { heading: "Which job would you hand over first?", line: "Tell us on one call. We'll tell you how we'd build it." },
   },
   {
     path: "/ai/ai-office-staff",
@@ -125,12 +125,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI back-office automation",
     scenario: "office",
     h1: "AI office staff for the paperwork.",
-    lead: "The invoices, forms, records and reminders still have to get done. We build AI that does the reading, typing and chasing, and leaves your office the parts that need a person.",
+    lead: "The invoices, forms, records and reminders still have to get done. We build AI that does the reading, typing and chasing, and leaves your office the parts you want to keep.",
     plain: {
       title: "Think of it as a careful clerk who never falls behind.",
       body: [
         "A document or a request comes in. The AI reads it, works out what it is, matches it to the right job or customer, and prepares the next step.",
-        "Your office checks and approves. The record is already filled in, so nobody types the same thing twice.",
+        "Your office can approve each item or let it go straight through. The record is already filled in, so nobody types the same thing twice.",
       ],
     },
     problem: {
@@ -144,7 +144,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build AI office staff",
       find: "We follow your paperwork from the moment it arrives to the moment it is filed, and find where it stops and who is waiting on it.",
-      build: "We set up the AI on one type of paperwork first, with your people checking each item. Once it is right, we add the next type.",
+      build: "We set up the AI on one type of paperwork, then add the next. Your people check every item, some of them or none. You choose.",
       run: "We handle the exceptions, the new forms and the changed rules every month, so it keeps pace with the company.",
     },
     connects: {
@@ -158,10 +158,10 @@ export const SERVICE_PAGES: ServicePage[] = [
       note: "W2D LeadFlow is a system we built, not an example of AI office staff. It shows the groundwork: one record for each job, with the invoice built from it.",
     },
     faq: [
-      { question: "What kind of office work can it do?", answer: "Reading and sorting incoming documents, preparing invoices, matching bills to jobs, updating records, drafting routine emails and chasing what is missing. If the work follows rules you could explain to a new hire, it is worth looking at." },
-      { question: "Who checks its work?", answer: "Your people do, at the points you choose. Early on they check everything. As it proves itself, they check the exceptions." },
-      { question: "Is our information kept private?", answer: "We agree what the AI can see before we connect it, and limit it to what the job needs. You approve that list." },
-      { question: "How is this different from a virtual assistant?", answer: "A virtual assistant is a person who handles calls, judgment and changing situations. AI office staff handles the repeated reading and typing. Many companies will want both working in the same system." },
+      { question: "What kind of office work can it do?", answer: "Reading and sorting incoming documents, preparing invoices, matching bills to jobs, updating records, drafting routine emails and chasing what is missing. If your office does something else by hand, tell us and we will build for it." },
+      { question: "Who checks its work?", answer: "Whoever you choose, at the points you choose. It can also run without a check, and you can change that at any time." },
+      { question: "Is our information kept private?", answer: "You decide what the AI can see, and we connect it to that. You can change the list at any time." },
+      { question: "How is this different from a virtual assistant?", answer: "A virtual assistant is a person who handles calls, judgment and changing situations. AI office staff is software that does the work you give it, by itself or with your approval. Many companies will want both working in the same system." },
       AI_COST,
     ],
     related: [REL.agents, REL.va, REL.processes],
@@ -177,12 +177,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI dispatch and scheduling systems",
     scenario: "dispatch",
     h1: "AI dispatch that fills the schedule.",
-    lead: "A job comes in or someone calls out. The AI checks who is qualified, free and close enough, makes the match and tells everyone. Your dispatcher handles the exceptions.",
+    lead: "A job comes in or someone calls out. The AI checks who is qualified, free and close enough, makes the match and tells everyone. Your dispatcher steps in wherever you want them to.",
     plain: {
       title: "It knows your rules and checks every one of them.",
       body: [
         "A good dispatcher carries a hundred rules in their head: who is certified, who is near their hours limit, which customer wants which crew. We put those rules into the system.",
-        "The AI applies them to every job and every change, day or night. When nothing fits the rules, it says so and asks a person.",
+        "The AI applies them to every job and every change, day or night. When nothing fits, it does what you have told it to: ask a person, or make the closest match.",
       ],
     },
     problem: {
@@ -196,7 +196,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build AI dispatch",
       find: "We sit with whoever runs your schedule and write down the rules they actually use, including the ones nobody has said out loud.",
-      build: "We build the schedule and the dispatch desk first. Then the AI suggests matches for your dispatcher to approve, until you are ready to let it assign.",
+      build: "We build the schedule and the dispatch desk first. Then the AI assigns the work by itself or suggests matches for your dispatcher to approve, whichever you want.",
       run: "We adjust the rules as you add people, sites and customers, and keep pay and billing tied to the same record.",
     },
     connects: {
@@ -222,18 +222,18 @@ export const SERVICE_PAGES: ServicePage[] = [
   {
     path: "/ai/ai-customer-assistants",
     name: "AI customer assistants",
-    short: "AI that answers customers at any hour, books the work and hands the rest to your team.",
+    short: "AI that answers customers at any hour, books the work and hands over whatever you want your team to handle.",
     metaTitle: "AI Customer Assistants for Service Companies | VERUS",
     metaDescription:
       "AI that answers customer questions from your own facts, takes bookings at any hour and hands people over to your team. Built and run by VERUS.",
     serviceType: "AI customer service assistants",
     scenario: "customers",
     h1: "AI customer assistants that answer.",
-    lead: "People ask about hours, availability, service areas and where their order is. The AI answers from your own information, books what it can, and passes the rest to a person with the whole conversation attached.",
+    lead: "People ask about hours, availability, service areas and where their order is. The AI answers from your own information, books the work, and passes on whatever you want a person to handle, with the whole conversation attached.",
     plain: {
       title: "It knows your business because we teach it your business.",
       body: [
-        "We give it your services, your service area, your calendar and your rules. It answers from those. When it doesn't know, it says so and brings in your team.",
+        "We give it your services, your service area, your calendar and your rules. It answers from those. You decide what it does when the answer isn't there: say so, take a message or bring in your team.",
         "Customers are told they are talking to an assistant, and they can ask for a person at any point.",
       ],
     },
@@ -247,7 +247,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     build: {
       title: "How we build a customer assistant",
-      find: "We read through the questions your customers really ask and sort out which ones have a clear answer and which ones need a person.",
+      find: "We read through the questions your customers really ask and sort them with you. You choose which ones the AI handles and which go to a person.",
       build: "We write the answers with you, connect your calendar, and test it on real questions before any customer sees it.",
       run: "We review its conversations every month, fix weak answers, and add what customers have started asking about.",
     },
@@ -263,7 +263,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     faq: [
       { question: "Will customers know it is AI?", answer: "Yes. We build it to say so, and to offer a person whenever the customer asks for one." },
-      { question: "What stops it making things up?", answer: "It answers from the information you approve. When a question falls outside that, it takes the details and passes them to your team." },
+      { question: "What stops it making things up?", answer: "It answers from the information you approve. When a question falls outside that, it does what you have told it to, such as taking the details for your team." },
       { question: "Can it take bookings?", answer: "Yes, when it is connected to your calendar. You decide whether it confirms a booking itself or holds the time until someone on your team agrees." },
       { question: "Does it work on the phone as well as the website?", answer: "It can. We usually start where most of your questions already arrive, get that right, then add the next channel." },
       AI_COST,
@@ -315,9 +315,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     faq: [
       { question: "Do I need a build first?", answer: "No. Marketing can start at any time: before, during or after a build. If leads have nowhere to land, we'll tell you, because that is worth fixing first." },
-      { question: "Which platforms do you advertise on?", answer: "The ones your customers use. We decide that after looking at who buys from you and how they find you, not before." },
+      { question: "Which platforms do you advertise on?", answer: "Any you want. We look at who buys from you and how they find you, tell you where we would start, and you choose." },
       { question: "Do you guarantee a number of leads?", answer: "No. Nobody can promise that honestly. We report on what the ads produced, including when they underperform, and change course on that." },
-      { question: "Can you work with my existing website?", answer: "Often, yes. If the site loads properly and can capture a lead, we can build on it. If it can't, we'll show you why." },
+      { question: "Can you work with my existing website?", answer: "Yes. We can build on it, fix it or replace it. We'll show you what it needs to capture a lead, and you choose." },
       { question: "What does it cost?", answer: "We scope it on the call, around the channels you need and how much work they take. You get it in writing before we start." },
     ],
     related: [REL.adAutomation, REL.seo, REL.social, REL.customers],
@@ -351,7 +351,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     build: {
       title: "How we run social media",
-      find: "We look at your accounts, your customers and the work you want more of, and choose the few channels worth keeping up.",
+      find: "We look at your accounts, your customers and the work you want more of, and tell you which channels we would keep up. You choose.",
       build: "We set up the accounts properly, agree on the voice, and create a simple way for your crew to send photos from the job.",
       run: "We post, reply and report every month, and shift toward what people respond to.",
     },
@@ -363,7 +363,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     faq: [
       { question: "Do I need a build first?", answer: "No. Marketing can start at any time: before, during or after a build." },
       { question: "Who approves the posts?", answer: "You do, for as long as you want to. Most owners approve everything at the start, then only the posts that mention a customer or an offer." },
-      { question: "Which accounts do you run?", answer: "The ones your customers actually use. Two accounts kept up well do more for you than six that go quiet." },
+      { question: "Which accounts do you run?", answer: "Any you want. We would start with the ones your customers actually use, because two accounts kept up well do more for you than six that go quiet." },
       { question: "What do you need from us?", answer: "Photos and a sentence about the job. We'll set up an easy way to send them, and the rest is on us." },
       { question: "How does this fit with SEO?", answer: "They support each other. An active profile and recent reviews help people choose you once they have found you. We run both as one line of business." },
     ],
@@ -464,7 +464,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       { question: "Who manages the assistant?", answer: "You do, day to day. VERUS finds, screens and trains them, then hands them over. We train them on the system, and you provide the knowledge of your trade." },
       { question: "Is there a minimum commitment?", answer: `Yes, ${VA_MINIMUM_HOURS_PER_WEEK} hours per week.` },
       { question: "What happens if an assistant leaves?", answer: "The processes stay written down in your system, so the next person is trained the same way, in days rather than weeks." },
-      { question: "How is this different from AI office staff?", answer: "An assistant is a person: they take calls, use judgment and deal with the unusual. AI handles the repeated reading, typing and sorting. They work well in the same system." },
+      { question: "How is this different from AI office staff?", answer: "An assistant is a person: they take calls, use judgment and deal with the unusual. AI is software that does the work you give it, by itself or with your approval. They work well in the same system." },
     ],
     related: [REL.office, REL.processes, REL.social],
     cta: { heading: "Put a trained person in the seat.", line: "One call. We'll tell you whether your company is ready for one." },
@@ -485,7 +485,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       title: "The person in the office who knows where everything is.",
       body: [
         "Most offices have one person everybody asks. This gives your team a second one, available to all of them at the same time.",
-        "Your people write to it the way they would write to a colleague. It looks in your files and records, answers with the source attached, and prepares whatever comes next for someone to check.",
+        "Your people write to it the way they would write to a colleague. It looks in your files and records, answers with the source attached, and prepares whatever comes next, then sends it or holds it for someone to check, as you prefer.",
       ],
     },
     problem: {
@@ -502,7 +502,7 @@ export const SERVICE_PAGES: ServicePage[] = [
         { title: "Takes the question", body: "Someone on your team writes to it by text, by email or inside your system." },
         { title: "Finds the answer", body: "It looks through the files, records and processes you have given it access to." },
         { title: "Shows where it came from", body: "The answer arrives with the document or record attached, so it can be checked." },
-        { title: "Drafts what comes next", body: "A reply, a letter, a form or a summary, ready for a person to read and send." },
+        { title: "Drafts what comes next", body: "A reply, a letter, a form or a summary. It can send it, or leave it for a person to read first." },
         { title: "Chases what is missing", body: "It asks for the signature, certificate or receipt, and asks again until it arrives." },
       ],
     },
@@ -514,7 +514,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "It needs to see what your office sees, and nothing it shouldn't.",
+      intro: "It can see whatever your office sees. You choose what to connect.",
       items: ["Email", "Text messages", "Shared files and folders", "Calendars", "Job and customer records", "Your documented processes", "Your company's own system"],
     },
     proof: {
@@ -524,10 +524,10 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     faq: [
       { question: "How is this different from AI office staff?", answer: "AI office staff works through a stream of paperwork, such as bills and forms, with nobody asking. The office assistant works with your people: they ask, and it answers, drafts and follows up. Both can run in the same system." },
-      { question: "Can everyone see everything?", answer: "No. You decide who can ask about what. Payroll, contracts and personnel files can be kept to the people who should have them." },
+      { question: "Can everyone see everything?", answer: "That is your decision. Payroll, contracts and personnel files can be kept to the people you name." },
       { question: "What if our files are a mess?", answer: "Most are. Putting them in order is part of the build, because an assistant can only find what is filed somewhere sensible." },
-      { question: "Will it send emails by itself?", answer: "Only the kinds you approve. Many owners let it send routine reminders, and have a person read everything else first." },
-      { question: "What if it doesn't know the answer?", answer: "It says so and passes the question to the person who would. We then add the answer, so it is there the next time." },
+      { question: "Will it send emails by itself?", answer: "If you want it to. It can send everything by itself, or hold the kinds you name for a person to read first." },
+      { question: "What if it doesn't know the answer?", answer: "It does what you have told it to: say so, or pass the question to the person who would know. We then add the answer, so it is there the next time." },
       AI_COST,
     ],
     related: [REL.office, REL.reminders],
@@ -572,7 +572,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build an appointment setter",
       find: "We look at where inquiries arrive, how many become appointments, and what your best person asks before booking one.",
-      build: "We turn those questions into rules, connect your calendar and let the AI propose times while your team approves them.",
+      build: "We turn those questions into rules, connect your calendar and let the AI book by itself or propose times for your team to approve. You choose.",
       run: "We read the conversations every month, adjust the questions, and change the rules when your services or your area change.",
     },
     connects: {
@@ -586,7 +586,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       note: "Radiant Moments is a website, booking funnel and CRM we built, not an example of an AI appointment setter. It shows the system one would book into.",
     },
     faq: [
-      { question: "Does it make calls or only answer them?", answer: "It mainly answers and replies. It can also call or text people who have asked to hear from you. We don't build it to cold call strangers." },
+      { question: "Does it make calls or only answer them?", answer: "Both. It can answer, call and text, including outbound calls to people who have never heard from you. It is built to your rules and to the laws that apply to your business." },
       { question: "Can it turn down work we don't want?", answer: "Yes. You tell us which jobs you don't take and what to say. It can decline politely or pass the person to someone on your team." },
       { question: "What if two people want the same time?", answer: "It books from the live calendar, so a time that has been taken is no longer offered." },
       { question: "Can a customer ask for a person?", answer: "Yes, at any point. The conversation goes to your team with everything said so far, so the customer doesn't start again." },
@@ -611,7 +611,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       title: "It does the scheduling. Your staff does the care.",
       body: [
         "It is built for doctors, physicians, dentists and other practices that run on appointments. It learns your visit types, how long each one takes, which provider sees whom and what has to happen before the visit.",
-        "It books, moves and cancels. It does not give medical advice. Any question about symptoms, treatment or urgency goes to your staff, by the rules you set.",
+        "It books, moves and cancels by your rules. Your practice decides how questions about symptoms, treatment or urgency are handled, and which ones go to your staff.",
       ],
     },
     problem: {
@@ -630,13 +630,13 @@ export const SERVICE_PAGES: ServicePage[] = [
         { title: "Offers times that follow your rules", body: "It allows for provider hours, rooms, visit length and the gaps you want kept." },
         { title: "Confirms in writing", body: "The patient gets the date, the time, the address and what to bring." },
         { title: "Fills what opens up", body: "When a visit is cancelled, it offers the time to patients who asked to come in sooner." },
-        { title: "Hands the rest to your staff", body: "Clinical questions, urgent calls and anything outside the rules go straight to a person." },
+        { title: "Hands the rest to your staff", body: "Your practice decides what goes to a person, such as clinical questions and urgent calls, and it goes there straight away." },
       ],
     },
     build: {
       title: "How we build it for a practice",
       find: "We sit with your front desk, learn how visits really get booked, and write down every rule, including the unwritten ones.",
-      build: "We connect it to your schedule and start with one kind of request, such as moving a visit. Your staff approves each change until they trust it.",
+      build: "We connect it to your schedule and start with one kind of request, such as moving a visit. Your staff can approve each change, or let it run by itself.",
       run: "We review it with your practice every month, and update it when providers, hours or visit types change.",
     },
     connects: {
@@ -647,8 +647,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     faq: [
       { question: "How is patient privacy handled?", answer: "Patient privacy requirements are scoped and built in for each practice." },
       { question: "Will it work with our practice software?", answer: "That depends on what the software allows. We check it during the first step and tell you plainly what can be connected and what can't." },
-      { question: "What happens if a patient describes an emergency?", answer: "The AI doesn't assess it. It follows the instructions your practice sets, such as telling the caller to dial 911, and alerts your staff." },
-      { question: "Does it replace the front desk?", answer: "No. It takes the routine booking and moving of visits. Your staff keeps the patients, the exceptions and anything clinical." },
+      { question: "What happens if a patient describes an emergency?", answer: "It follows the instructions your practice sets, such as telling the caller to dial 911 and alerting your staff." },
+      { question: "Does it replace the front desk?", answer: "That is up to you. It can take the routine booking, or every scheduling request your practice gets. Your practice decides what the staff keeps." },
       { question: "Can patients still talk to a person?", answer: "Yes. They can ask for one at any point, and during office hours the call goes to your desk." },
       AI_COST,
     ],
@@ -670,7 +670,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       title: "Most reminder tools stop at sending.",
       body: [
         "They send the message, and then somebody in your office reads the replies, moves the appointments and calls the people who never answered.",
-        "Here the reply is part of the job. A yes confirms the visit. A no opens the time and starts a rebooking. Silence gets a second message, and then a person is told.",
+        "Here the reply is part of the job. A yes confirms the visit. A no opens the time and starts a rebooking. Silence gets whatever you choose: a second message, a call, or a note to your team.",
       ],
     },
     problem: {
@@ -704,8 +704,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     faq: [
       { question: "Is it only for appointments?", answer: "No. The same approach works for deliveries, crew arrivals, documents about to expire, unpaid invoices and renewals. Appointments are the usual place to start." },
-      { question: "Won't people find it annoying?", answer: "They will if you send too many. We agree how many messages go out and when, and it stops once someone has answered." },
-      { question: "Can people opt out?", answer: "Yes. Texts go to people who have agreed to receive them, and anyone can stop them by replying." },
+      { question: "Won't people find it annoying?", answer: "They will if you send too many. You decide how many go out, when, and what makes them stop." },
+      { question: "Can people opt out?", answer: "Yes, we can build that in. Who gets messages, and how they stop them, is built to your rules and to the laws that apply to your business." },
       { question: "What happens when someone doesn't reply?", answer: "You choose. It can try a second time another way, then put the name on a short list for a person to call." },
       { question: "We already have reminders in our software. Why change?", answer: "You may not need to. If they work and somebody handles the replies, keep them. If the replies pile up unread, that is the part we fix." },
       AI_COST,
@@ -723,7 +723,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI lead follow-up",
     scenario: "followUp",
     h1: "AI lead follow\u2011up that doesn't forget anyone.",
-    lead: "Every lead gets an answer. The ones who don't reply get a second message, and a third, spaced the way you choose. It keeps going until the lead books, says no or goes to a person.",
+    lead: "Every lead gets an answer. The ones who don't reply get a second message, and a third, spaced the way you choose. It keeps going until the lead books, says no or reaches the point where you want it to stop.",
     plain: {
       title: "Following up is simple. Doing it every time is not.",
       body: [
@@ -752,7 +752,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build lead follow-up",
       find: "We trace your recent leads from first contact to the end, and find the point where they stop getting an answer.",
-      build: "We bring every source into one list, write the follow-up with you, and run it with your salesperson reading each message first.",
+      build: "We bring every source into one list, write the follow-up with you, and let it run by itself or with your salesperson reading each message first. You choose.",
       run: "We go through the lost leads with you every month, and change the questions, the timing or the handoff to fix what we find.",
     },
     connects: {
@@ -766,9 +766,9 @@ export const SERVICE_PAGES: ServicePage[] = [
       note: "W2D LeadFlow is a command center we built, not an example of AI lead follow-up. It shows where follow-up should live: in the same system as the job it turns into.",
     },
     faq: [
-      { question: "Will it pester people?", answer: "No. You set how many times it follows up and how far apart. It stops as soon as someone asks it to, books or says no." },
-      { question: "When does my salesperson step in?", answer: "When the lead is ready to talk, asks for a person or raises something outside the rules. They get the full history first." },
-      { question: "Can it work through our old leads?", answer: "Yes, for people who contacted you and haven't asked to be left alone. We go through the list with you before anything is sent." },
+      { question: "Will it pester people?", answer: "That is in your hands. You set how many times it follows up, how far apart and when it stops. It is built to your rules and to the laws that apply to your business." },
+      { question: "When does my salesperson step in?", answer: "Whenever you want them to: at the first reply, when the lead is ready to buy, or not at all. They get the full history first." },
+      { question: "Can it work through our old leads?", answer: "Yes. You decide who is contacted and what is said. It is built to your rules and to the laws that apply to your business." },
       { question: "How is this different from an appointment setter?", answer: "The appointment setter handles one conversation and books it. Lead follow-up stays with every lead for as long as it is open, including after the quote. Many companies start with one and add the other." },
       { question: "Do you guarantee more sales?", answer: "No. We can make sure every lead is answered and followed up, and show you where each one ended. Whether they buy depends on your price, your work and the customer." },
       AI_COST,
@@ -786,12 +786,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI advertising automation",
     scenario: "adAutomation",
     h1: "AI that watches your ads all day.",
-    lead: "It prepares the ads, launches the ones you approve, checks how they are doing, pauses the weak ones and puts the next version live. You set the budget and the rules, and it stays inside them.",
+    lead: "It prepares the ads, launches them, checks how they are doing, pauses the weak ones and puts the next version live. You set the budget and the rules, and you decide what waits for your approval.",
     plain: {
       title: "Ads need attention more often than people can give it.",
       body: [
         "It is easy to leave an ad account alone for a week, or a month. An ad that stopped working on Monday keeps spending until somebody notices.",
-        "The AI checks through the day and acts on the rules we agreed. Our people decide the strategy, read the results and answer to you for them.",
+        "The AI checks through the day and acts on your rules. Our people plan the strategy with you, read the results and answer to you for them.",
       ],
     },
     problem: {
@@ -806,16 +806,16 @@ export const SERVICE_PAGES: ServicePage[] = [
       title: "What the AI does with your ads",
       items: [
         { title: "Builds the ads", body: "It drafts several versions from your services, your photos and what your customers ask for." },
-        { title: "Launches what you approve", body: "Nothing new goes live until a person has said yes, for as long as you want it that way." },
+        { title: "Launches them your way", body: "New ads go live by themselves or wait for your yes. You choose, and you can change it at any time." },
         { title: "Watches the results", body: "It looks past clicks to the calls, forms and bookings each ad brought in." },
-        { title: "Adjusts inside your limits", body: "It pauses weak ads and moves budget to better ones, never above the total you set." },
+        { title: "Adjusts inside your limits", body: "It pauses weak ads and moves budget to better ones, within the total you set." },
         { title: "Replaces and reports", body: "It prepares the next version, then writes down what changed and why." },
       ],
     },
     build: {
       title: "How we build it",
       find: "We review your account, your past ads and which customers you want more of, and agree what counts as a good result.",
-      build: "We connect the ad accounts to your lead records, set the budget limits and approval rules, and start with one campaign.",
+      build: "We connect the ad accounts to your lead records, set the budget and any approvals you want, and start with one campaign.",
       run: "We manage it every month: new ideas, new offers, changes of direction, and a plain report on what became work.",
     },
     connects: {
@@ -829,8 +829,8 @@ export const SERVICE_PAGES: ServicePage[] = [
       note: "For Radiant Moments we built the website, booking funnel and CRM, and pointed paid advertising at them. It is not an example of AI advertising automation. It shows the connection that automation depends on.",
     },
     faq: [
-      { question: "Can it overspend?", answer: "We set a ceiling in the ad account itself as well as in the rules. Raising it takes a person." },
-      { question: "Does a person still look at the ads?", answer: "Yes. Our people set the direction and review the work, and you approve what carries your name. The AI handles the checking and the repeated changes." },
+      { question: "Can it overspend?", answer: "It works to the budget you set. You decide whether it can raise that budget by itself, and how far, or asks you first." },
+      { question: "Does a person still look at the ads?", answer: "As much as you want. Our people set the direction with you and review the work. You can approve every ad, some of them or none." },
       { question: "Which ad platforms does it work with?", answer: "The ones your customers use, where the platform allows this kind of connection. We confirm that before we build." },
       { question: "How is this different from your advertising service?", answer: "Advertising is the whole job, run by us. This is the automation inside it. You can have us run everything, or add the automation to ads you already run." },
       { question: "Do you promise a result?", answer: "No. Some ads won't work, and nobody can tell you in advance which ones. The aim is to catch them sooner and replace them faster." },
@@ -870,15 +870,15 @@ export const SERVICE_PAGES: ServicePage[] = [
       items: [
         { title: "Plans the month", body: "A calendar built from your jobs, your season and the services you want to sell." },
         { title: "Writes the posts", body: "It pairs your real photos with captions in your company's voice." },
-        { title: "Gets your approval", body: "You see the posts together and approve, change or drop them from your phone." },
+        { title: "Gets your approval, if you want it", body: "Approve, change or drop posts from your phone, or let them go out without you." },
         { title: "Publishes on schedule", body: "Each post goes out on the right account on the right day, busy week or not." },
-        { title: "Answers and passes on leads", body: "It replies to routine comments and messages, and sends real inquiries to your team." },
+        { title: "Answers and passes on leads", body: "It replies to comments and messages, and sends real inquiries to your team." },
       ],
     },
     build: {
       title: "How we build it",
-      find: "We read your past posts and customer questions, and agree on your voice, your subjects and what should never be posted.",
-      build: "We connect the accounts, make it easy for your crew to send photos, and have you approve the first month post by post.",
+      find: "We read your past posts and customer questions, and you tell us your voice, your subjects and anything you want left out.",
+      build: "We connect the accounts, make it easy for your crew to send photos, and set how much you want to approve, from every post to none.",
       run: "We plan the next month with you, look at what people responded to, and adjust the voice and the subjects.",
     },
     connects: {
@@ -888,9 +888,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     faq: [
       { question: "Will it sound like a machine?", answer: "It shouldn't, and that is what the first month is for. It writes from your own jobs and from examples you like, and you correct it until it sounds like your company." },
-      { question: "Will it invent things about our work?", answer: "It is set up to write from the photos and facts you send. If something is missing, it asks. Your approval is the final check." },
-      { question: "Does it make up pictures?", answer: "We use your real photos of your real work. Customers want to see what you actually did." },
-      { question: "What about angry comments?", answer: "Those go to a person. The AI handles thanks, hours, service areas and simple questions, and leaves complaints for you." },
+      { question: "Will it invent things about our work?", answer: "It is set up to write from the photos and facts you send. If something is missing, it can ask you. You can check every post or let them go out by themselves." },
+      { question: "Does it make up pictures?", answer: "If you want it to. We would start with real photos of your work, because customers want to see what you actually did. It can also create images." },
+      { question: "What about angry comments?", answer: "You choose. It can answer them itself, draft a reply for you to check, or pass them straight to a person." },
       { question: "How is this different from your social media service?", answer: "With the service, we run your accounts for you. This is the automation behind it, and it can also support someone on your own staff who runs them now." },
       AI_COST,
     ],

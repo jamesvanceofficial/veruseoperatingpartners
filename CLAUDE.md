@@ -1939,6 +1939,21 @@ does. The medical page makes no HIPAA or certification claim: its only
 privacy statement is that requirements are scoped and built in for each
 practice. Keep it to that sentence.
 
+**The client is in charge (Stage 45) — standing copy rule for every public
+page.** VERUS builds whatever the client wants built. The CLIENT decides
+what the AI does by itself and what waits for a person. No public page may
+say or imply that VERUS won't build, won't allow or doesn't do a kind of
+work, or that VERUS imposes an approval, a limit or a hand-off to a person.
+Write it as the client's choice: "It can run fully by itself, or stop for
+your approval wherever you want it to. We build it to your rules." Outbound
+calls and texts are "built to your rules and to the laws that apply to your
+business". Never turn that into a promise that something is legal or
+compliant. These stay as they are and are not "limits": every answer that
+VERUS does not guarantee leads, sales, rankings or ad results; the answer
+that customers are told they are talking to AI; the virtual-assistant rules
+in `services.ts`; the medical privacy sentence, word for word; and the
+platform proof copy and notes (facts about existing systems).
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under

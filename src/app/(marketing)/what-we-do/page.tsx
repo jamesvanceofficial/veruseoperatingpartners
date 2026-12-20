@@ -129,7 +129,7 @@ export default function WhatWeDoPage() {
       </Band>
 
       <Band tone="light" id="software-and-systems">
-        <BandHeading title="The software and systems we build." lead="You get the parts your bottleneck needs, built to work together." />
+        <BandHeading title="The software and systems we build." lead="We start with the parts your bottleneck needs and add whatever else you want built." />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {BUILD_CATEGORIES.map((cat, i) => (
             <div

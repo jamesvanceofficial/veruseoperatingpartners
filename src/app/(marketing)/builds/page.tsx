@@ -33,7 +33,7 @@ export default function BuildsPage() {
       />
 
       <Band tone="light" id="sizes">
-        <BandHeading title="Three sizes, and one made to measure." lead="These show the shape of each build. What goes into yours depends on the bottleneck we find." />
+        <BandHeading title="Three sizes, and one made to measure." lead="These show the shape of each build. What goes into yours depends on the bottleneck we find and what you want built." />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {BUILD_TIERS.filter((t) => t !== "custom").map((tier) => {
             const info = BUILD_TIER_INFO[tier];
