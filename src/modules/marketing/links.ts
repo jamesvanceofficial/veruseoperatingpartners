@@ -1,5 +1,5 @@
 /** Public-site link targets, in one plain (non-client) module so both the client header and the server footer/pages can import them as real strings. */
-export const BOOK_A_CALL_HREF = "/contact";
+export const BOOK_A_CALL_HREF = "/book";
 export const FREE_SCAN_HREF = "/scan";
 
 /** The top nav: AI first (the only service item), then the homepage's own sections. Every other public page is linked from the footer. */

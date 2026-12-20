@@ -25,3 +25,21 @@ export const CASE_STUDY_ROUTES = [
 ] as const;
 
 export type CaseStudyPath = (typeof CASE_STUDY_ROUTES)[number];
+
+/** Every public page search engines should list (the sitemap). Page-view tracking accepts these plus a few unlisted ones (tracking/paths.ts). */
+export const INDEXED_ROUTES: readonly string[] = [
+  "",
+  ...AI_ROUTES,
+  "/what-we-do",
+  "/systems-and-support",
+  "/services",
+  ...SERVICE_ROUTES,
+  "/builds",
+  "/case-studies",
+  ...CASE_STUDY_ROUTES,
+  "/about",
+  "/book",
+  "/contact",
+  "/the-assessment",
+  "/scan",
+];

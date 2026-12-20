@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser, getMyProfile } from "@/shared/session";
 import { AppShell } from "@/shared/ui/AppShell";
 import { BrandMark } from "@/shared/ui/BrandMark";
+import { isVerusStaff } from "@/shared/roles";
 import { NAV_REGISTRY } from "@/shared/nav";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -27,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <AppShell
-      navEntries={NAV_REGISTRY}
+      navEntries={NAV_REGISTRY.filter((e) => !e.staffOnly || isVerusStaff(profile?.role))}
       brand={<BrandMark size="sm" />}
       userName={profile?.full_name ?? user.email ?? "Signed in"}
       userEmail={profile?.email ?? user.email ?? ""}

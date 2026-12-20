@@ -2,6 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { rememberLead } from "@/modules/automation/rememberLead";
+import { trackAdEvent } from "@/modules/tracking/adTags";
+import { getVisitId } from "@/modules/tracking/visit";
 
 /** Anchor the hero form carries; links and the phone call bar scroll to it. One form per page. */
 export const LEAD_FORM_ID = "lead-form";
@@ -65,9 +68,13 @@ export function LeadForm() {
           email: value("email"),
           phone: value("phone"),
           biggestProblem: value("biggestProblem"),
+          visitId: getVisitId(),
+          page: window.location.pathname,
         }),
       });
       if (res.ok) {
+        rememberLead(await res.json().catch(() => null));
+        trackAdEvent("lead");
         router.push("/contact/thank-you");
         return;
       }

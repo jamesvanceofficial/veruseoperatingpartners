@@ -1,0 +1,166 @@
+// Server-only. The lead record that sits beside the CRM records a website
+// form creates: where they came from, and the private links their emails use.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { SITE_URL } from "@/modules/marketing/seo";
+import { publicPath } from "@/modules/tracking/paths";
+import { hasStopped, newToken, normalizeEmail, queueEmail } from "./email";
+import { instantReply, scanResult, type EmailContent } from "./templates";
+
+export type Lead = {
+  id: string;
+  org_id: string;
+  contact_id: string | null;
+  opportunity_id: string | null;
+  origin: "contact_form" | "quick_scan" | "booking";
+  full_name: string;
+  email: string;
+  company_name: string;
+  booking_token: string;
+  stop_token: string;
+  visit_id: string | null;
+  first_source: string | null;
+  first_referrer: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  landing_page: string | null;
+  conversion_page: string | null;
+  created_at: string;
+};
+
+export const bookUrl = (lead: Pick<Lead, "booking_token">) => `${SITE_URL}/book/${lead.booking_token}`;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+export const isToken = (v: unknown): v is string => typeof v === "string" && TOKEN.test(v);
+
+/** What our own page-view record says about how this visitor first arrived. Empty when nothing was recorded (tracking blocked, or an old browser). */
+async function firstTouch(admin: SupabaseClient, visitId: string | null) {
+  const none = { first_source: null, first_referrer: null, utm_source: null, utm_medium: null, utm_campaign: null, landing_page: null };
+  if (!visitId) return none;
+  const base = () => admin.from("page_views").select("path, source, referrer, utm_source, utm_medium, utm_campaign").eq("visit_id", visitId).order("viewed_at", { ascending: true }).order("id", { ascending: true }).limit(1);
+  const [{ data: landing }, { data: sourced }] = await Promise.all([base().maybeSingle(), base().not("source", "is", null).maybeSingle()]);
+  if (!landing) return none;
+  return {
+    first_source: (sourced?.source as string) ?? null,
+    first_referrer: (sourced?.referrer as string) ?? null,
+    utm_source: (sourced?.utm_source as string) ?? null,
+    utm_medium: (sourced?.utm_medium as string) ?? null,
+    utm_campaign: (sourced?.utm_campaign as string) ?? null,
+    landing_page: landing.path as string,
+  };
+}
+
+/** Records the lead for an organization one of the public forms just created. The CRM records themselves are only read. */
+export async function captureLead(
+  admin: SupabaseClient,
+  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown }
+): Promise<Lead> {
+  const visitId = isUuid(input.visitId) ? input.visitId : null;
+  const [{ data: contact }, { data: opportunity }, touch] = await Promise.all([
+    admin.from("contacts").select("id").eq("org_id", input.orgId).limit(1).maybeSingle(),
+    admin.from("opportunities").select("id").eq("org_id", input.orgId).limit(1).maybeSingle(),
+    firstTouch(admin, visitId),
+  ]);
+  const { data, error } = await admin
+    .from("leads")
+    .insert({
+      org_id: input.orgId,
+      contact_id: contact?.id ?? null,
+      opportunity_id: opportunity?.id ?? null,
+      origin: input.origin,
+      full_name: input.fullName,
+      email: normalizeEmail(input.email),
+      company_name: input.companyName,
+      booking_token: newToken(),
+      stop_token: newToken(),
+      visit_id: visitId,
+      ...touch,
+      conversion_page: typeof input.page === "string" ? publicPath(input.page) : null,
+    })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data as Lead;
+}
+
+/** At most this many first replies to one address in a day, so the form can't be used to flood someone else's inbox. */
+const MAX_REPLIES_PER_DAY = 5;
+
+async function queueFirstReply(admin: SupabaseClient, lead: Lead, kind: string, content: EmailContent): Promise<string | null> {
+  const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+  const { count } = await admin
+    .from("automated_emails")
+    .select("id", { count: "exact", head: true })
+    .eq("recipient", lead.email)
+    .in("kind", ["instant_reply", "scan_result"])
+    .gte("created_at", since);
+  if ((count ?? 0) >= MAX_REPLIES_PER_DAY) return null;
+  return queueEmail(admin, {
+    key: `${kind}:${lead.id}`,
+    kind,
+    audience: "visitor",
+    to: lead.email,
+    stopToken: lead.stop_token,
+    orgId: lead.org_id,
+    leadId: lead.id,
+    opportunityId: lead.opportunity_id,
+    content,
+    expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
+  });
+}
+
+export const queueInstantReply = (admin: SupabaseClient, lead: Lead) =>
+  queueFirstReply(admin, lead, "instant_reply", instantReply({ name: lead.full_name, company: lead.company_name, bookUrl: bookUrl(lead) }));
+
+export const queueScanResult = (admin: SupabaseClient, lead: Lead, result: { score: number; band: string | null; bottlenecks: { name: string; copy: string }[] }) =>
+  queueFirstReply(admin, lead, "scan_result", scanResult({ name: lead.full_name, company: lead.company_name, bookUrl: bookUrl(lead), ...result }));
+
+export async function getLeadByToken(admin: SupabaseClient, token: string): Promise<Lead | null> {
+  if (!isToken(token)) return null;
+  const { data, error } = await admin.from("leads").select("*").eq("booking_token", token).maybeSingle();
+  if (error) throw error;
+  return (data as Lead) ?? null;
+}
+
+/** The most recent lead for an address: someone who wrote in and later books from the plain /book page is still the same lead. */
+export async function getLatestLeadByEmail(admin: SupabaseClient, email: string): Promise<Lead | null> {
+  const { data, error } = await admin.from("leads").select("*").eq("email", normalizeEmail(email)).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return (data as Lead) ?? null;
+}
+
+export async function getLeadPhone(admin: SupabaseClient, lead: Lead): Promise<string | null> {
+  if (!lead.contact_id) return null;
+  const { data } = await admin.from("contacts").select("phone").eq("id", lead.contact_id).maybeSingle();
+  return (data?.phone as string) || null;
+}
+
+/** The stop link: ends all automated email to the address behind the token. Returns false for a token we don't know. */
+export async function stopEmails(admin: SupabaseClient, token: string): Promise<boolean> {
+  if (!isToken(token)) return false;
+  const { data, error } = await admin.from("leads").select("email").eq("stop_token", token).maybeSingle();
+  if (error) throw error;
+  if (!data) return false;
+  const { error: stopError } = await admin.from("email_stops").upsert({ email: data.email as string }, { onConflict: "email", ignoreDuplicates: true });
+  if (stopError) throw stopError;
+  return true;
+}
+
+/**
+ * Whether the no-booking follow-ups still apply. They end the moment the
+ * lead books, uses the stop link, sends a newer form, or the opportunity
+ * leaves the Lead stage (won, lost, parked, or already being worked).
+ */
+export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise<boolean> {
+  if (!lead.opportunity_id) return false;
+  const [opportunity, newer, booked, stopped] = await Promise.all([
+    admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle(),
+    admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).gt("created_at", lead.created_at),
+    admin.from("call_bookings").select("id", { count: "exact", head: true }).or(`lead_id.eq.${lead.id},and(visitor_email.eq."${lead.email.replace(/["\\]/g, "")}",created_at.gte."${lead.created_at}")`),
+    hasStopped(admin, lead.email),
+  ]);
+  for (const r of [opportunity, newer, booked]) if (r.error) throw r.error;
+  return opportunity.data?.stage === "lead" && !newer.count && !booked.count && !stopped;
+}

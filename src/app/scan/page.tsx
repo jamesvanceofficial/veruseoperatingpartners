@@ -2,6 +2,7 @@ import { BrandMark } from "@/shared/ui/BrandMark";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getQuestionsForType } from "@/modules/assessments/data";
 import { QuickScanWizard } from "@/modules/assessments/QuickScanWizard";
+import { SiteTracker } from "@/modules/tracking/SiteTracker";
 import { PhotoSection } from "@/modules/marketing/PhotoSection";
 import { FadeUp } from "@/modules/marketing/animation/FadeUp";
 import { StatBand } from "@/modules/marketing/StatBand";
@@ -23,6 +24,7 @@ export default async function ScanPage() {
   return (
     <div className="mkt flex min-h-screen flex-col">
       <OrganizationJsonLd />
+      <SiteTracker />
       <header className="flex items-center justify-between px-8 py-6">
         <BrandMark size="md" />
         <a href="/login" className="text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]">

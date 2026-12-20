@@ -73,6 +73,7 @@ export async function listMeetings(supabase: SupabaseClient, filters: MeetingFil
     title: r.title,
     meeting_type: r.meeting_type,
     scheduled_at: r.scheduled_at,
+    cancelled_at: r.cancelled_at,
     attendeeCount: attendeeCountMap.get(r.id) ?? 0,
     openActionItemCount: openActionItemCountMap.get(r.id) ?? 0,
   }));
@@ -178,7 +179,7 @@ async function replaceAttendees(admin: SupabaseClient, meetingId: string, attend
   if (insertError) throw insertError;
 }
 
-export async function createMeeting(admin: SupabaseClient, input: MeetingInput, createdBy: string): Promise<string> {
+export async function createMeeting(admin: SupabaseClient, input: MeetingInput, createdBy: string | null): Promise<string> {
   const { data, error } = await admin
     .from("meetings")
     .insert({

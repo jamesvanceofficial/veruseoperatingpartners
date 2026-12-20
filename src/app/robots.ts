@@ -4,7 +4,7 @@ import { SITE_URL } from "@/modules/marketing/seo";
 /** Everything public is crawlable. Private share links and the app's own API stay out of search. */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/assessment/", "/proposal/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/assessment/", "/proposal/", "/book/", "/call/", "/stop/"] },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

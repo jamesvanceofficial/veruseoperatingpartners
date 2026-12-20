@@ -1,6 +1,7 @@
 import { MarketingHeader } from "@/modules/marketing/MarketingHeader";
 import { MarketingFooter } from "@/modules/marketing/MarketingFooter";
 import { MobileCallBar } from "@/modules/marketing/MobileCallBar";
+import { SiteTracker } from "@/modules/tracking/SiteTracker";
 import { OrganizationJsonLd } from "@/modules/marketing/seo";
 
 /**
@@ -14,6 +15,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
   return (
     <div className="mkt flex min-h-screen flex-col">
       <OrganizationJsonLd />
+      <SiteTracker />
       <MarketingHeader />
       <main id="main" className="flex-1">
         {children}

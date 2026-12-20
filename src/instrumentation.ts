@@ -3,4 +3,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === "phase-production-build") return;
   const { startStripeScheduler } = await import("./modules/stripe/scheduler");
   startStripeScheduler();
+  // Stage 50 — lead follow-up, call reminders, missed calls.
+  const { startAutomationScheduler } = await import("./modules/automation/scheduler");
+  startAutomationScheduler();
 }

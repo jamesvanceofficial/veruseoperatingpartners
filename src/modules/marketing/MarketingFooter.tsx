@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CompassMark } from "@/shared/ui/CompassMark";
 import { CASE_STUDIES } from "./caseStudies";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "./links";
-import { IDENTITY, SIX_LINES } from "./positioning";
+import { IDENTITY, SITE_ADDRESS, SIX_LINES } from "./positioning";
 import { AI_PAGES } from "./servicePages";
 
 const COMPANY_LINKS = [
@@ -59,7 +59,7 @@ export function MarketingFooter() {
             </span>
             <p className="max-w-[34ch] text-[15px] leading-relaxed text-[var(--white)]">{IDENTITY.role}</p>
             <address className="flex flex-col gap-1 text-[14px] not-italic leading-relaxed text-[var(--muted)]">
-              <span>PO Box 237, Cambridge City, IN 47327</span>
+              <span>{SITE_ADDRESS}</span>
               <span>{IDENTITY.delivery}</span>
             </address>
           </div>

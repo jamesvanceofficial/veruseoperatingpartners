@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Table, type TableColumn } from "@/shared/ui/Table";
 import { Badge } from "@/shared/ui/Badge";
-import { formatDateTime } from "@/shared/format";
+import { LocalTime } from "@/shared/ui/LocalTime";
 import { MEETING_TYPE_LABELS, MEETING_TYPE_TONE } from "./labels";
 import type { MeetingListRow } from "./types";
 
@@ -11,9 +11,12 @@ export function MeetingListTable({ rows, showOrgColumn = true }: { rows: Meeting
       key: "title",
       header: "Meeting",
       render: (row) => (
-        <Link href={`/meetings/${row.id}`} className="font-medium text-[var(--cream)] hover:text-[var(--gold-light)]">
-          {row.title}
-        </Link>
+        <span className="flex flex-wrap items-center gap-2">
+          <Link href={`/meetings/${row.id}`} className="font-medium text-[var(--cream)] hover:text-[var(--gold-light)]">
+            {row.title}
+          </Link>
+          {row.cancelled_at ? <Badge tone="red">Cancelled</Badge> : null}
+        </span>
       ),
     },
     ...(showOrgColumn
@@ -33,7 +36,7 @@ export function MeetingListTable({ rows, showOrgColumn = true }: { rows: Meeting
         ]
       : []),
     { key: "meeting_type", header: "Type", render: (row) => <Badge tone={MEETING_TYPE_TONE[row.meeting_type]}>{MEETING_TYPE_LABELS[row.meeting_type]}</Badge> },
-    { key: "scheduled_at", header: "Date & Time", render: (row) => formatDateTime(row.scheduled_at) },
+    { key: "scheduled_at", header: "Date & Time", render: (row) => <LocalTime value={row.scheduled_at} /> },
     { key: "attendeeCount", header: "Attendees", align: "right", render: (row) => row.attendeeCount },
     {
       key: "openActionItemCount",

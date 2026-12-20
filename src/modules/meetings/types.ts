@@ -9,6 +9,10 @@ export type Meeting = {
   title: string;
   meeting_type: MeetingType;
   scheduled_at: string | null;
+  /** Stage 50. Null length = not booked online. */
+  duration_minutes: number | null;
+  held_at: string | null;
+  cancelled_at: string | null;
   agenda: string | null;
   notes: string | null;
   decisions: string | null;
@@ -46,6 +50,7 @@ export type MeetingListRow = {
   title: string;
   meeting_type: MeetingType;
   scheduled_at: string | null;
+  cancelled_at: string | null;
   attendeeCount: number;
   openActionItemCount: number;
 };

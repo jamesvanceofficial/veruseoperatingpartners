@@ -1,0 +1,154 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/shared/ui/Button";
+import { Card } from "@/shared/ui/Card";
+import { FormField, Input, Select } from "@/shared/ui/FormField";
+import type { AutomationSettings } from "./settings";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const ZONES: [string, string][] = [
+  ["America/New_York", "Eastern"],
+  ["America/Chicago", "Central"],
+  ["America/Denver", "Mountain"],
+  ["America/Phoenix", "Arizona"],
+  ["America/Los_Angeles", "Pacific"],
+  ["America/Anchorage", "Alaska"],
+  ["Pacific/Honolulu", "Hawaii"],
+];
+
+function Group({ title, note, toggle, children }: { title: string; note: string; toggle?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-2xl">
+          <h2 className="text-[13.5px] font-semibold text-[var(--cream)]">{title}</h2>
+          <p className="text-[12px] text-[var(--muted)]">{note}</p>
+        </div>
+        {toggle}
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function Toggle({ name, on }: { name: string; on: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--cream)]">
+      <input type="checkbox" name={name} defaultChecked={on} className="h-4 w-4 accent-[var(--gold)]" />
+      On
+    </label>
+  );
+}
+
+/** Stage 50 — booking hours, the three email sequences and the ad tags. VERUS staff only. */
+export function AutomationSettingsForm({ settings }: { settings: AutomationSettings }) {
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const zones = ZONES.some(([z]) => z === settings.booking_time_zone) ? ZONES : [...ZONES, [settings.booking_time_zone, settings.booking_time_zone] as [string, string]];
+
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const body: Record<string, unknown> = Object.fromEntries(form.entries());
+    body.booking_days = form.getAll("booking_days").map(Number);
+    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled"]) body[key] = form.has(key);
+    setSaving(true);
+    setMessage(null);
+    const res = await fetch("/api/settings/automation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const payload = await res?.json().catch(() => null);
+    setMessage(res?.ok ? { ok: true, text: "Saved. The new settings apply from now on." } : { ok: false, text: payload?.error ?? "That didn't save. Check your connection and try again." });
+    setSaving(false);
+  }
+
+  const number = (name: keyof AutomationSettings, label: string, min: number, max: number) => (
+    <FormField label={label} htmlFor={name}>
+      <Input id={name} name={name} type="number" min={min} max={max} step={1} required defaultValue={String(settings[name])} />
+    </FormField>
+  );
+  const time = (name: "booking_start" | "booking_end" | "missed_send_time", label: string) => (
+    <FormField label={label} htmlFor={name}>
+      <Input id={name} name={name} type="time" required defaultValue={settings[name]} />
+    </FormField>
+  );
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-6">
+      <Group title="Call booking" note="When the public booking page offers 30-minute calls. Anything already in Meetings is never offered. A meeting added by hand blocks one hour.">
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="section-label mb-1.5">Days</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {DAYS.map((d, i) => (
+              <label key={d} className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[var(--cream)]">
+                <input type="checkbox" name="booking_days" value={i} defaultChecked={settings.booking_days.includes(i)} className="h-4 w-4 accent-[var(--gold)]" />
+                {d}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {time("booking_start", "From")}
+          {time("booking_end", "Until")}
+          <FormField label="Time zone" htmlFor="booking_time_zone">
+            <Select id="booking_time_zone" name="booking_time_zone" defaultValue={settings.booking_time_zone}>
+              {zones.map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          {number("booking_notice_hours", "Minimum notice (hours)", 0, 336)}
+          {number("booking_gap_minutes", "Gap (minutes)", 0, 240)}
+        </div>
+      </Group>
+
+      <Group title="Call reminders" note="Emails to the visitor before a booked call. You get one line at the second reminder." toggle={<Toggle name="reminders_enabled" on={settings.reminders_enabled} />}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {number("reminder_first_hours", "First (hours before)", 2, 168)}
+          {number("reminder_second_hours", "Second (hours before)", 1, 24)}
+        </div>
+      </Group>
+
+      <Group
+        title="Follow-up for leads who haven't booked"
+        note="Stops when they book, use the stop link, or their opportunity leaves the Lead stage."
+        toggle={<Toggle name="followup_enabled" on={settings.followup_enabled} />}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {number("followup_first_days", "First (days after)", 1, 90)}
+          {number("followup_second_days", "Second (days after)", 1, 90)}
+          {number("followup_third_days", "Third (days after)", 1, 90)}
+        </div>
+      </Group>
+
+      <Group
+        title="Missed calls"
+        note="One email the next morning offering a new time, when a booked call passes and its meeting isn't marked as held."
+        toggle={<Toggle name="missed_enabled" on={settings.missed_enabled} />}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{time("missed_send_time", "Send at")}</div>
+      </Group>
+
+      <Group title="Ad tracking" note="Optional. Each tag loads on the public pages only while its ID is filled in, and reports form submissions and booked calls.">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label="Meta Pixel ID" htmlFor="meta_pixel_id">
+            <Input id="meta_pixel_id" name="meta_pixel_id" inputMode="numeric" autoComplete="off" defaultValue={settings.meta_pixel_id ?? ""} />
+          </FormField>
+          <FormField label="Google tag ID" htmlFor="google_tag_id">
+            <Input id="google_tag_id" name="google_tag_id" autoComplete="off" placeholder="G-" defaultValue={settings.google_tag_id ?? ""} />
+          </FormField>
+        </div>
+      </Group>
+
+      <div className="flex items-center gap-4">
+        <Button type="submit" variant="primary" loading={saving}>
+          Save settings
+        </Button>
+        <p role="status" className={`text-[12.5px] ${message?.ok ? "text-[var(--green)]" : "text-[var(--red)]"}`}>
+          {message?.text}
+        </p>
+      </div>
+    </form>
+  );
+}

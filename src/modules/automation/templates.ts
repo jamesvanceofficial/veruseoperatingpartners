@@ -1,0 +1,199 @@
+// What every automated email says, and how it is laid out. No DB access.
+// Copy rules: plain and short, no prices, nothing promised that VERUS
+// doesn't control, and the client decides what gets built.
+import { SITE_ADDRESS } from "@/modules/marketing/positioning";
+import { formatCallTime, formatClock } from "./time";
+
+export type EmailContent = {
+  subject: string;
+  /** Paragraphs; an array is a numbered list. */
+  body: (string | string[])[];
+  button?: { label: string; url: string };
+  /** Plain links under the button. */
+  links?: { label: string; url: string }[];
+  after?: string[];
+};
+
+/** Typed into a public form, then emailed from our domain: anything that isn't plainly a name is left out. */
+export function firstName(fullName: string): string | null {
+  const first = fullName.trim().split(/\s+/)[0] ?? "";
+  return /^[\p{L}][\p{L}'’-]{0,29}$/u.test(first) ? first : null;
+}
+
+export function safeText(value: string, max = 80): string | null {
+  const v = value.replace(/\s+/g, " ").trim();
+  return !v || v.length > max || /https?:|www\.|[<>@/\\]|\.(com|net|org|io|ru|xyz|info|biz)\b/i.test(v) ? null : v;
+}
+
+const greeting = (name: string) => (firstName(name) ? `Hi ${firstName(name)},` : "Hi,");
+const PICK = "Pick a call time";
+const REPLY = "Would you rather write? Just reply to this email. It comes straight to me.";
+
+export function instantReply(p: { name: string; company: string; bookUrl: string }): EmailContent {
+  const first = firstName(p.name);
+  const company = safeText(p.company);
+  return {
+    subject: first ? `Thank you, ${first}. Pick a time for your call` : "Thank you. Pick a time for your call",
+    body: [
+      greeting(p.name),
+      `Thank you for writing to VERUS${company ? ` about ${company}` : ""}.`,
+      "The next step is a 30-minute call. You tell me how the company runs today and what is slowing it down. I tell you what we'd build first.",
+    ],
+    button: { label: PICK, url: p.bookUrl },
+    after: [REPLY],
+  };
+}
+
+export function scanResult(p: { name: string; company: string; score: number; band: string | null; bottlenecks: { name: string; copy: string }[]; bookUrl: string }): EmailContent {
+  const company = safeText(p.company);
+  return {
+    subject: `Your VERUS scan result: ${p.score} out of 100`,
+    body: [
+      greeting(p.name),
+      `Thank you for taking the free scan. ${company ?? "Your company"} scored ${p.score} out of 100${p.band ? `. That puts you in the ${p.band} band` : ""}.`,
+      "Your top three bottlenecks:",
+      p.bottlenecks.map((b) => (b.copy ? `${b.name}. ${b.copy}` : b.name)),
+      "On a 30-minute call we'll go through them, and I'll tell you what we'd build first.",
+    ],
+    button: { label: PICK, url: p.bookUrl },
+    after: [REPLY],
+  };
+}
+
+/** The three emails to a lead who hasn't booked. */
+export function followUp(step: 1 | 2 | 3, p: { name: string; company: string; origin: string; bookUrl: string }): EmailContent {
+  const first = firstName(p.name);
+  const company = safeText(p.company);
+  const came = p.origin === "quick_scan" ? "took the free scan" : "wrote to us";
+  if (step === 1) {
+    return {
+      subject: first ? `${first}, do you still want that call?` : "Do you still want that call?",
+      body: [greeting(p.name), `You ${came}, and you haven't picked a call time yet. It takes about a minute.`, "Choose any open time that suits you. You can move it later if you need to."],
+      button: { label: PICK, url: p.bookUrl },
+      after: [REPLY],
+    };
+  }
+  if (step === 2) {
+    return {
+      subject: "What we'd cover in 30 minutes",
+      body: [
+        greeting(p.name),
+        "Here is what the call is for:",
+        [`How ${company ?? "your company"} runs today, and where it waits on you.`, "What is slowing it down the most.", "What we'd build first, and whether we're a fit."],
+        "If we aren't a fit, I'll say so on the call.",
+      ],
+      button: { label: PICK, url: p.bookUrl },
+    };
+  }
+  return {
+    subject: "My last note about your call",
+    body: [greeting(p.name), "This is the last reminder I'll send about a call.", `If now isn't the time, that's fine. If ${company ?? "the company"} still depends on you for everything, the button below stays open.`],
+    button: { label: PICK, url: p.bookUrl },
+    after: [REPLY],
+  };
+}
+
+type Call = { name: string; startsAt: string; timeZone: string; phone: string | null; manageUrl: string };
+
+const callingYou = (phone: string | null) =>
+  phone ? `I'll call you at ${phone}. If you'd rather use video or a different number, reply to this email.` : "Reply to this email with the best number to call, or ask for video if you prefer it.";
+const manageLinks = (url: string) => [
+  { label: "Reschedule", url: `${url}?do=reschedule` },
+  { label: "Cancel", url: `${url}?do=cancel` },
+];
+
+export function callConfirmed(p: Call & { moved: boolean }): EmailContent {
+  return {
+    subject: `${p.moved ? "Your call has moved" : "Your call is booked"}: ${formatCallTime(p.startsAt, p.timeZone)}`,
+    body: [
+      greeting(p.name),
+      `${p.moved ? "Your call with VERUS is now on" : "Your call with VERUS is booked for"} ${formatCallTime(p.startsAt, p.timeZone)}. It takes about 30 minutes.`,
+      callingYou(p.phone),
+      "The calendar invite is attached.",
+    ],
+    links: manageLinks(p.manageUrl),
+  };
+}
+
+export function callCancelled(p: { name: string; startsAt: string; timeZone: string; bookUrl: string }): EmailContent {
+  return {
+    subject: "Your call is cancelled",
+    body: [greeting(p.name), `Your call on ${formatCallTime(p.startsAt, p.timeZone)} is cancelled, and the time is free again.`, "If you want a different time, pick one here."],
+    button: { label: PICK, url: p.bookUrl },
+  };
+}
+
+export function callReminder(p: Call & { hours: number }): EmailContent {
+  const when = p.hours === 1 ? "in 1 hour" : `in ${p.hours} hours`;
+  return {
+    subject: `Reminder: your call is ${when}`,
+    body: [greeting(p.name), `We're set to talk ${formatCallTime(p.startsAt, p.timeZone)}.`, callingYou(p.phone)],
+    links: manageLinks(p.manageUrl),
+  };
+}
+
+export function missedCall(p: { name: string; bookUrl: string }): EmailContent {
+  return {
+    subject: "We missed each other. Pick a new time?",
+    body: [greeting(p.name), "We didn't get to talk yesterday. If you still want the call, pick a new time and we'll start fresh."],
+    button: { label: "Pick a new time", url: p.bookUrl },
+    after: ["If we did talk, ignore this one."],
+  };
+}
+
+type StaffCall = { name: string; company: string; email: string; phone: string | null; startsAt: string; timeZone: string; meetingUrl: string };
+
+export function staffCallNotice(what: "booked" | "moved" | "cancelled", p: StaffCall & { missedOn: boolean }): EmailContent {
+  return {
+    subject: `Call ${what}: ${p.name}, ${p.company}, ${formatCallTime(p.startsAt, p.timeZone)}`,
+    body: [
+      `${p.name} from ${p.company} ${what === "booked" ? "booked a call for" : what === "moved" ? "moved their call to" : "cancelled their call on"} ${formatCallTime(p.startsAt, p.timeZone)}.`,
+      `Phone: ${p.phone ?? "not given"}. Email: ${p.email}.`,
+      ...(what === "cancelled" || !p.missedOn ? [] : ["After the call, open the meeting and press Mark as held. Otherwise they get a missed-call email the next morning."]),
+    ],
+    links: [{ label: "Open the meeting in COMPASS", url: p.meetingUrl }],
+  };
+}
+
+export function staffCallSoon(p: StaffCall & { hours: number }): EmailContent {
+  return {
+    subject: `Call ${p.hours === 1 ? "in 1 hour" : `in ${p.hours} hours`}: ${p.name}, ${p.company}`,
+    body: [`${formatClock(p.startsAt, p.timeZone)}: ${p.name}, ${p.company}, ${p.phone ?? p.email}.`],
+  };
+}
+
+// ---------- layout ----------
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+
+/** Builds the HTML and text versions, plus the copy kept in COMPASS (which carries no working links). stopUrl is set for visitors only. */
+export function renderEmail(c: EmailContent, stopUrl: string | null): { html: string; text: string; log: string } {
+  const p = (s: string) => `<p style="margin:0 0 16px">${esc(s)}</p>`;
+  const sign = stopUrl ? `<p style="margin:24px 0 0">James Vance<br>VERUS Operating Partners</p>` : "";
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.subject)}</title></head>
+<body style="margin:0;background:#f4f4f0;padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="background:#08090b;padding:18px 28px;${FONT};font-size:15px;font-weight:700;letter-spacing:2px;color:#ffffff">VERUS <span style="color:#c4f43b">&#9670;</span></td></tr>
+<tr><td style="padding:28px;${FONT};font-size:16px;line-height:1.55;color:#08090b">
+${c.body.map((b) => (Array.isArray(b) ? `<ol style="margin:0 0 16px;padding-left:22px">${b.map((li) => `<li style="margin:0 0 8px">${esc(li)}</li>`).join("")}</ol>` : p(b))).join("\n")}
+${c.button ? `<p style="margin:8px 0 24px"><a href="${esc(c.button.url)}" style="display:inline-block;background:#c4f43b;color:#08090b;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px">${esc(c.button.label)}</a></p>` : ""}
+${c.links?.length ? `<p style="margin:0 0 16px">${c.links.map((l) => `<a href="${esc(l.url)}" style="color:#08090b;font-weight:600">${esc(l.label)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</p>` : ""}
+${(c.after ?? []).map(p).join("\n")}${sign}
+</td></tr>
+${stopUrl ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FONT};font-size:13px;line-height:1.5;color:#5a5c63">VERUS Operating Partners, ${SITE_ADDRESS}<br><a href="${esc(stopUrl)}" style="color:#5a5c63">Stop all automated email from VERUS</a></td></tr>` : ""}
+</table></td></tr></table></body></html>`;
+
+  const lines = (withLinks: boolean) =>
+    [
+      ...c.body.map((b) => (Array.isArray(b) ? b.map((li, i) => `${i + 1}. ${li}`).join("\n") : b)),
+      ...(c.button ? [withLinks ? `${c.button.label}: ${c.button.url}` : `[${c.button.label}]`] : []),
+      ...(c.links?.length ? [c.links.map((l) => (withLinks ? `${l.label}: ${l.url}` : `[${l.label}]`)).join("\n")] : []),
+      ...(c.after ?? []),
+    ].join("\n\n");
+  const text = stopUrl
+    ? `${lines(true)}\n\nJames Vance\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\nStop all automated email from VERUS: ${stopUrl}\n`
+    : `${lines(true)}\n`;
+  return { html, text, log: lines(false) };
+}

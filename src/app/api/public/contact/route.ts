@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
+import { deliverEmail } from "@/modules/automation/email";
+import { captureLead, queueInstantReply } from "@/modules/automation/leads";
 import { submitContactInquiry } from "@/modules/marketing/data";
 import { notifyNewLead } from "@/modules/marketing/notify";
 
@@ -39,7 +41,18 @@ export async function POST(request: Request) {
     const result = await submitContactInquiry(admin, input);
     const origin = new URL(request.url).origin;
     await notifyNewLead(input, `${origin}/organizations/${result.organizationId}`);
-    return NextResponse.json({ data: result });
+
+    // Stage 50 — the lead record and the automatic reply. The inquiry is already saved, so a problem here never reaches the visitor.
+    let booking: { token: string; needsPhone: boolean } | null = null;
+    try {
+      const lead = await captureLead(admin, { orgId: result.organizationId, origin: "contact_form", fullName, email, companyName, visitId: body?.visitId, page: body?.page });
+      booking = { token: lead.booking_token, needsPhone: !input.phone };
+      const emailId = await queueInstantReply(admin, lead);
+      if (emailId) after(() => deliverEmail(admin, emailId));
+    } catch (err) {
+      console.error("[automation] contact lead not captured:", err instanceof Error ? err.message : err);
+    }
+    return NextResponse.json({ data: { ...result, booking } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Something went wrong submitting the form.";
     return NextResponse.json({ error: message }, { status: 500 });

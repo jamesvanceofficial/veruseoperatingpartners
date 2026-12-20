@@ -231,6 +231,8 @@ const ORG_SCOPED_TABLES: { table: string; label: string }[] = [
   { table: "documents", label: "documents" },
   { table: "kpi_values", label: "KPI value records" },
   { table: "meetings", label: "meetings" },
+  { table: "leads", label: "website lead records (with their automatic emails)" },
+  { table: "call_bookings", label: "online call bookings" },
   { table: "projects", label: "projects" },
   { table: "revenue_transactions", label: "revenue transactions" },
   { table: "subscriptions", label: "subscriptions" },

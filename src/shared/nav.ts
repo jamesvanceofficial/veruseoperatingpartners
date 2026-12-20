@@ -2,6 +2,8 @@ export type NavEntry = {
   key: string;
   label: string;
   href: string;
+  /** Stage 50 — hidden from client logins. The page itself must still check the role. */
+  staffOnly?: boolean;
 };
 
 /**
@@ -12,6 +14,7 @@ export type NavEntry = {
 export const NAV_REGISTRY: NavEntry[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard" },
   { key: "crm-pipeline", label: "CRM Pipeline", href: "/crm-pipeline" },
+  { key: "traffic", label: "Traffic & Leads", href: "/traffic", staffOnly: true },
   { key: "organizations", label: "Organizations", href: "/organizations" },
   { key: "business-assessments", label: "Business Assessments", href: "/business-assessments" },
   { key: "proposals", label: "Proposals", href: "/proposals" },

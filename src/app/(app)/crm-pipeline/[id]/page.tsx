@@ -5,6 +5,8 @@ import { getSessionUser, getMyProfile } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getOpportunityDetail, getOpportunityDeletePreview } from "@/modules/opportunities/data";
 import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
+import { getLeadSource } from "@/modules/automation/data";
+import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
 import { Card } from "@/shared/ui/Card";
 import { Badge } from "@/shared/ui/Badge";
 import { LinkButton } from "@/shared/ui/LinkButton";
@@ -31,6 +33,8 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
   const user = await getSessionUser();
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
+
+  const lead = canEdit ? await getLeadSource(supabase, { opportunityId: id }) : null;
 
   let deleteConfirmMessage = "";
   if (canEdit) {
@@ -75,6 +79,8 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
         <Field label="Created" value={formatDate(opportunity.created_at)} />
         <Field label="Last updated" value={formatDate(opportunity.updated_at)} />
       </Card>
+
+      {lead ? <LeadSourceCard lead={lead} /> : null}
 
       <Card className="flex flex-col gap-3">
         <p className="section-label">Pain Points</p>

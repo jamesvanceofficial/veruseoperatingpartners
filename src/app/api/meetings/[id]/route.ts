@@ -3,6 +3,7 @@ import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull } from "@/shared/format";
 import { updateMeeting, deleteMeeting } from "@/modules/meetings/data";
+import { syncBookingWithMeeting } from "@/modules/automation/booking";
 import { MEETING_TYPES } from "@/modules/meetings/labels";
 import type { AttendeeInput } from "@/modules/meetings/types";
 
@@ -44,6 +45,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       followUpDate: emptyToNull(body.followUpDate),
       attendees: parseAttendees(body.attendees),
     });
+    await syncBookingWithMeeting(admin, id, emptyToNull(body.scheduledAt));
     return NextResponse.json({ data: { id } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to save the meeting.";

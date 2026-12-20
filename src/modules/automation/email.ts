@@ -1,0 +1,243 @@
+// Server-only. The one sender for every automated email (Stage 50).
+//
+// Two steps, always in this order:
+//   queueEmail()   records the email under a unique key, BEFORE any send.
+//                  Recording the same key twice fails, so nothing can be
+//                  sent twice however often the job or a request runs.
+//   deliverEmail() claims the recorded row, sends it through Resend and
+//                  writes the outcome to communication_log.
+// A failed or interrupted send is retried by the background job, with the
+// same Resend idempotency key, so even a crash mid-send can't repeat it.
+import { randomBytes } from "node:crypto";
+import { Resend } from "resend";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { SITE_URL } from "@/modules/marketing/seo";
+import { renderEmail, type EmailContent } from "./templates";
+
+const FROM_NAME = "James Vance, VERUS Operating Partners";
+const MAX_ATTEMPTS = 5;
+const CLAIM_TIMEOUT_MS = 10 * 60_000;
+const UNIQUE_VIOLATION = "23505";
+
+export const newToken = () => randomBytes(24).toString("base64url");
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/** The bare address in LEAD_NOTIFICATION_FROM, which may be written "Name <address>". */
+export function senderAddress(): string | null {
+  const raw = process.env.LEAD_NOTIFICATION_FROM ?? "";
+  return raw.match(/<([^<>]+)>/)?.[1]?.trim() || raw.trim() || null;
+}
+
+/** Where replies and James's own notices go: the admin account's email. */
+export async function adminContact(admin: SupabaseClient): Promise<{ id: string | null; email: string | null }> {
+  const { data } = await admin.from("profiles").select("id, email").eq("role", "verus_admin").order("created_at", { ascending: true }).limit(1).maybeSingle();
+  return { id: (data?.id as string) ?? null, email: (data?.email as string) ?? process.env.LEAD_NOTIFICATION_TO ?? null };
+}
+
+export async function hasStopped(admin: SupabaseClient, email: string): Promise<boolean> {
+  const { data, error } = await admin.from("email_stops").select("email").eq("email", normalizeEmail(email)).maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export type QueueInput = {
+  /** Identifies this exact email. The same key can never be sent twice. */
+  key: string;
+  kind: string;
+  orgId: string;
+  leadId?: string | null;
+  bookingId?: string | null;
+  opportunityId?: string | null;
+  content: EmailContent;
+  invite?: { ics: string; method: "REQUEST" | "CANCEL" };
+  /** After this, a late or retried send would be wrong (a reminder for a call that already started). */
+  expiresAt: Date;
+} & ({ audience: "visitor"; to: string; stopToken: string } | { audience: "staff" });
+
+type Payload = { html: string; text: string; log: string; stopToken: string | null; invite: { ics: string; method: string } | null };
+
+/** Records one email. Returns its id, or null when it was already recorded or there is nobody to send to. */
+export async function queueEmail(admin: SupabaseClient, input: QueueInput): Promise<string | null> {
+  const to = input.audience === "visitor" ? normalizeEmail(input.to) : (await adminContact(admin)).email;
+  if (!to) return null;
+  const stopToken = input.audience === "visitor" ? input.stopToken : null;
+  const rendered = renderEmail(input.content, stopToken ? `${SITE_URL}/stop/${stopToken}` : null);
+  const payload: Payload = { ...rendered, stopToken, invite: input.invite ?? null };
+  const { data, error } = await admin
+    .from("automated_emails")
+    .insert({
+      dedupe_key: input.key,
+      kind: input.kind,
+      audience: input.audience,
+      org_id: input.orgId,
+      lead_id: input.leadId ?? null,
+      booking_id: input.bookingId ?? null,
+      opportunity_id: input.opportunityId ?? null,
+      recipient: to,
+      subject: input.content.subject.replace(/[\r\n]+/g, " ").slice(0, 200),
+      payload,
+      expires_at: input.expiresAt.toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) return null;
+    throw error;
+  }
+  return data.id as string;
+}
+
+type Row = {
+  id: string;
+  dedupe_key: string;
+  audience: "visitor" | "staff";
+  org_id: string;
+  opportunity_id: string | null;
+  recipient: string;
+  subject: string;
+  payload: Payload;
+  status: string;
+  attempts: number;
+  attempted_at: string | null;
+  expires_at: string;
+  log_id: string | null;
+};
+
+/** Sends one recorded email. Never throws: the outcome lands on the row and in communication_log. */
+export async function deliverEmail(admin: SupabaseClient, id: string): Promise<void> {
+  try {
+    const { data } = await admin.from("automated_emails").select("*").eq("id", id).maybeSingle();
+    const row = data as Row | null;
+    if (!row || row.attempts >= MAX_ATTEMPTS) return;
+    const interrupted = row.status === "sending" && Date.now() - Date.parse(row.attempted_at ?? "") > CLAIM_TIMEOUT_MS;
+    if (row.status !== "queued" && row.status !== "failed" && !interrupted) return;
+
+    // Claim it. Matching on the attempt count means two runs can't both win.
+    const { data: claimed, error: claimError } = await admin
+      .from("automated_emails")
+      .update({ status: "sending", attempts: row.attempts + 1, attempted_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("status", row.status)
+      .eq("attempts", row.attempts)
+      .select("id");
+    if (claimError) throw claimError;
+    if (!claimed?.length) return;
+
+    if (row.audience === "visitor" && (await hasStopped(admin, row.recipient))) {
+      return await finish(admin, row, { status: "stopped", result: "Not sent: they asked for no more automated email" });
+    }
+    if (Date.parse(row.expires_at) <= Date.now()) {
+      return await finish(admin, row, { status: "failed", attempts: MAX_ATTEMPTS, error: "Too late to send", result: "Not sent: too late to be useful" });
+    }
+
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = senderAddress();
+    if (!apiKey || !from) return await finish(admin, row, { status: "failed", error: "Email is not set up on the server", result: "Failed: email is not set up on the server" });
+
+    const replyTo = (await adminContact(admin)).email;
+    const { payload } = row;
+    let failure: string | null = null;
+    let providerId: string | null = null;
+    try {
+      const { data: sent, error } = await new Resend(apiKey).emails.send(
+        {
+          from: `"${FROM_NAME}" <${from}>`,
+          to: row.recipient,
+          ...(replyTo && row.audience === "visitor" ? { replyTo } : {}),
+          subject: row.subject,
+          html: payload.html,
+          text: payload.text,
+          ...(payload.stopToken
+            ? {
+                headers: {
+                  "List-Unsubscribe": `<${SITE_URL}/api/public/stop?token=${payload.stopToken}>`,
+                  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                },
+              }
+            : {}),
+          ...(payload.invite
+            ? { attachments: [{ filename: "invite.ics", content: Buffer.from(payload.invite.ics).toString("base64"), contentType: `text/calendar; charset=utf-8; method=${payload.invite.method}` }] }
+            : {}),
+        },
+        { idempotencyKey: row.dedupe_key.slice(0, 256) }
+      );
+      if (error) failure = error.message;
+      providerId = sent?.id ?? null;
+    } catch (err) {
+      failure = err instanceof Error ? err.message : String(err);
+    }
+    if (failure) {
+      console.error(`[automation] email ${row.id} failed (attempt ${row.attempts + 1}): ${failure}`);
+      return await finish(admin, row, { status: "failed", error: failure, result: `Failed: ${failure}` });
+    }
+    await finish(admin, row, { status: "sent", providerId, result: "Sent" });
+  } catch (err) {
+    console.error(`[automation] email ${id} could not be processed:`, err instanceof Error ? err.message : err);
+  }
+}
+
+async function finish(admin: SupabaseClient, row: Row, o: { status: string; result: string; error?: string; providerId?: string | null; attempts?: number }): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await admin
+    .from("automated_emails")
+    .update({
+      status: o.status,
+      error: o.error ?? null,
+      provider_id: o.providerId ?? null,
+      ...(o.attempts ? { attempts: o.attempts } : {}),
+      ...(o.status === "sent" ? { sent_at: now } : {}),
+    })
+    .eq("id", row.id);
+  if (error) console.error(`[automation] email ${row.id} outcome not saved:`, error.message);
+
+  // One timeline entry per email, updated if a retry changes the outcome.
+  if (row.log_id) {
+    await admin.from("communication_log").update({ result: o.result, occurred_at: now }).eq("id", row.log_id);
+    return;
+  }
+  const { data: log, error: logError } = await admin
+    .from("communication_log")
+    .insert({
+      org_id: row.org_id,
+      opportunity_id: row.opportunity_id,
+      type: "email",
+      direction: "outbound",
+      subject: row.subject,
+      body: row.payload.log,
+      recipient: row.recipient,
+      result: o.result,
+      occurred_at: now,
+    })
+    .select("id")
+    .single();
+  if (logError) console.error(`[automation] email ${row.id} not logged:`, logError.message);
+  else await admin.from("automated_emails").update({ log_id: log.id }).eq("id", row.id);
+}
+
+/** Records and sends in one go, for callers that don't need to answer a visitor first. */
+export async function sendNow(admin: SupabaseClient, input: QueueInput): Promise<boolean> {
+  const id = await queueEmail(admin, input);
+  if (!id) return false;
+  await deliverEmail(admin, id);
+  return true;
+}
+
+export type OpenEmail = { id: string; kind: string; lead_id: string | null; booking_id: string | null; created_at: string };
+
+/** Everything recorded but not yet sent: new, failed, or interrupted mid-send. */
+export async function listOpenEmails(admin: SupabaseClient): Promise<OpenEmail[]> {
+  const { data, error } = await admin
+    .from("automated_emails")
+    .select("id, kind, lead_id, booking_id, created_at")
+    .in("status", ["queued", "sending", "failed"])
+    .lt("attempts", MAX_ATTEMPTS)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []) as OpenEmail[];
+}
+
+/** Closes a recorded email that no longer applies (they booked before a retry went out). */
+export async function dropEmail(admin: SupabaseClient, id: string, reason: string): Promise<void> {
+  await admin.from("automated_emails").update({ status: "stopped", error: reason }).eq("id", id).in("status", ["queued", "failed"]);
+}

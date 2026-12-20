@@ -7,11 +7,14 @@ import { listStaffProfiles } from "@/modules/organizations/data";
 import { getMeetingDetail, getMeetingDeletePreview } from "@/modules/meetings/data";
 import { MEETING_TYPE_LABELS, MEETING_TYPE_TONE } from "@/modules/meetings/labels";
 import { MeetingActionItemsPanel } from "@/modules/meetings/MeetingActionItemsPanel";
+import { getMeetingBooking } from "@/modules/automation/data";
+import { CallPanel } from "@/modules/automation/CallPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card } from "@/shared/ui/Card";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { DangerZone } from "@/shared/ui/DangerZone";
-import { formatDate, formatDateTime } from "@/shared/format";
+import { LocalTime } from "@/shared/ui/LocalTime";
+import { formatDate } from "@/shared/format";
 
 function RecordSection({ label, content }: { label: string; content: string | null }) {
   return (
@@ -34,6 +37,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
 
+  const booking = canEdit ? await getMeetingBooking(supabase, id) : null;
   const staffOptions = canEdit ? await listStaffProfiles(supabase) : [];
 
   let deleteConfirmMessage = "";
@@ -57,6 +61,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
           <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{meeting.title}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Badge tone={MEETING_TYPE_TONE[meeting.meeting_type]}>{MEETING_TYPE_LABELS[meeting.meeting_type]}</Badge>
+            {meeting.cancelled_at ? <Badge tone="red">Cancelled</Badge> : meeting.held_at ? <Badge tone="green">Held</Badge> : null}
             {orgName ? (
               <Link href={`/organizations/${meeting.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
                 {orgName}
@@ -64,7 +69,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
             ) : (
               <span className="text-[12px] text-[var(--muted)]">Internal</span>
             )}
-            <span className="text-[12px] text-[var(--muted)]">· {formatDateTime(meeting.scheduled_at)}</span>
+            <span className="text-[12px] text-[var(--muted)]">· <LocalTime value={meeting.scheduled_at} /></span>
             {relatedLabel ? <span className="text-[12px] text-[var(--muted)]">· {relatedLabel}</span> : null}
           </div>
         </div>
@@ -91,6 +96,8 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
           </div>
         )}
       </Card>
+
+      {booking ? <CallPanel meetingId={id} booking={booking} heldAt={meeting.held_at} cancelled={Boolean(meeting.cancelled_at)} /> : null}
 
       <RecordSection label="Agenda" content={meeting.agenda} />
       <RecordSection label="Notes" content={meeting.notes} />

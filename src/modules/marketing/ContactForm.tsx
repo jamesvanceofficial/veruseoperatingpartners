@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { rememberLead } from "@/modules/automation/rememberLead";
+import { trackAdEvent } from "@/modules/tracking/adTags";
+import { getVisitId } from "@/modules/tracking/visit";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/shared/ui/FormField";
@@ -44,6 +47,8 @@ export function ContactForm() {
       biggestProblem: String(form.get("biggestProblem") ?? ""),
       whatTheyWantBuilt: String(form.get("whatTheyWantBuilt") ?? ""),
       timeline: String(form.get("timeline") ?? ""),
+      visitId: getVisitId(),
+      page: window.location.pathname,
     };
 
     try {
@@ -58,6 +63,8 @@ export function ContactForm() {
         setSubmitting(false);
         return;
       }
+      rememberLead(payload);
+      trackAdEvent("lead");
       router.push("/contact/thank-you");
     } catch {
       setError("Something went wrong — check your connection and try again.");

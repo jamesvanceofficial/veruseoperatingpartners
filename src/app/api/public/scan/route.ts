@@ -1,5 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
+import { CATEGORY_BOTTLENECK_COPY } from "@/modules/assessments/bottleneckCopy";
+import { deliverEmail } from "@/modules/automation/email";
+import { captureLead, queueScanResult } from "@/modules/automation/leads";
 import { getQuestionsForType, submitQuickScan } from "@/modules/assessments/data";
 import { notifyQuickScanCompleted } from "@/modules/assessments/notify";
 
@@ -63,6 +66,23 @@ export async function POST(request: Request) {
       assessmentUrl: `${origin}/business-assessments/${result.assessmentId}`,
     });
 
+    // Stage 50 — the lead record and the emailed result. The scan is already saved, so a problem here never reaches the visitor.
+    try {
+      const { data: assessment, error } = await admin.from("assessments").select("org_id").eq("id", result.assessmentId).single();
+      if (error) throw error;
+      const lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, visitId: body?.visitId, page: body?.page });
+      const emailId = await queueScanResult(admin, lead, {
+        score: Math.round(result.enterpriseScore),
+        band: result.bandLabel,
+        bottlenecks: [...result.categoryScores]
+          .sort((a, b) => a.bottleneckRank - b.bottleneckRank)
+          .slice(0, 3)
+          .map((c) => ({ name: c.categoryName, copy: CATEGORY_BOTTLENECK_COPY[c.categoryName] ?? "" })),
+      });
+      if (emailId) after(() => deliverEmail(admin, emailId));
+    } catch (err) {
+      console.error("[automation] scan lead not captured:", err instanceof Error ? err.message : err);
+    }
     return NextResponse.json({ data: result });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Something went wrong submitting your scan.";

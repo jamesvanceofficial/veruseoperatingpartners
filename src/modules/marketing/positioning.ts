@@ -5,6 +5,9 @@
 // software development shop, not coaching and not mentoring. Always say
 // "systems and processes", both. No prices on any public page.
 
+/** The mailing address: the footer and every automated email carry it. */
+export const SITE_ADDRESS = "PO Box 237, Cambridge City, IN 47327";
+
 export const IDENTITY = {
   name: "VERUS OPERATING PARTNERS LLC",
   role: "The operating partner for owner-run companies.",

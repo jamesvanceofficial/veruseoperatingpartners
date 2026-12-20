@@ -25,6 +25,10 @@ const PUBLIC_PATHS = [
   ...CASE_STUDY_ROUTES,
   "/about",
   "/contact",
+  // Stage 50 — booking a call, changing one, and the stop-email link.
+  "/book",
+  "/call",
+  "/stop",
   // Stage 27 — static marketing imagery (product screenshots, photography)
   // under public/images/, referenced by plain <img> tags on public pages;
   // the middleware matcher only skips _next/static, not public/, so these

@@ -9,11 +9,12 @@ import { CtaBand, MidCta } from "@/modules/marketing/home/CtaBand";
 import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
 import { MobileCallBar } from "@/modules/marketing/MobileCallBar";
+import { SiteTracker } from "@/modules/tracking/SiteTracker";
 import { LinkButton } from "@/shared/ui/LinkButton";
 
 // Stage 37 — the dedicated paid-traffic landing page. No site navigation
 // anywhere on this page (see the deliberately nav-free header/footer
-// below) — the only two exits are /contact and /scan. Excluded from the
+// below) — the only two exits are /book and /scan. Excluded from the
 // sitemap and marked noindex: this page exists to receive ad clicks, not
 // to be found organically.
 // Stage 42 — speaks as the operating partner; the call leads, the scan is
@@ -68,7 +69,8 @@ export default function StartPage() {
   return (
     <div className="mkt flex min-h-screen flex-col">
       <OrganizationJsonLd />
-      {/* Deliberately not a <Link> — this page has zero site navigation, only the /contact and /scan buttons count as exits. */}
+      <SiteTracker />
+      {/* Deliberately not a <Link> — this page has zero site navigation, only the /book and /scan buttons count as exits. */}
       <div className="page-container py-6">
         <BrandMark size="md" />
       </div>

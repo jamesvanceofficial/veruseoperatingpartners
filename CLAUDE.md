@@ -2032,6 +2032,65 @@ myradiantmoments.com.
 instead of the hero, still one per page with id `lead-form`. /start's page
 title now matches the Stage 48 headline.
 
+**Lead follow-up, booking and traffic (Stage 50)** — everything automatic:
+no lead waits on a click to be answered, booked, reminded or chased. Code is
+`src/modules/automation/` (email, booking, job, screens) and
+`src/modules/tracking/` (page views, ad tags). Supersedes earlier notes that
+send "Book a call" and the phone bar to `/contact` or the hero form: both go
+to `/book`. `/contact` and the hero lead form are unchanged.
+
+*Email*: `email.ts` is the ONLY sender for automated email. `queueEmail()`
+records the email in `automated_emails` under a unique `dedupe_key` BEFORE
+anything is sent; `deliverEmail()` claims the row, sends through Resend with
+that key as the idempotency key, and writes one `communication_log` row
+(with `recipient` and `result`). Never call Resend for a visitor anywhere
+else, and never reuse a key for a different email. All copy is in
+`templates.ts`; visitor emails always carry `SITE_ADDRESS` and the stop link.
+Names and companies come from a public form, so they go through
+`firstName()`/`safeText()` before being emailed from our domain. Replies and
+James's copies go to the `verus_admin` profile's email. The older
+`notifyNewLead`/`notifyQuickScanCompleted` notices are separate and untouched.
+
+*Leads*: each lead form, contact form, scan or direct booking adds a `leads`
+row beside the CRM records. Only leads with a row are ever followed up, so
+nobody already in the CRM gets email. The row holds the private
+`booking_token` (`/book/<token>`), the `stop_token` (`/stop/<token>`) and the
+first source. `/stop` sends its request from the browser (POST), so email
+scanners opening links can't trigger it; `email_stops` then blocks every
+visitor email to that address, confirmations included.
+
+*Booking*: `slots.ts` (pure) lists open half-hour starts; `getOpenSlots()`
+feeds it every uncancelled meeting (no length set = 60 minutes) and booking.
+The `call_bookings_no_overlap` constraint is the final word on two people
+taking one time. A booking creates a `discovery_call` meeting, moves the
+opportunity lead/nurture/lost -> `discovery_scheduled` through
+`transitionStage()` (never backwards), and emails both sides an invite.
+Someone booking on plain `/book` with the email of an earlier lead is that
+lead; otherwise the contact form's `submitContactInquiry()` creates them.
+`/call/<token>` reschedules or cancels. Changing the time on the meeting
+itself moves the booking and its reminders too, but does NOT email the
+visitor; the "Reschedule or cancel" button on the meeting page does.
+
+*Job*: `scheduler.ts` runs `runAutomation()` every 5 minutes, started beside
+the Stripe scheduler in `instrumentation.ts`. Follow-ups stop on a booking, a
+stop, a newer form from the same address, or the opportunity leaving Lead. An
+email more than a day late is skipped, so switching a sequence on never sends
+a backlog. A call is missed when it isn't marked held (`meetings.held_at`,
+"Mark as held" on the meeting) and its opportunity hasn't moved on.
+
+*Traffic*: `SiteTracker` posts to `/api/public/track` from the marketing
+layout, `/scan` and `/start`; any new public page outside that layout needs
+it, and its path must be in `INDEXED_ROUTES` (`marketing/routes.ts`) or
+`tracking/paths.ts`. No names, no IP addresses, referrer host only, and
+private-link tokens are cut from the path. Ad tags load only when an ID is
+set, and never on a private-link address. `/traffic` is staff only (nav
+`staffOnly` plus a role check) and reads `fn_traffic_report()`, which runs
+under the caller's RLS.
+
+*Times*: the server runs in UTC, so a server-formatted time is hours off.
+Show a meeting, email or lead time with `LocalTime` (`shared/ui/`), which
+uses the viewer's own time zone and names it.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2511,6 +2570,14 @@ other table below is still staff-write-only, no exceptions.
   nullable for notes), subject, body, occurred_at, logged_by. **Staff-only
   read AND write** — deliberately not the default org-scoping every other
   table uses.
+- `automation_settings`, `leads`, `call_bookings`, `automated_emails`,
+  `email_stops`, `page_views` (Stage 50, migration `0063`) — see "Lead
+  follow-up, booking and traffic" above. **All staff-only read, no write
+  policy**: every write is server-side with the admin client. The same
+  migration added `meetings.duration_minutes`/`held_at`/`cancelled_at` and
+  `communication_log.recipient`/`result`. `leads`, `call_bookings` and
+  `automated_emails` cascade with their organization; `page_views` holds
+  nothing that identifies a person and is not tied to one.
 - Storage bucket `brand` (public) — the one working Settings feature this
   stage: brand logo upload, staff-only write.
 

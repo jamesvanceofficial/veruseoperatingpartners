@@ -2,6 +2,8 @@ import { PageShell } from "@/shared/ui/PageShell";
 import { getSessionUser, getMyProfile } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
+import { AutomationSettingsForm } from "@/modules/automation/AutomationSettingsForm";
+import { getAutomationSettings, type AutomationSettings } from "@/modules/automation/settings";
 import { BrandLogoUpload } from "@/modules/settings/BrandLogoUpload";
 
 export default async function SettingsPage() {
@@ -18,9 +20,19 @@ export default async function SettingsPage() {
     logoUrl = null;
   }
 
+  let automation: AutomationSettings | null = null;
+  if (canEdit) {
+    try {
+      automation = await getAutomationSettings(await createServerSupabase());
+    } catch {
+      // The Stage 50 migration hasn't been run: the rest of Settings still works.
+    }
+  }
+
   return (
     <PageShell title="Settings" subtitle="Brand and system configuration for COMPASS.">
       <BrandLogoUpload initialLogoUrl={logoUrl} canEdit={canEdit} />
+      {automation ? <AutomationSettingsForm settings={automation} /> : null}
     </PageShell>
   );
 }

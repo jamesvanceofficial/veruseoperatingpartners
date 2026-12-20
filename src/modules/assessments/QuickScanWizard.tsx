@@ -1,5 +1,7 @@
 "use client";
 
+import { trackAdEvent } from "@/modules/tracking/adTags";
+import { getVisitId } from "@/modules/tracking/visit";
 import { useEffect, useState } from "react";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
@@ -82,6 +84,8 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
           company_name: intake.companyName,
           industry: intake.industry,
           revenue_range: intake.revenueRange,
+          visitId: getVisitId(),
+          page: window.location.pathname,
           answers: questions.map((q) =>
             notApplicable.has(q.id)
               ? { question_id: q.id, value: null, not_applicable: true }
@@ -102,6 +106,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
         categoryScores: payload.data.categoryScores ?? [],
         notApplicableCount: payload.data.notApplicableCount ?? 0,
       });
+      trackAdEvent("lead");
       setStep("result");
     } catch {
       setError("Something went wrong — check your connection and try again.");
