@@ -8,7 +8,7 @@ import { Photo } from "@/modules/marketing/Photo";
 import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
-  title: "Case Studies: RBL Safety and Radiant Moments | VERUS",
+  title: "Case Studies: Six Platforms We Built | VERUS",
   description: "Six platforms VERUS built, live right now. For each one: the problem, what we built, what we run and staff, and the real thing working.",
   path: "/case-studies",
 });

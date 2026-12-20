@@ -26,7 +26,7 @@ export function CaseStudyView({ study }: { study: CaseStudy }) {
         <CheckList items={study.built} />
       </Split>
 
-      <Split tone="raised" photo={study.photos.run} title="What we run and staff">
+      <Split tone="raised" photo={study.photos.run} title={study.staffed ? "What we run and staff" : "How it runs day to day"}>
         <Points items={study.run} />
       </Split>
 

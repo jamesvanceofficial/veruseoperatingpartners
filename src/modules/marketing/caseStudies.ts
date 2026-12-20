@@ -3,14 +3,14 @@ import type { PhotoKey } from "./photos";
 import type { CaseStudyPath } from "./routes";
 
 // Stage 49 — one case study per platform, each in the same four parts: the
-// problem, what we built, what we run and staff, see it working.
+// problem, what we built, how it runs day to day, see it working.
 //
 // Every line here restates a fact from home/platforms.ts, from the two
 // Stage 18 studies (RBL Safety, Radiant Moments) or supplied by James (the RBL
 // staffing line and build list). Add nothing that is not stated in one of
 // those: no numbers, results, client names or quotes. Only RBL has a staffing
-// fact, so "What we run and staff" on the others says how the live system
-// works day to day and claims no staffing.
+// fact, so only its third part is titled "What we run and staff"; the others
+// claim no staffing.
 
 export type CaseStudy = {
   slug: Platform["slug"];
@@ -26,6 +26,8 @@ export type CaseStudy = {
   builtIntro?: string;
   built: string[];
   run: string[];
+  /** Only where VERUS staffing is a supplied fact: titles the `run` section "What we run and staff" instead of "How it runs day to day". */
+  staffed?: true;
   /** The public website, only for a platform anyone can open without a login. */
   liveUrl?: string;
   /** Kinds of work, never the client. No photo repeats within a page. */
@@ -94,6 +96,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "106 people work in it daily. It started at 75 users and bills monthly on headcount.",
       "Pay and billing come from one record, so they can't disagree.",
     ],
+    staffed: true,
     photos: { hero: "two-screens", problem: "office-call", built: "service-van", run: "desk-help" },
   },
   {
