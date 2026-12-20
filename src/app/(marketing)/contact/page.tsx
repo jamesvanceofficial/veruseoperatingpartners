@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Band, BandHeading, Columns, SixLinesBand } from "@/modules/marketing/blocks";
+import { SixLinesBand, Split } from "@/modules/marketing/blocks";
 import { ContactForm } from "@/modules/marketing/ContactForm";
 import { FREE_SCAN_HREF } from "@/modules/marketing/links";
+import { HeroCompass } from "@/modules/marketing/HeroCompass";
 import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
@@ -26,7 +27,9 @@ const NEXT_STEPS = [
 export default function ContactPage() {
   return (
     <div className="flex flex-col">
-      <section className="page-container grid grid-cols-1 items-start gap-12 pb-16 pt-12 sm:pb-24 sm:pt-20 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+      <section className="relative overflow-hidden">
+        <HeroCompass />
+        <div className="page-container relative grid grid-cols-1 items-start gap-12 pb-16 pt-10 sm:pb-24 sm:pt-16 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <div className="flex flex-col gap-8">
           <h1 className="text-balance text-[clamp(40px,5.4vw,72px)] leading-[0.98]">Tell us what&apos;s slowing the company down.</h1>
           <p className="max-w-[52ch] text-[17px] leading-relaxed text-[var(--muted)] sm:text-[19px]">
@@ -48,12 +51,10 @@ export default function ContactPage() {
           </p>
         </div>
         <ContactForm />
+        </div>
       </section>
 
-      <Band tone="light">
-        <BandHeading title="After you press submit" />
-        <Columns items={NEXT_STEPS} />
-      </Band>
+      <Split tone="light" photo="office-call" title="After you press submit" items={NEXT_STEPS} />
 
       <SixLinesBand tone="dark" title="What we can take on." />
     </div>

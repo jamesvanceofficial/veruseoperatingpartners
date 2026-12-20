@@ -3,10 +3,14 @@ import { cn } from "@/shared/ui/cn";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { FaqAccordion } from "./FaqAccordion";
 import { FaqJsonLd } from "./seo";
-import { PlatformShot } from "./home/PlatformShot";
+import { HeroCompass } from "./HeroCompass";
+import { LeadForm } from "./LeadForm";
+import { Photo } from "./Photo";
+import { CARD_PHOTOS, type PhotoKey } from "./photos";
+import { hasVideo, PlatformShot } from "./home/PlatformShot";
 import type { Platform } from "./home/platforms";
 import { BOOK_A_CALL_HREF } from "./links";
-import { METHOD, SIX_LINES } from "./positioning";
+import { IDENTITY, METHOD, SIX_LINES } from "./positioning";
 
 // Stage 42 — the section blocks every public page is built from: colour-
 // blocked bands, oversized type, hairline-topped columns.
@@ -31,60 +35,138 @@ export function BandHeading({ title, lead, className }: { title: string; lead?: 
   );
 }
 
-/** The inner-page hero: oversized headline and actions, with the page's lead visual beside it (or below it, when `wide`). */
+/**
+ * The page hero: oversized headline over the compass. `form` puts the lead
+ * form beside it (directly under the lead on phones) and makes it the
+ * page's main action; without it the hero carries a Book a call button and
+ * an optional `visual`.
+ */
 export function PageHero({
   crumb,
   title,
   lead,
+  form = false,
   visual,
-  wide = false,
-  primary = { href: BOOK_A_CALL_HREF, label: "Book a call" },
   secondary,
 }: {
   crumb?: { href: string; label: string };
-  title: string;
+  title: React.ReactNode;
   lead: React.ReactNode;
+  form?: boolean;
   visual?: React.ReactNode;
-  wide?: boolean;
-  primary?: { href: string; label: string } | null;
   secondary?: { href: string; label: string };
 }) {
-  const text = (
-    <div className="flex flex-col gap-6">
-      {crumb ? (
-        <Link href={crumb.href} className="self-start py-2 text-[15px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--white)]">
-          <span aria-hidden="true">&larr; </span>
-          {crumb.label}
-        </Link>
-      ) : null}
-      <h1 className={cn("text-balance leading-[0.98] text-[var(--white)]", wide ? "max-w-[18ch] text-[clamp(42px,7.4vw,92px)]" : "text-[clamp(40px,5.4vw,72px)]")}>{title}</h1>
-      <p className="max-w-[58ch] text-[17px] leading-relaxed text-[var(--muted)] sm:text-[19px]">{lead}</p>
-      {primary ? (
-        <div className="flex flex-wrap gap-3">
-          <LinkButton href={primary.href} variant="primary">
-            {primary.label}
-          </LinkButton>
-          {secondary ? (
-            <LinkButton href={secondary.href} variant="secondary">
-              {secondary.label}
-            </LinkButton>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
+  const side = form ? <LeadForm /> : (visual ?? null);
   return (
-    <section>
+    <section className="relative overflow-hidden">
+      <HeroCompass place={form ? "center" : side ? "mid" : "right"} />
       <div
         className={cn(
-          "page-container pb-16 pt-12 sm:pb-24 sm:pt-20",
-          wide ? "flex flex-col gap-12 sm:gap-16" : visual ? "grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16" : undefined
+          "page-container relative grid grid-cols-1 gap-x-14 gap-y-7 pb-14 pt-8 sm:pb-20 sm:pt-12",
+          side !== null && "lg:grid-rows-[auto_1fr] xl:gap-x-20",
+          side !== null && (form ? "lg:grid-cols-[1.1fr_1fr]" : "lg:grid-cols-[1.35fr_1fr]")
         )}
       >
-        {text}
-        {visual ? <div className="min-w-0">{visual}</div> : null}
+        <div className="flex flex-col gap-5 lg:col-start-1 lg:row-start-1">
+          {crumb ? (
+            <Link href={crumb.href} className="self-start py-1 text-[15px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--white)]">
+              <span aria-hidden="true">&larr; </span>
+              {crumb.label}
+            </Link>
+          ) : null}
+          <h1 className={cn("text-balance leading-[0.98] text-[var(--white)]", side ? "text-[clamp(38px,5.2vw,72px)]" : "max-w-[16ch] text-[clamp(40px,7vw,92px)]")}>{title}</h1>
+          <p className={cn("text-[17px] leading-relaxed text-[color-mix(in_srgb,var(--white)_86%,transparent)] sm:text-[19px]", form ? "max-w-[60ch] lg:max-w-[47ch]" : "max-w-[66ch]")}>{lead}</p>
+        </div>
+        {side ? <div className="min-w-0 lg:col-start-2 lg:row-span-full">{side}</div> : null}
+        {!form || secondary ? (
+          <div className="flex flex-wrap items-start gap-3 lg:col-start-1 lg:row-start-2">
+            {form ? null : (
+              <LinkButton href={BOOK_A_CALL_HREF} variant="primary" className="btn-lg">
+                Book a call
+              </LinkButton>
+            )}
+            {secondary ? (
+              <LinkButton href={secondary.href} variant="secondary" className={cn("self-start bg-[var(--ground)]", !form && "btn-lg")}>
+                {secondary.label}
+              </LinkButton>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+/** The inline call to action used inside a band. */
+export function BookACall({ className }: { className?: string }) {
+  return (
+    <LinkButton href={BOOK_A_CALL_HREF} variant="primary" className={cn("btn-lg self-start", className)}>
+      Book a call
+    </LinkButton>
+  );
+}
+
+/** A photograph on one side; a heading and its short points (or anything else) on the other. `flip` puts the photo on the right. */
+export function Split({
+  photo,
+  title,
+  lead,
+  items,
+  flip = false,
+  tone,
+  id,
+  cta = false,
+  children,
+}: {
+  photo: PhotoKey;
+  title: string;
+  lead?: string;
+  items?: readonly { title: string; body?: string }[];
+  flip?: boolean;
+  tone?: Tone;
+  id?: string;
+  cta?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Band tone={tone} id={id} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
+      <Photo name={photo} className={cn("lg:aspect-auto lg:h-full lg:min-h-[420px]", flip && "lg:order-last")} />
+      <div className="flex flex-col gap-8">
+        <BandHeading title={title} lead={lead} className="sm:text-[46px]" />
+        {items ? (
+          <ul className="flex flex-col">
+            {items.map((i) => (
+              <li key={i.title} className="flex flex-col gap-1.5 border-t border-[var(--hairline-strong)] py-4">
+                <h3 className="text-[21px] leading-tight">{i.title}</h3>
+                {i.body ? <p className="text-[16px] leading-relaxed text-[var(--muted)]">{i.body}</p> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {children}
+        {cta ? <BookACall /> : null}
+      </div>
+    </Band>
+  );
+}
+
+/** What an operating partner is: the three locked lines beside a photo. */
+export function OperatingPartnerBand({ photo = "office-pair", title = "What an operating partner is" }: { photo?: PhotoKey; title?: string }) {
+  return (
+    <Band tone="accent" className="lg:grid lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
+      <div className="flex flex-col gap-6">
+        <h2 className="text-[19px] leading-tight !tracking-[-0.01em] sm:text-[22px]">{title}</h2>
+        <div className="flex flex-col gap-5 text-[25px] font-bold leading-[1.12] tracking-[-0.03em] sm:text-[36px]">
+          {IDENTITY.whatItIs.map((line) => (
+            <p key={line} className="text-pretty">
+              {line}
+            </p>
+          ))}
+        </div>
+        <BookACall className="mt-2" />
+      </div>
+      <Photo name={photo} />
+    </Band>
   );
 }
 
@@ -103,14 +185,17 @@ export function Columns({ items, cols = 3 }: { items: readonly { title: string; 
   );
 }
 
-/** Find it / Build it / Run it, with page-specific copy where given. */
+const METHOD_PHOTOS: PhotoKey[] = ["whiteboard-discussion", "desk-help", "team-tablet"];
+
+/** Find it / Build it / Run it, each with its photo, and page-specific copy where given. */
 export function MethodSteps({ find, build, run }: { find?: string; build?: string; run?: string }) {
   const bodies = [find, build, run];
   return (
     <ol className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
       {METHOD.map((m, i) => (
-        <li key={m.n} className="flex flex-col gap-4 border-t-2 border-current pt-6">
-          <h3 className="text-[36px] leading-none sm:text-[46px]">{m.title}</h3>
+        <li key={m.n} className="flex flex-col gap-4">
+          <Photo name={METHOD_PHOTOS[i]} sizes="(min-width: 768px) 400px, 100vw" className="aspect-[3/2]" />
+          <h3 className="pt-1 text-[32px] leading-none sm:text-[40px]">{m.title}</h3>
           <p className="max-w-[46ch] text-[17px] leading-relaxed text-[var(--muted)]">{bodies[i] ?? m.summary}</p>
         </li>
       ))}
@@ -138,9 +223,9 @@ export function StepList({ items }: { items: readonly { title: string; body: str
 }
 
 /** A plain list of links with arrows; `body` is optional. */
-export function LinkList({ items }: { items: readonly { href: string; title: string; body?: string }[] }) {
+export function LinkList({ items, cols = 2 }: { cols?: 1 | 2; items: readonly { href: string; title: string; body?: string }[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
+    <ul className={cn("grid grid-cols-1 gap-x-12", cols === 2 && "md:grid-cols-2")}>
       {items.map((l) => (
         <li key={l.href} className="border-t border-[var(--hairline-strong)]">
           <Link href={l.href} className="link-card flex flex-col gap-2 py-5 sm:py-6">
@@ -158,23 +243,26 @@ export function LinkList({ items }: { items: readonly { href: string; title: str
   );
 }
 
-/** One card that is entirely a link. */
-export function LinkCard({ href, title, body, linkLabel, n, featured }: { href: string; title: string; body: string; linkLabel?: string; n?: string; featured?: boolean }) {
+/** One card that is entirely a link, with the photo its page has in CARD_PHOTOS. */
+export function LinkCard({ href, title, body, linkLabel, featured }: { href: string; title: string; body: string; linkLabel?: string; featured?: boolean }) {
+  const photo = CARD_PHOTOS[href];
   return (
     <Link
       href={href}
       className={cn(
-        "link-card flex h-full flex-col gap-4 rounded-[20px] border p-7 sm:p-8",
+        "link-card flex h-full flex-col overflow-hidden rounded-[20px] border",
         featured ? "mkt-accent border-[var(--accent)]" : "border-[var(--hairline)] bg-[var(--surface)]"
       )}
     >
-      {n ? <span className="text-[15px] font-semibold text-[var(--muted)]">{n}</span> : null}
-      <h3 className="text-balance text-[26px] leading-[1.08] text-[var(--cream)] sm:text-[30px]">{title}</h3>
-      <p className="text-[16px] leading-relaxed text-[var(--muted)]">{body}</p>
-      <span className="mt-auto pt-2 text-[15px] font-semibold text-[var(--cream)]">
-        {linkLabel ?? "Read more"}{" "}
-        <span className="link-arrow" aria-hidden="true">
-          &rarr;
+      {photo ? <Photo name={photo} decorative sizes="(min-width: 640px) 440px, 100vw" className="aspect-[16/9] rounded-none" /> : null}
+      <span className="flex flex-1 flex-col gap-3 p-6 sm:p-7">
+        <h3 className="text-balance text-[25px] leading-[1.08] text-[var(--cream)] sm:text-[28px]">{title}</h3>
+        <span className="text-[16px] leading-relaxed text-[var(--muted)]">{body}</span>
+        <span className="mt-auto pt-2 text-[15px] font-semibold text-[var(--cream)]">
+          {linkLabel ?? "Read more"}{" "}
+          <span className="link-arrow" aria-hidden="true">
+            &rarr;
+          </span>
         </span>
       </span>
     </Link>
@@ -187,47 +275,44 @@ export function SixLineCards() {
     <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {SIX_LINES.map((l, i) => (
         <li key={l.title}>
-          <LinkCard n={l.n} href={l.href} title={l.title} body={l.short} linkLabel={l.linkLabel} featured={i === 0} />
+          <LinkCard href={l.href} title={l.title} body={l.short} linkLabel={l.linkLabel} featured={i === 0} />
         </li>
       ))}
     </ul>
   );
 }
 
-/** The six lines as a compact linked list, for pages whose subject is something else. */
-export function SixLinesBand({ tone = "light", title = "One partner, six lines of business.", linked = true }: { tone?: Tone; title?: string; linked?: boolean }) {
+/** The six lines by name beside a photo, for pages whose subject is something else. */
+export function SixLinesBand({
+  tone = "light",
+  title = "One partner, six lines of business.",
+  linked = true,
+  photo = "handshake",
+}: {
+  tone?: Tone;
+  title?: string;
+  linked?: boolean;
+  photo?: PhotoKey;
+}) {
   return (
-    <Band tone={tone}>
-      <BandHeading title={title} />
-      <ul className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
-        {SIX_LINES.map((l) => {
-          const inner = (
-            <>
-              <span className="text-[21px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[24px]">
+    <Split tone={tone} title={title} photo={photo} flip cta>
+      <ul className="flex flex-col">
+        {SIX_LINES.map((l) => (
+          <li key={l.title} className="border-t border-[var(--hairline-strong)] text-[20px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[23px]">
+            {linked ? (
+              <Link href={l.href} className="link-card block py-4">
                 {l.title}
-                {linked ? (
-                  <span className="link-arrow ml-2" aria-hidden="true">
-                    &rarr;
-                  </span>
-                ) : null}
-              </span>
-              <span className="max-w-[56ch] text-[16px] leading-relaxed text-[var(--muted)]">{l.short}</span>
-            </>
-          );
-          return (
-            <li key={l.title} className="border-t border-[var(--hairline-strong)]">
-              {linked ? (
-                <Link href={l.href} className="link-card flex flex-col gap-2 py-6">
-                  {inner}
-                </Link>
-              ) : (
-                <div className="flex flex-col gap-2 py-6">{inner}</div>
-              )}
-            </li>
-          );
-        })}
+                <span className="link-arrow ml-2" aria-hidden="true">
+                  &rarr;
+                </span>
+              </Link>
+            ) : (
+              <span className="block py-4">{l.title}</span>
+            )}
+          </li>
+        ))}
       </ul>
-    </Band>
+    </Split>
   );
 }
 
@@ -236,19 +321,38 @@ export function PlatformDetail({ platform: p }: { platform: Platform }) {
   return (
     <>
       <PlatformShot platform={p} />
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+      <dl className="flex flex-col">
         {[
           ["Why", p.why],
           ["What we built", p.built],
           ["What it does", p.does],
         ].map(([heading, body]) => (
-          <div key={heading} className="flex flex-col gap-2.5">
-            <h3 className="text-[18px] leading-tight">{heading}</h3>
-            <p className="text-[16px] leading-relaxed text-[var(--muted)]">{body}</p>
+          <div key={heading} className="grid grid-cols-1 gap-x-8 gap-y-1 border-t border-[var(--hairline-strong)] py-4 md:grid-cols-[11rem_1fr]">
+            <dt className="text-[18px] font-bold leading-relaxed">{heading}</dt>
+            <dd className="max-w-[104ch] text-[17px] leading-relaxed text-[var(--muted)]">{body}</dd>
           </div>
         ))}
-      </div>
+      </dl>
     </>
+  );
+}
+
+/** A platform beside a short heading: side by side for a recording, full width for a still (its detail is too small at half width). */
+export function PlatformBand({ platform: p, title, note, tone = "raised", linked = true }: { platform: Platform; title: string; note: string; tone?: Tone; linked?: boolean }) {
+  const video = hasVideo(p.slug);
+  return (
+    <Band tone={tone} className={video ? "lg:grid lg:grid-cols-[1.45fr_1fr] lg:items-center lg:gap-14" : undefined}>
+      <div className={cn("flex flex-col gap-6", video && "order-last")}>
+        <BandHeading title={title} lead={note} className="sm:text-[42px]" />
+        {linked ? (
+          <Link href="/#built" className="self-start py-1 text-[17px] font-semibold underline underline-offset-4">
+            See all six platforms
+          </Link>
+        ) : null}
+        <BookACall />
+      </div>
+      <PlatformShot platform={p} />
+    </Band>
   );
 }
 
@@ -281,11 +385,15 @@ export function Tags({ items }: { items: readonly string[] }) {
 }
 
 /** FAQ with its FAQPage structured data: the only way a public page should render a FAQ. */
-export function FaqBand({ items, title = "Questions owners ask", tone = "light" }: { items: readonly { question: string; answer: string }[]; title?: string; tone?: Tone }) {
+export function FaqBand({ items, photo, title = "Questions owners ask", tone = "light" }: { items: readonly { question: string; answer: string }[]; photo: PhotoKey; title?: string; tone?: Tone }) {
   return (
-    <Band tone={tone} className="lg:grid lg:grid-cols-[1fr_1.6fr] lg:items-start lg:gap-16">
+    <Band tone={tone} className="lg:grid lg:grid-cols-[1fr_1.5fr] lg:items-start lg:gap-16">
       <FaqJsonLd items={items} />
-      <BandHeading title={title} className="sm:text-[44px]" />
+      <div className="flex flex-col gap-8">
+        <BandHeading title={title} className="sm:text-[44px]" />
+        <Photo name={photo} sizes="(min-width: 1024px) 460px, 100vw" />
+        <BookACall />
+      </div>
       <FaqAccordion items={items} />
     </Band>
   );

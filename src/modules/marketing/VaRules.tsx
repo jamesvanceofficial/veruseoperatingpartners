@@ -1,4 +1,4 @@
-import { Band, BandHeading, Columns, Tags } from "./blocks";
+import { Split, Tags } from "./blocks";
 import { describeArea, SERVICE_AREAS, VA_RULES } from "./services";
 
 /** The virtual-assistant terms and roles. Everything here comes from services.ts. */
@@ -8,15 +8,10 @@ export function VaRules() {
   const others = ["personal-assistants", "administration"].map(area);
   return (
     <>
-      <Band tone="accent">
-        <BandHeading title="The rules, stated plainly." />
-        <Columns items={VA_RULES} cols={4} />
-      </Band>
-      <Band tone="light">
-        <BandHeading title="Roles we place" />
+      <Split tone="accent" photo="woman-laptop" title="The rules, stated plainly." items={VA_RULES} cta />
+      <Split tone="light" photo="team-laptops" title="Roles we place" items={others.map((o) => ({ title: o.title, body: describeArea(o) }))} flip>
         <Tags items={roles} />
-        <Columns items={others.map((o) => ({ title: o.title, body: describeArea(o) }))} cols={2} />
-      </Band>
+      </Split>
     </>
   );
 }

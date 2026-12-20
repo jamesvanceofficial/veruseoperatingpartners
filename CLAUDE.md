@@ -1954,6 +1954,43 @@ that customers are told they are talking to AI; the virtual-assistant rules
 in `services.ts`; the medical privacy sentence, word for word; and the
 platform proof copy and notes (facts about existing systems).
 
+**Lead form, compass, video and photos up front (Stage 46)** — supersedes
+the Stage 41/42 hero and layout notes it conflicts with.
+
+*Lead form*: `LeadForm.tsx` (name, company, email, phone, one optional line)
+posts to the unchanged `/api/public/contact` (the optional line is
+`biggestProblem`) and goes to `/contact/thank-you`. It renders only through
+`PageHero form` — one per page, id `lead-form` — on Home, /ai, /services,
+/what-we-do, all AI and service detail pages and /start. `MobileCallBar`
+(marketing layout and /start, under 768px) scrolls to it and hides while it
+is on screen; with no form on the page it links to /contact, and it never
+shows on /contact or /scan (that page is itself the form).
+
+*Compass*: `HeroCompass.tsx` sits behind every hero at full accent strength
+with a glow (`.hero-compass`/`.hero-scrim` in globals.css). Its hub goes in
+the gap between the headline and the form; `.hero-scrim` keeps the text
+readable. If a headline gets longer, check it against the hub. `CtaBand`
+carries the same compass in black.
+
+*Calls to action*: aim for no more than about two screens (1800px at
+1440x900) between them. `BookACall` is the inline button, `MidCta` the
+mid-page band, `CtaBand` the closing one.
+
+*Photos*: every photo is an entry in `photos.ts` (Unsplash id and alt text)
+with `<key>-640.webp` and `<key>-1200.webp`, rendered by `Photo.tsx`.
+`PAGE_PHOTOS` and `CARD_PHOTOS` assign them; no photo repeats within a page.
+They show a kind of work, never a VERUS client: don't caption one as if it
+did. A new section needs a photo or a moving visual: use `Split`.
+
+*Video*: Home's "See it running" shows the three recordings under the hero.
+`PlatformBand` shows one platform beside a short note; a detail page whose
+proof platform has a recording shows it right under the hero. Pages with no
+such proof lead with `SystemInMotion` instead — don't add a video there.
+
+*Text*: no paragraph over three lines at 1440px. `plain.points` replaced
+`plain.body` in `servicePages.ts`. Locked copy (platforms, case studies,
+James's bio) was never cut: it is set wider or one sentence to a line.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under

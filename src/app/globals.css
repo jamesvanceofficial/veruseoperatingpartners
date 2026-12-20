@@ -1263,3 +1263,142 @@ body:has(.mkt) {
     transition: none;
   }
 }
+
+/* ===========================================================
+   Stage 46 — hero lead form, hero compass, larger calls to action and the
+   phone call bar.
+   =========================================================== */
+.mkt .btn-lg {
+  min-height: 60px;
+  padding: 0 34px;
+  font-size: 18px;
+}
+
+.lead-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 24px;
+  background: var(--raised);
+  padding: 24px 20px;
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.85);
+}
+@media (min-width: 640px) {
+  .lead-form {
+    padding: 30px;
+  }
+}
+.lead-form label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--white);
+}
+/* 16px text stops iOS zooming the page on focus. */
+.lead-form input {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid color-mix(in srgb, #ffffff 34%, transparent);
+  border-radius: 12px;
+  background: var(--ground);
+  padding: 0 14px;
+  font-size: 16px;
+  color: var(--white);
+}
+.lead-form input:hover {
+  border-color: color-mix(in srgb, #ffffff 60%, transparent);
+}
+.lead-form input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.lead-form input[aria-invalid="true"] {
+  border-color: #ff8f85;
+}
+.lead-error {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #ff9d94;
+}
+
+/* The compass sits behind the hero's content. The glow is a plain radial
+   gradient on the still wrapper, so only the rose itself is animated. */
+.hero-compass {
+  position: absolute;
+  top: 45%;
+  left: 51%;
+  width: 940px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.9;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, color-mix(in srgb, var(--accent) 12%, transparent) 34%, transparent 66%);
+}
+.hero-compass[data-place="mid"] {
+  left: 59%;
+}
+.hero-compass[data-place="right"] {
+  left: 74%;
+  width: 880px;
+  opacity: 0.95;
+}
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--ground) 0%, color-mix(in srgb, var(--ground) 84%, transparent) 36%, transparent 50%);
+}
+@media (max-width: 1023px) {
+  .hero-compass,
+  .hero-compass[data-place="mid"],
+  .hero-compass[data-place="right"] {
+    top: 150px;
+    left: 82%;
+    width: 560px;
+    opacity: 0.8;
+  }
+  .hero-scrim {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ground) 72%, transparent) 0%, color-mix(in srgb, var(--ground) 30%, transparent) 70%, transparent 100%);
+  }
+}
+
+.cta-compass {
+  --gold: #08090b;
+  position: absolute;
+  top: 50%;
+  right: -90px;
+  width: 560px;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+@media (max-width: 1023px) {
+  .cta-compass {
+    top: auto;
+    bottom: -70px;
+    right: -100px;
+    width: 270px;
+    transform: none;
+  }
+}
+
+.call-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  border-top: 1px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--ground) 92%, transparent);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .call-bar {
+    display: none;
+  }
+}
+/* Room for the call bar under the footer. */
+@media (max-width: 767px) {
+  .mkt:has(> .call-bar) {
+    padding-bottom: 84px;
+  }
+}

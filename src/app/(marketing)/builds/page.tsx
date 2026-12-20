@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { Band, BandHeading, CheckList, Columns, MethodSteps, PageHero, SixLinesBand } from "@/modules/marketing/blocks";
+import { Band, BandHeading, BookACall, CheckList, MethodSteps, PageHero, SixLinesBand, Split } from "@/modules/marketing/blocks";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { DiagramHero } from "@/modules/marketing/DiagramHero";
 import { BuildStackDiagram } from "@/modules/marketing/PageHeroIcons";
+import { Photo } from "@/modules/marketing/Photo";
+import type { PhotoKey } from "@/modules/marketing/photos";
 import { pageMetadata } from "@/modules/marketing/seo";
 import { BUILD_TIER_INFO, BUILD_TIERS, STABILIZATION_PERIOD_DAYS, SUPPORT_SUBSCRIPTION_NAME } from "@/modules/assessments/buildTiers";
 
@@ -18,12 +20,14 @@ const AFTER = [
   { title: "Run after handover", body: `The first ${STABILIZATION_PERIOD_DAYS} days after handover are part of the build. Then it moves to a monthly plan, and we keep running it.` },
 ];
 
+const TIER_PHOTOS: Record<string, PhotoKey> = { foundation: "electrician", growth: "open-office", enterprise: "parcel-warehouse" };
+
 export default function BuildsPage() {
   return (
     <div className="flex flex-col">
       <PageHero
         title="We build the fix for your biggest bottleneck first."
-        lead="Build it is the second step of working with your operating partner. By now we know what is holding the company back and where you want it to go. The size of the build follows from that."
+        lead="By now we know what is holding the company back and where you want it to go. The size of the build follows from that."
         secondary={{ href: "#sizes", label: "See the build sizes" }}
         visual={
           <DiagramHero>
@@ -38,7 +42,9 @@ export default function BuildsPage() {
           {BUILD_TIERS.filter((t) => t !== "custom").map((tier) => {
             const info = BUILD_TIER_INFO[tier];
             return (
-              <article key={tier} className="flex flex-col gap-5 rounded-[20px] border border-[var(--hairline)] bg-[var(--surface)] p-7 sm:p-8">
+              <article key={tier} className="overflow-hidden rounded-[20px] border border-[var(--hairline)] bg-[var(--surface)]">
+                <Photo name={TIER_PHOTOS[tier]} className="aspect-[16/9] rounded-none" />
+                <div className="flex flex-col gap-5 p-7 sm:p-8">
                 <div className="flex flex-col gap-2">
                   <h3 className="text-[30px] leading-none">{info.label}</h3>
                   <p className="text-[16px] text-[var(--muted)]">{info.forCompanies}</p>
@@ -46,6 +52,7 @@ export default function BuildsPage() {
                 <p className="border-y border-[var(--hairline)] py-4 text-[16px] font-semibold">{info.timeline}</p>
                 {/* The config's last line names the monthly plan with its price, so it is stated in words below instead. */}
                 <CheckList items={info.included.filter((item) => !item.startsWith(SUPPORT_SUBSCRIPTION_NAME))} />
+                </div>
               </article>
             );
           })}
@@ -53,6 +60,7 @@ export default function BuildsPage() {
         <p className="max-w-[62ch] text-[18px] leading-relaxed">
           <strong>{BUILD_TIER_INFO.custom.label}.</strong> For anything larger or more complex, we define the scope and the schedule with you.
         </p>
+        <BookACall />
       </Band>
 
       <Band>
@@ -60,13 +68,11 @@ export default function BuildsPage() {
         <MethodSteps />
       </Band>
 
-      <Band tone="raised">
-        <BandHeading title="What you can count on" />
-        <Columns items={AFTER} />
-        <Link href="/systems-and-support" className="self-start py-2 text-[17px] font-semibold underline underline-offset-4">
+      <Split tone="raised" photo="site-crew" title="What you can count on" items={AFTER} cta>
+        <Link href="/systems-and-support" className="self-start py-1 text-[17px] font-semibold underline underline-offset-4">
           See what we run every month
         </Link>
-      </Band>
+      </Split>
 
       <SixLinesBand title="What a build can draw on." />
 

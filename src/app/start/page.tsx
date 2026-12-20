@@ -1,11 +1,14 @@
 import { BrandMark } from "@/shared/ui/BrandMark";
-import { Band, BandHeading, CheckList, Columns, FaqBand, MethodSteps, PageHero, SixLinesBand } from "@/modules/marketing/blocks";
+import { Band, BandHeading, CheckList, FaqBand, MethodSteps, OperatingPartnerBand, PageHero, PlatformBand, SixLinesBand, Split } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
 import { FREE_SCAN_HREF } from "@/modules/marketing/links";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { IDENTITY } from "@/modules/marketing/positioning";
 import { OrganizationJsonLd, pageMetadata } from "@/modules/marketing/seo";
-import { CtaBand } from "@/modules/marketing/home/CtaBand";
+import { CtaBand, MidCta } from "@/modules/marketing/home/CtaBand";
+import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
+import { PLATFORMS } from "@/modules/marketing/home/platforms";
+import { MobileCallBar } from "@/modules/marketing/MobileCallBar";
 import { LinkButton } from "@/shared/ui/LinkButton";
 
 // Stage 37 — the dedicated paid-traffic landing page. No site navigation
@@ -25,8 +28,8 @@ export const metadata = pageMetadata({
 const SCAN = { href: FREE_SCAN_HREF, label: "Take the free scan" };
 
 const RECOGNITION = [
-  { title: "Your phone never stops", body: "Every question a system could answer gets texted to you: the crew, the schedule, the customer waiting on a reply." },
-  { title: "You can't take a day off", body: "Your people are good. But nothing moves without you, so a day off means a pile waiting when you get back." },
+  { title: "Your phone never stops", body: "Every question a system could answer gets texted to you." },
+  { title: "You can't take a day off", body: "Nothing moves without you, so a day off means a pile waiting when you get back." },
   { title: "You know where the problem is", body: "You haven't had the time, or the help, to fix it. So you work around it again." },
   { title: "Every hire adds questions", body: "More people without systems and processes means more decisions coming to you." },
 ];
@@ -61,6 +64,7 @@ const START_FAQ = [
 ];
 
 export default function StartPage() {
+  const w2d = PLATFORMS.find((p) => p.slug === "w2d-leadflow")!;
   return (
     <div className="mkt flex min-h-screen flex-col">
       <OrganizationJsonLd />
@@ -70,52 +74,49 @@ export default function StartPage() {
       </div>
 
       <main className="flex-1">
-        <PageHero
-          title="Could your company run for 30 days without you?"
-          lead={`If the answer is no, the company needs an operating partner. ${IDENTITY.oneLine}`}
-          secondary={SCAN}
-          visual={<SystemInMotion scenario="home" />}
-        />
+        <PageHero form title="Could your company run for 30 days without you?" lead={IDENTITY.oneLine} secondary={SCAN} />
 
-        <Band tone="light">
-          <BandHeading title="When everything runs through you." />
-          <Columns items={RECOGNITION} cols={4} />
+        <PlatformBand linked={false} platform={w2d} title="See what we build." note="W2D LeadFlow runs from the first lead to the final invoice." />
+
+        <Band>
+          <BandHeading title="One job, start to finish." />
+          <SystemInMotion scenario="home" />
         </Band>
 
-        <Band tone="accent">
-          <BandHeading title="What an operating partner is" />
-          <div className="flex flex-col gap-4 text-[20px] leading-relaxed sm:text-[26px] sm:leading-snug">
-            {IDENTITY.whatItIs.map((line) => (
-              <p key={line} className="max-w-[46ch]">
-                {line}
-              </p>
-            ))}
-          </div>
-        </Band>
+        <Split tone="light" photo="office-call" title="When everything runs through you." items={RECOGNITION} cta />
+
+        <OperatingPartnerBand />
 
         <Band>
           <BandHeading title="How it works" />
           <MethodSteps />
         </Band>
 
-        <SixLinesBand linked={false} />
+        <SixLinesBand linked={false} photo="site-crew" />
+
+        <MidCta />
 
         <Band>
           <BandHeading title="Two companies we did this for." />
-          <Columns items={CASE_STUDIES.map((cs) => ({ title: cs.client, body: cs.summary }))} cols={2} />
-        </Band>
-
-        <Band tone="raised" className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16">
-          <BandHeading title="Not ready to talk? Start with the free scan." />
-          <div className="flex flex-col gap-7">
-            <CheckList items={SCAN_FACTS} />
-            <LinkButton href={SCAN.href} variant="secondary" className="self-start">
-              {SCAN.label}
-            </LinkButton>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+            {CASE_STUDIES.map((cs) => (
+              <div key={cs.slug} className="flex flex-col gap-4">
+                <PlatformShot platform={PLATFORMS.find((p) => p.slug === cs.slug)!} />
+                <h3 className="text-[26px] leading-tight">{cs.client}</h3>
+                <p className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.summary}</p>
+              </div>
+            ))}
           </div>
         </Band>
 
-        <FaqBand items={START_FAQ} />
+        <Split tone="raised" photo="team-laptops" title="Not ready to talk? Start with the free scan." flip>
+          <CheckList items={SCAN_FACTS} />
+          <LinkButton href={SCAN.href} variant="secondary" className="btn-lg self-start">
+            {SCAN.label}
+          </LinkButton>
+        </Split>
+
+        <FaqBand items={START_FAQ} photo="office-desk" />
 
         <CtaBand heading="Find out what's holding the company back." line="One call with an operating partner. About 30 minutes." />
       </main>
@@ -124,6 +125,7 @@ export default function StartPage() {
       <footer className="page-container py-8 text-[14px] text-[var(--muted)]">
         &copy; {new Date().getFullYear()} {IDENTITY.name}. {IDENTITY.delivery}
       </footer>
+      <MobileCallBar />
     </div>
   );
 }

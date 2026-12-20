@@ -1,11 +1,13 @@
+import Link from "next/link";
 import { LinkButton } from "@/shared/ui/LinkButton";
-import { CompassRose } from "@/shared/ui/CompassRose";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "@/modules/marketing/links";
-import { Band, BandHeading, LinkList, MethodSteps, SixLineCards } from "@/modules/marketing/blocks";
-import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
+import { Band, BandHeading, BookACall, MethodSteps, OperatingPartnerBand, PageHero, SixLineCards, Split } from "@/modules/marketing/blocks";
+import { hasVideo, PlatformShot } from "@/modules/marketing/home/PlatformShot";
+import { Photo } from "@/modules/marketing/Photo";
 import { Marquee } from "@/modules/marketing/home/Marquee";
-import { CtaBand } from "@/modules/marketing/home/CtaBand";
+import { CtaBand, MidCta } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
+import type { PhotoKey } from "@/modules/marketing/photos";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { IDENTITY } from "@/modules/marketing/positioning";
 import { pageMetadata } from "@/modules/marketing/seo";
@@ -18,93 +20,99 @@ export const metadata = pageMetadata({
   path: "/",
 });
 
-const HOW_WE_HELP = [
+const HOW_WE_HELP: { title: string; body: string; photo: PhotoKey }[] = [
   {
     title: "Everything goes through me.",
-    body: "Every quote, every schedule change, every exception waits on the owner. We move those decisions into a system with rules, so the business runs when you're not in it.",
+    body: "We move those decisions into a system with rules, so the business runs when you're not in it.",
+    photo: "office-call",
   },
   {
     title: "I don't trust my own numbers.",
-    body: "Jobs, payroll and billing live in different places, so nothing reconciles. We put them on one record, so cost, profit and what's owed stop being opinions.",
+    body: "We put jobs, payroll and billing on one record, so cost, profit and what's owed stop being opinions.",
+    photo: "paperwork",
   },
   {
     title: "We grew and it broke.",
-    body: "What worked at ten people collapses at forty. We rebuild the operating layer underneath so headcount stops being the thing that breaks you.",
+    body: "What worked at ten people collapses at forty. We rebuild the operating layer underneath.",
+    photo: "construction-workers",
   },
   {
     title: "My people are doing robot work.",
-    body: "Typing, re-typing, copying between tools, chasing paper. We automate the repeatable parts and document the rest so a new hire is useful in a week.",
+    body: "We automate the repeatable parts and document the rest, so a new hire is useful in a week.",
+    photo: "desk-notes",
   },
 ];
 
 const NEXT_STEPS = [
-  { n: 1, title: "Book a 30-minute call", body: "You describe what's breaking. We tell you what we'd build first and roughly what it costs. No deck, no pitch." },
+  { n: 1, title: "Book a 30-minute call", body: "You describe what's breaking. We tell you what we'd build first and roughly what it costs." },
   {
     n: 2,
     title: "We scope the first build",
-    body: "A written proposal for the one bottleneck worth fixing now — what gets built, how long, what it costs, what changes for you.",
+    body: "A written proposal for the one bottleneck worth fixing now: what, how long and what it costs.",
   },
   {
     n: 3,
     title: "We build it and run it",
-    body: "Work starts within days, not quarters. When it's live, it moves onto a monthly plan that keeps it maintained and growing.",
+    body: "Work starts within days, not quarters. Once live, a monthly plan keeps it maintained and growing.",
   },
 ];
 
 export default function HomePage() {
   return (
     <div className="flex flex-col">
-      {/* HERO: the one line, then one example piece of work moving through a system */}
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-[28vw] top-[42%] w-[min(1100px,120vw)] -translate-y-1/2 sm:-right-[14vw] lg:-right-[6vw] lg:w-[min(1000px,72vw)]" aria-hidden="true">
-          <CompassRose className="compass-spin-slow h-auto w-full" opacity={0.14} />
-        </div>
-        <div className="page-container relative flex flex-col gap-7 pb-12 pt-14 sm:pb-16 sm:pt-20 lg:pt-24">
-          <h1 className="max-w-[17ch] text-balance text-[clamp(42px,8vw,100px)] leading-[0.95] text-[var(--white)]">
-            The operating partner owner&#8209;run companies never get.
-          </h1>
-          <p className="max-w-[60ch] text-[17px] leading-relaxed text-[var(--muted-dark)] sm:text-[20px]">{IDENTITY.oneLine}</p>
-          <div className="flex flex-wrap gap-3">
-            <LinkButton href={BOOK_A_CALL_HREF} variant="primary">
-              Book a call
-            </LinkButton>
-            <LinkButton href="#what-we-do" variant="secondary">
-              See what we do
-            </LinkButton>
-          </div>
-        </div>
-        <div className="page-container relative pb-16 sm:pb-24">
-          <SystemInMotion scenario="home" />
-        </div>
-      </section>
+      <PageHero
+        form
+        title={<>The operating partner owner&#8209;run companies never get.</>}
+        lead={IDENTITY.oneLine}
+        secondary={{ href: "#what-we-do", label: "See what we do" }}
+      />
 
-      {/* WHAT AN OPERATING PARTNER IS: three short lines */}
-      <section className="mkt-accent" aria-labelledby="operating-partner">
-        <div className="page-container flex flex-col gap-8 py-16 sm:py-24">
-          <h2 id="operating-partner" className="text-[19px] leading-tight !tracking-[-0.01em] sm:text-[22px]">
-            What an operating partner is
-          </h2>
-          <div className="flex flex-col gap-6 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] sm:gap-8 sm:text-[48px]">
-            {IDENTITY.whatItIs.map((line) => (
-              <p key={line} className="max-w-[30ch] text-pretty">
-                {line}
-              </p>
+      {/* THE THREE RECORDINGS */}
+      <section id="see-it-running" className="bg-[var(--raised)]">
+        <div className="page-container flex flex-col gap-8 py-12 sm:py-16">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <h2 className="text-[34px] leading-[1.05] sm:text-[52px]">See it running</h2>
+            <div className="hidden sm:block">
+              <BookACall />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {PLATFORMS.filter((p) => hasVideo(p.slug)).map((p) => (
+              <PlatformShot key={p.slug} platform={p} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* THE SIX LINES */}
+      {/* One example piece of work moving through a system */}
+      <Band className="sm:py-20">
+        <BandHeading title="One job, start to finish." />
+        <SystemInMotion scenario="home" />
+      </Band>
+
+      <OperatingPartnerBand />
+
       <Band id="what-we-do">
         <BandHeading title="Six lines of work, run as one." lead="Any industry. Nationwide, delivered remotely." />
         <SixLineCards />
+        <BookACall />
       </Band>
 
-      {/* WHAT AI CAN TAKE OFF YOUR PLATE: the short version of the /ai section */}
-      <Band tone="raised" id="ai-jobs">
-        <BandHeading title="What AI can take off your plate" />
-        <LinkList items={[...AI_USE_CASE_PAGES.map((p) => ({ href: p.path, title: p.name })), { href: "/ai", title: "All the AI we build" }]} />
-      </Band>
+      {/* The short version of the /ai section */}
+      <Split tone="raised" id="ai-jobs" photo="open-office" title="What AI can take off your plate" cta>
+        <ul className="flex flex-col">
+          {[...AI_USE_CASE_PAGES.map((p) => ({ href: p.path, title: p.name })), { href: "/ai", title: "All the AI we build" }].map((l) => (
+            <li key={l.href} className="border-t border-[var(--hairline-strong)]">
+              <Link href={l.href} className="link-card block py-3.5 text-[20px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[22px]">
+                {l.title}
+                <span className="link-arrow ml-2" aria-hidden="true">
+                  &rarr;
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Split>
 
       {/* FIND IT / BUILD IT / RUN IT */}
       <Band tone="light" id="how-it-works">
@@ -112,12 +120,14 @@ export default function HomePage() {
         <MethodSteps />
       </Band>
 
+      <MidCta />
+
       {/* WHAT WE'VE BUILT */}
       <section id="built" className="flex flex-col">
         <div className="page-container flex flex-col gap-4 pb-10 pt-20 sm:pt-28">
           <h2 className="max-w-[18ch] text-[36px] leading-[1.02] sm:text-[60px]">Six platforms we built, live right now.</h2>
           <p className="max-w-[62ch] text-[17px] leading-relaxed text-[var(--muted-dark)] sm:text-[19px]">
-            Not pilots. Not slide decks. These are the real screens, in businesses that depend on them to dispatch work, pay people and get paid.
+            These are the real screens, in businesses that depend on them to dispatch work, pay people and get paid.
           </p>
         </div>
         <Marquee items={PLATFORMS.map((p) => p.name)} />
@@ -135,18 +145,19 @@ export default function HomePage() {
               <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-[13px] font-semibold text-[#08090b]">{p.status}</span>
             </div>
             <PlatformShot platform={p} />
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <dl className="flex flex-col">
               {[
                 ["Why", p.why],
                 ["What we built", p.built],
                 ["What it does", p.does],
               ].map(([heading, body]) => (
-                <div key={heading} className="flex flex-col gap-2.5">
-                  <h4 className="text-[18px] leading-tight">{heading}</h4>
-                  <p className="text-[16px] leading-relaxed text-[var(--muted)]">{body}</p>
+                <div key={heading} className="grid grid-cols-1 gap-x-8 gap-y-1 border-t border-[var(--hairline-strong)] py-4 md:grid-cols-[11rem_1fr]">
+                  <dt className="text-[18px] font-bold leading-relaxed">{heading}</dt>
+                  <dd className="max-w-[104ch] text-[17px] leading-relaxed text-[var(--muted)]">{body}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
+            <BookACall />
           </div>
         </section>
       ))}
@@ -159,12 +170,16 @@ export default function HomePage() {
             <p className="max-w-[60ch] text-[17px] leading-relaxed text-[var(--muted-dark)] sm:text-[19px]">
               If you recognise yourself in one of these, we have already built the fix for somebody else.
             </p>
+            <BookACall className="mt-2" />
           </div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {HOW_WE_HELP.map((c) => (
-              <div key={c.title} className="flex flex-col gap-4 rounded-[20px] border border-[var(--hairline)] bg-[var(--raised)] p-7 sm:p-9">
-                <h3 className="text-[26px] leading-tight text-[var(--accent)] sm:text-[30px]">&ldquo;{c.title}&rdquo;</h3>
-                <p className="text-[16px] leading-relaxed text-[var(--muted-dark)]">{c.body}</p>
+              <div key={c.title} className="overflow-hidden rounded-[20px] border border-[var(--hairline)] bg-[var(--raised)]">
+                <Photo name={c.photo} className="aspect-[16/8] rounded-none" />
+                <div className="flex flex-col gap-3 p-7 sm:p-8">
+                  <h3 className="text-[26px] leading-tight text-[var(--accent)] sm:text-[30px]">&ldquo;{c.title}&rdquo;</h3>
+                  <p className="text-[17px] leading-relaxed text-[var(--muted-dark)]">{c.body}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -173,22 +188,26 @@ export default function HomePage() {
 
       {/* WHAT HAPPENS NEXT — light */}
       <section id="next-steps" className="mkt-light">
-        <div className="page-container flex flex-col gap-12 py-20 sm:py-28">
+        <div className="page-container grid grid-cols-1 gap-12 py-20 sm:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
+          <Photo name="handshake" className="lg:aspect-auto lg:h-full lg:min-h-[420px]" />
+          <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4">
-            <h2 className="text-[36px] leading-[1.02] sm:text-[60px]">What happens next.</h2>
+            <h2 className="text-[36px] leading-[1.02] sm:text-[52px]">What happens next.</h2>
             <p className="text-[17px] leading-relaxed text-[var(--muted)] sm:text-[19px]">Three steps, and you can stop after any of them.</p>
           </div>
-          <ol className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+          <ol className="flex flex-col gap-6">
             {NEXT_STEPS.map((s) => (
-              <li key={s.n} className="flex flex-col gap-4">
+              <li key={s.n} className="grid grid-cols-[3rem_1fr] gap-x-4">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-[18px] font-bold text-[#08090b]" aria-hidden="true">
                   {s.n}
                 </span>
-                <h3 className="text-[24px] leading-tight">
-                  <span className="sr-only">Step {s.n}: </span>
-                  {s.title}
-                </h3>
-                <p className="text-[16px] leading-relaxed text-[var(--muted)]">{s.body}</p>
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-[23px] leading-tight">
+                    <span className="sr-only">Step {s.n}: </span>
+                    {s.title}
+                  </h3>
+                  <p className="text-[16px] leading-relaxed text-[var(--muted)]">{s.body}</p>
+                </div>
               </li>
             ))}
           </ol>
@@ -203,6 +222,7 @@ export default function HomePage() {
             </div>
             <p className="text-[15px] text-[var(--muted)]">30 minutes. If it&apos;s not a fit, we&apos;ll tell you on the call.</p>
           </div>
+          </div>
         </div>
       </section>
 
@@ -212,7 +232,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-5">
             <h2 className="text-[36px] leading-[1.02] sm:text-[52px]">Not ready to talk? Find out where you stand.</h2>
             <p className="max-w-[54ch] text-[17px] leading-relaxed text-[var(--muted-dark)]">
-              Twenty questions across ten parts of the company, about four minutes. You get a score, where you sit on the scale, and your top three bottlenecks. Nothing to pay, no call required.
+              Twenty questions, about four minutes. You get a score and your top three bottlenecks. Nothing to pay, no call required.
             </p>
             <div>
               <LinkButton href={FREE_SCAN_HREF} variant="primary">

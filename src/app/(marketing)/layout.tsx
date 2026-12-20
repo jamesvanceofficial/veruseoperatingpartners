@@ -1,5 +1,6 @@
 import { MarketingHeader } from "@/modules/marketing/MarketingHeader";
 import { MarketingFooter } from "@/modules/marketing/MarketingFooter";
+import { MobileCallBar } from "@/modules/marketing/MobileCallBar";
 import { OrganizationJsonLd } from "@/modules/marketing/seo";
 
 /**
@@ -18,6 +19,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         {children}
       </main>
       <MarketingFooter />
+      <MobileCallBar />
     </div>
   );
 }

@@ -1,8 +1,9 @@
-import { Band, BandHeading, CheckList, PageHero, SixLinesBand } from "@/modules/marketing/blocks";
+import { Band, BookACall, CheckList, PageHero, SixLinesBand } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
 import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
+import { Photo } from "@/modules/marketing/Photo";
 import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
@@ -11,12 +12,22 @@ export const metadata = pageMetadata({
   path: "/case-studies",
 });
 
+/** The supplied copy, word for word, one sentence to a line so it reads as short points. */
+function Sentences({ text }: { text: string }) {
+  return text.split(/(?<=\.) (?=[A-Z])/).map((line) => (
+    <p key={line} className="text-[17px] leading-relaxed text-[var(--muted)]">
+      {line}
+    </p>
+  ));
+}
+
 export default function CaseStudiesPage() {
   return (
     <div className="flex flex-col">
       <PageHero
         title="Two companies, and what changed in each."
-        lead="In both, the work ran through the owner. We found what was holding the company back, built the systems and processes to fix it, and put people or advertising on top."
+        lead="In both, the work ran through the owner. We built the systems and processes to fix it, and put people or advertising on top."
+        visual={<Photo name="planning-wall" priority />}
         secondary={{ href: "/#built", label: "See all six platforms" }}
       />
 
@@ -31,20 +42,19 @@ export default function CaseStudiesPage() {
               </p>
             </div>
             {shot ? <PlatformShot platform={shot} priority={i === 0} /> : null}
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-8">
-              <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
-                <h3 className="text-[24px] leading-tight">What held it back</h3>
-                <p className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.situation}</p>
-              </div>
-              <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
-                <h3 className="text-[24px] leading-tight">What we built</h3>
-                <CheckList items={cs.whatWasBuilt} />
-              </div>
-              <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
-                <h3 className="text-[24px] leading-tight">What changed</h3>
-                <p className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.whatChanged}</p>
-              </div>
+            <div className="flex flex-col">
+              {[
+                { title: "What held it back", body: <Sentences text={cs.situation} /> },
+                { title: "What we built", body: <CheckList items={cs.whatWasBuilt} /> },
+                { title: "What changed", body: <Sentences text={cs.whatChanged} /> },
+              ].map((part) => (
+                <div key={part.title} className="grid grid-cols-1 gap-x-8 gap-y-3 border-t border-[var(--hairline-strong)] py-6 lg:grid-cols-[17rem_1fr]">
+                  <h3 className="text-[24px] leading-tight">{part.title}</h3>
+                  <div className="flex max-w-[92ch] flex-col gap-2.5">{part.body}</div>
+                </div>
+              ))}
             </div>
+            <BookACall />
           </Band>
         );
       })}

@@ -1,9 +1,12 @@
 import { cn } from "@/shared/ui/cn";
-import { Band, BandHeading, Columns, FaqBand, LinkCard, MethodSteps, PageHero, PlatformDetail, StepList, Tags } from "./blocks";
-import { CtaBand } from "./home/CtaBand";
+import { Band, BandHeading, BookACall, CheckList, FaqBand, LinkCard, MethodSteps, PageHero, PlatformBand, Split, StepList, Tags } from "./blocks";
+import { CtaBand, MidCta } from "./home/CtaBand";
+import { hasVideo } from "./home/PlatformShot";
 import { PLATFORMS } from "./home/platforms";
 import { FREE_SCAN_HREF } from "./links";
 import { SystemInMotion } from "./motion/SystemInMotion";
+import { Photo } from "./Photo";
+import { PAGE_PHOTOS } from "./photos";
 import { ServiceJsonLd } from "./seo";
 import type { ServicePage } from "./servicePages";
 
@@ -11,32 +14,41 @@ import type { ServicePage } from "./servicePages";
 export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: { href: string; label: string }; extra?: React.ReactNode }) {
   const platform = page.proof ? PLATFORMS.find((p) => p.slug === page.proof!.platformSlug) : undefined;
   if (page.proof && !platform) throw new Error(`servicePages.ts: ${page.path} cites unknown platform "${page.proof.platformSlug}"`);
+  const photos = PAGE_PHOTOS[page.path];
+  const proof = page.proof && platform ? <PlatformBand platform={platform} title={page.proof.title} note={page.proof.note} /> : null;
+  // A recording goes straight under the hero; a still waits until after the method.
+  const proofFirst = Boolean(platform && hasVideo(platform.slug));
 
   return (
     <div className="flex flex-col">
       <ServiceJsonLd name={page.name} serviceType={page.serviceType} description={page.metaDescription} path={page.path} />
 
-      <PageHero crumb={hub} title={page.h1} lead={page.lead} secondary={page.steps ? { href: FREE_SCAN_HREF, label: "Take the free scan" } : { href: "#how-we-build", label: "See how we do it" }} visual={<SystemInMotion scenario={page.scenario} />} />
+      <PageHero form crumb={hub} title={page.h1} lead={page.lead} secondary={page.steps ? { href: FREE_SCAN_HREF, label: "Take the free scan" } : { href: "#how-we-build", label: "See how we do it" }} />
 
-      <Band tone="light" className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16">
-        <BandHeading title={page.plain.title} />
-        <div className="flex flex-col gap-5">
-          {page.plain.body.map((p) => (
-            <p key={p} className="max-w-[60ch] text-[18px] leading-relaxed sm:text-[20px]">
-              {p}
-            </p>
-          ))}
+      {proofFirst ? proof : null}
+
+      <Band className="lg:grid lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-16">
+        <div className="flex flex-col gap-8">
+          <BandHeading title={page.plain.title} className="sm:text-[46px]" />
+          <CheckList items={page.plain.points} />
+          <BookACall />
+        </div>
+        <div className="min-w-0">
+          <SystemInMotion scenario={page.scenario} />
         </div>
       </Band>
 
-      <Band>
-        <BandHeading title={page.problem.title} />
-        <Columns items={page.problem.items} />
-      </Band>
+      <Split tone="light" photo={photos.problem} title={page.problem.title} items={page.problem.items} />
+
+      <MidCta />
 
       {page.steps ? (
-        <Band tone="light" className="lg:grid lg:grid-cols-[1fr_1.4fr] lg:items-start lg:gap-16">
-          <BandHeading title={page.steps.title} />
+        <Band className="lg:grid lg:grid-cols-[1fr_1.25fr] lg:items-start lg:gap-16">
+          <div className="flex flex-col gap-8">
+            <BandHeading title={page.steps.title} className="sm:text-[46px]" />
+            <Photo name={photos.steps!} />
+            <BookACall />
+          </div>
           <StepList items={page.steps.items} />
         </Band>
       ) : null}
@@ -44,23 +56,18 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
       <Band tone="raised" id="how-we-build">
         <BandHeading title={page.build.title} />
         <MethodSteps find={page.build.find} build={page.build.build} run={page.build.run} />
+        <BookACall />
       </Band>
 
       {extra}
 
-      <Band className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16">
-        <BandHeading title={page.connects.title} lead={page.connects.intro} />
+      <Split photo={photos.connects} title={page.connects.title} lead={page.connects.intro} flip cta>
         <Tags items={page.connects.items} />
-      </Band>
+      </Split>
 
-      {page.proof && platform ? (
-        <Band tone="raised">
-          <BandHeading title={page.proof.title} lead={page.proof.note} />
-          <PlatformDetail platform={platform} />
-        </Band>
-      ) : null}
+      {proofFirst ? null : proof}
 
-      <FaqBand items={page.faq} />
+      <FaqBand items={page.faq} photo={photos.faq} />
 
       <Band>
         <BandHeading title="Works alongside" />

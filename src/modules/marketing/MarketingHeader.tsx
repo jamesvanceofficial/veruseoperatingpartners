@@ -35,8 +35,8 @@ export function MarketingHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-5 lg:flex">
-          <Link href="/login" className="text-[14px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--white)]">
+        <div className="ml-auto hidden items-center gap-5 sm:flex lg:ml-0">
+          <Link href="/login" className="hidden text-[14px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--white)] lg:block">
             Log in
           </Link>
           <LinkButton href={BOOK_A_CALL_HREF} variant="primary">

@@ -1,7 +1,8 @@
-import { Band, BandHeading, Columns, MethodSteps, PageHero, PlatformDetail, SixLinesBand } from "@/modules/marketing/blocks";
-import { CtaBand } from "@/modules/marketing/home/CtaBand";
+import { Band, BandHeading, BookACall, MethodSteps, PageHero, PlatformDetail, SixLinesBand, Split } from "@/modules/marketing/blocks";
+import { CtaBand, MidCta } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
+import { Photo } from "@/modules/marketing/Photo";
 import { pageMetadata, ServiceJsonLd } from "@/modules/marketing/seo";
 import { STABILIZATION_PERIOD_DAYS, SUPPORT_TIER_INFO, SUPPORT_TIERS } from "@/modules/assessments/buildTiers";
 import { redactPriceMentions } from "@/modules/assessments/pricingGate";
@@ -35,15 +36,12 @@ export default function SystemsAndSupportPage() {
 
       <PageHero
         title="Systems and processes that hold without you."
-        lead="A system without a process gets ignored. A process without a system gets forgotten. As your operating partner we build both together, then keep both running."
+        lead="A system without a process gets ignored. A process without a system gets forgotten. We build both, and keep both running."
         secondary={{ href: "#every-month", label: "See the monthly plans" }}
         visual={<SystemInMotion scenario="processes" />}
       />
 
-      <Band tone="light">
-        <BandHeading title="How the work gets done, out of your head." />
-        <Columns items={WHAT_CHANGES} />
-      </Band>
+      <Split tone="light" photo="drawing-plans" title="How the work gets done, out of your head." items={WHAT_CHANGES} cta />
 
       <Band>
         <BandHeading title="How we build them" />
@@ -55,10 +53,16 @@ export default function SystemsAndSupportPage() {
       </Band>
 
       <Band tone="raised" id="every-month">
-        <BandHeading
-          title="We stay on after handover."
-          lead={`Every build comes with a monthly plan. The first ${STABILIZATION_PERIOD_DAYS} days after handover are part of the build. After that, the plan is matched to the size of your team and how much ongoing work you need.`}
-        />
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
+          <div className="flex flex-col gap-8">
+            <BandHeading
+              title="We stay on after handover."
+              lead={`The first ${STABILIZATION_PERIOD_DAYS} days after handover are part of the build. Then a monthly plan, matched to your team and how much ongoing work you need.`}
+            />
+            <BookACall />
+          </div>
+          <Photo name="desk-notes" />
+        </div>
         <div className="flex flex-col gap-5">
           {SUPPORT_TIERS.filter((t) => t !== "custom").map((tier) => {
             const info = SUPPORT_TIER_INFO[tier];
@@ -89,11 +93,15 @@ export default function SystemsAndSupportPage() {
           })}
         </div>
         <p className="text-[17px] text-[var(--muted)]">Larger or more complex operations are scoped individually.</p>
+        <BookACall />
       </Band>
+
+      <MidCta />
 
       <Band>
         <BandHeading title="One approved shift, one record." lead="At RBL Safety, the process for a shift and the system that runs it are the same thing." />
         <PlatformDetail platform={rbl} />
+        <BookACall />
       </Band>
 
       <SixLinesBand title="Systems and processes are one line of six." />

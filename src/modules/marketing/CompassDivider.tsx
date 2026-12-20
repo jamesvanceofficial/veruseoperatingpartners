@@ -3,12 +3,11 @@ import { CompassRose } from "@/shared/ui/CompassRose";
 
 /**
  * The quiet reuse of the hero centerpiece — a partial compass bleeding
- * off one edge of a section divider, static (no rotation) and much
- * fainter than the hero, so it reads as a recurring mark of the brand
- * rather than a second hero moment. Parent section needs `relative
+ * off one edge of a section divider, quieter than the hero but
+ * plainly visible (Stage 46), turning slowly like it. Parent section needs `relative
  * overflow-hidden` for the bleed to clip correctly.
  */
-export function CompassDivider({ side = "right", opacity = 0.1 }: { side?: "left" | "right"; opacity?: number }) {
+export function CompassDivider({ side = "right", opacity = 0.4 }: { side?: "left" | "right"; opacity?: number }) {
   return (
     <div
       aria-hidden="true"
@@ -17,7 +16,7 @@ export function CompassDivider({ side = "right", opacity = 0.1 }: { side?: "left
         side === "right" ? "right-0 translate-x-1/3" : "left-0 -translate-x-1/3"
       )}
     >
-      <CompassRose className="h-full w-full" opacity={opacity} />
+      <CompassRose className="compass-spin-slow h-full w-full" opacity={opacity} />
     </div>
   );
 }

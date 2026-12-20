@@ -3,17 +3,16 @@ import { Card } from "@/shared/ui/Card";
 import { Badge } from "@/shared/ui/Badge";
 import { SectionHeading } from "@/modules/marketing/SectionHeading";
 import { TwoColSection } from "@/modules/marketing/TwoColSection";
-import { FaqAccordion } from "@/modules/marketing/FaqAccordion";
 import { FadeUp } from "@/modules/marketing/animation/FadeUp";
 import { AnimatedScoreGauge } from "@/modules/marketing/animation/AnimatedScoreGauge";
 import { ScreenshotStage } from "@/modules/marketing/ScreenshotStage";
 import { CompassDivider } from "@/modules/marketing/CompassDivider";
-import { CompassMark } from "@/shared/ui/CompassMark";
 import { CategoryWeightChart } from "@/modules/marketing/CategoryWeightChart";
 import { BandScale } from "@/modules/assessments/BandScale";
 import { RankedBottleneckList } from "@/modules/assessments/RankedBottleneckList";
 import { SAMPLE_SCORE, SAMPLE_BAND_LABEL, SAMPLE_BANDS, SAMPLE_BOTTLENECKS, SAMPLE_QUESTION } from "@/modules/marketing/sampleAssessment";
-import { FaqJsonLd, pageMetadata } from "@/modules/marketing/seo";
+import { BookACall, FaqBand, PageHero, Split } from "@/modules/marketing/blocks";
+import { pageMetadata } from "@/modules/marketing/seo";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getCategories } from "@/modules/assessments/data";
 
@@ -27,22 +26,22 @@ const OBJECTIONS = [
   {
     question: "Why not just hire a consultant?",
     answer:
-      "A consultant tells you what's wrong and hands you a plan to execute yourself — the follow-through is still on you. VERUS diagnoses the same way, then actually builds the fix and stays embedded running it. You're not left holding a slide deck and a to-do list nobody has time for.",
+      "A consultant hands you a plan to execute yourself. VERUS diagnoses the same way, then builds the fix and stays to run it.",
   },
   {
     question: "I already have software.",
     answer:
-      "The assessment accounts for what you already have. Sometimes the right build connects and fixes what exists rather than replacing it — the point is fixing the actual bottleneck, not selling a rebuild you don't need.",
+      "The assessment accounts for what you already have. Sometimes the right build connects and fixes what exists rather than replacing it.",
   },
   {
     question: "I don't have time for this.",
     answer:
-      "It's 120 questions you answer at your own pace through a private link — no meeting to schedule, no consultant sitting across from you. Most owners finish it in one sitting between other things. And every week you run on a bottleneck you haven't measured costs more time than this takes.",
+      "It's 120 questions you answer at your own pace through a private link. Most owners finish it in one sitting, with no meeting to schedule.",
   },
   {
     question: "How do I know it's worth doing?",
     answer:
-      "You get a full, ranked diagnostic of your business — your score, your band, and every bottleneck weighted by what it's actually costing you — whether or not you ever build anything with us. Most owners have never had a real, measured answer to what's holding them back. This is that answer.",
+      "You get your score, your band and every bottleneck ranked by what it's costing you, whether or not you ever build anything with us.",
   },
 ] as const;
 
@@ -60,52 +59,22 @@ export default async function TheAssessmentPage() {
 
   return (
     <div className="flex flex-col">
-      {/* HERO — text left, real runner screenshot at an angle right */}
-      <section className="page-container py-12 sm:py-16">
-        <TwoColSection
-          visual={
-            <FadeUp>
-              <ScreenshotStage
-                maxWidthClassName="max-w-xl"
-                src="/images/product/runner-screenshot.webp"
-                alt="The VERUS assessment runner mid-question, showing answer choices and a live provisional score"
-              />
-            </FadeUp>
-          }
-        >
-          <FadeUp>
-            <span className="flex items-center gap-2.5">
-              <CompassMark className="h-6 w-6" />
-              <span className="section-eyebrow">The Business Assessment</span>
-            </span>
-          </FadeUp>
-          <FadeUp delayMs={80}>
-            <h1 className="text-[28px] font-semibold leading-tight text-[var(--cream)] sm:text-[38px]">
-              Find the Bottleneck Before Fixing Anything.
-            </h1>
-          </FadeUp>
-          <FadeUp delayMs={160}>
-            <p className="text-[14px] leading-relaxed text-[var(--muted)]">
-              This is the first step of how we work as your operating partner: find it, before anything is built. It goes deep across
-              every part of the business, scores it out of 100, and ranks your bottlenecks by what they&apos;re actually costing you.
-            </p>
-          </FadeUp>
-          <FadeUp delayMs={240}>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <LinkButton href="/scan" variant="primary" className="px-6 py-3 text-[14px]">
-                Try the Free Scan First
-              </LinkButton>
-              <LinkButton href="/contact" variant="secondary" className="px-6 py-3 text-[14px]">
-                Book the Full Assessment
-              </LinkButton>
-            </div>
-          </FadeUp>
-        </TwoColSection>
-      </section>
+      <PageHero
+        title="Find the Bottleneck Before Fixing Anything."
+        lead="This is the first step of how we work as your operating partner: find it, before anything is built. It scores the business out of 100 and ranks your bottlenecks by what they're costing you."
+        secondary={{ href: "/scan", label: "Try the Free Scan First" }}
+        visual={
+          <ScreenshotStage
+            maxWidthClassName="max-w-xl"
+            src="/images/product/runner-screenshot.webp"
+            alt="The VERUS assessment runner mid-question, showing answer choices and a live provisional score"
+          />
+        }
+      />
 
       {categories.length > 0 ? (
         <section className="relative overflow-hidden border-y border-[var(--hairline)] bg-[var(--surface)]">
-          <CompassDivider side="left" opacity={0.08} />
+          <CompassDivider side="left" opacity={0.3} />
           <div className="page-container relative py-11 sm:py-14">
             <TwoColSection
               reverse
@@ -121,7 +90,7 @@ export default async function TheAssessmentPage() {
                 <SectionHeading
                   eyebrow="What It Covers"
                   title="Every Part of the Business, Weighted By What Actually Matters"
-                  description="Operations carries four times the weight of Vision — because that's where owner-run companies are usually actually bottlenecked, not because of an arbitrary point scale."
+                  description="Operations carries four times the weight of Vision, because that's where owner-run companies are usually bottlenecked."
                 />
               </FadeUp>
             </TwoColSection>
@@ -159,15 +128,17 @@ export default async function TheAssessmentPage() {
           </FadeUp>
           <FadeUp delayMs={80}>
             <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-              0 is nothing in place. 1 is ad hoc — something exists, but nobody could actually follow it. 2 is documented. 3 is
-              documented <span className="font-semibold text-[var(--cream)]">and</span> running well. That ladder removes guesswork —
-              there&apos;s no rating a business on a gut feeling, just where a real answer actually lands.
+              0 is nothing in place. 1 is ad hoc. 2 is documented. 3 is documented{" "}
+              <span className="font-semibold text-[var(--cream)]">and</span> running well. No gut feeling, just where a real answer lands.
             </p>
           </FadeUp>
           <FadeUp delayMs={160}>
             <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
               120 questions, 12 per category, every one scored the same way — so the result is a real measurement, not an opinion.
             </p>
+          </FadeUp>
+          <FadeUp delayMs={200}>
+            <BookACall />
           </FadeUp>
         </TwoColSection>
       </section>
@@ -219,35 +190,13 @@ export default async function TheAssessmentPage() {
       </section>
 
       {/* OBJECTIONS — honest, brief answers to what actually stops an owner from booking */}
-      <section className="border-t border-[var(--hairline)] bg-[var(--surface)]">
-        <div className="page-container flex flex-col gap-10 py-11 sm:py-14">
-          <FadeUp>
-            <SectionHeading eyebrow="Before You Decide" title="What Owners Actually Ask Before Booking" align="center" />
-          </FadeUp>
-          <FadeUp>
-            <div className="mx-auto w-full max-w-2xl">
-              <FaqJsonLd items={OBJECTIONS} />
-              <FaqAccordion items={OBJECTIONS} />
-            </div>
-          </FadeUp>
-        </div>
-      </section>
+      <FaqBand items={OBJECTIONS} photo="office-pair" title="What owners ask before booking" />
 
-      <section className="page-container flex flex-col items-center gap-6 py-11 text-center sm:py-14">
-        <FadeUp>
-          <h2 className="max-w-2xl text-[24px] font-semibold leading-tight text-[var(--cream)] sm:text-[30px]">
-            Not Ready for the Full Assessment? Start with the Free Scan.
-          </h2>
-        </FadeUp>
-        <FadeUp delayMs={100}>
-          <p className="max-w-xl text-[13.5px] leading-relaxed text-[var(--muted)]">A shorter, no-cost version that still gives you a real score in minutes.</p>
-        </FadeUp>
-        <FadeUp delayMs={160}>
-          <LinkButton href="/scan" variant="primary" className="px-6 py-3 text-[14px]">
-            Get Your Free Score
-          </LinkButton>
-        </FadeUp>
-      </section>
+      <Split photo="office-desk" title="Not ready for the full assessment? Start with the free scan." lead="A shorter, no-cost version that still gives you a real score in minutes." flip>
+        <LinkButton href="/scan" variant="primary" className="btn-lg self-start">
+          Get Your Free Score
+        </LinkButton>
+      </Split>
     </div>
   );
 }

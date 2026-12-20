@@ -1,102 +1,58 @@
-import { Band, BandHeading, CheckList, MethodSteps, PageHero, PlatformDetail, SixLinesBand } from "@/modules/marketing/blocks";
+import { Band, BandHeading, BookACall, CheckList, MethodSteps, PageHero, PlatformBand, SixLinesBand } from "@/modules/marketing/blocks";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
-import { IconReveal } from "@/modules/marketing/IconReveal";
+import { Photo } from "@/modules/marketing/Photo";
+import type { PhotoKey } from "@/modules/marketing/photos";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { IDENTITY } from "@/modules/marketing/positioning";
 import { pageMetadata, ServiceJsonLd } from "@/modules/marketing/seo";
-import {
-  WebsiteIcon,
-  SoftwareIcon,
-  SopIcon,
-  DashboardIcon,
-  AutomationIcon,
-  DocumentationIcon,
-  SupportIcon,
-} from "@/modules/marketing/CategoryIcons";
-
 const DESCRIPTION =
   "VERUS is the operating partner that finds your biggest bottleneck, builds the software and systems that fix it, and stays on to run them every month.";
 
 export const metadata = pageMetadata({ title: "What We Do: Software and Systems, Built and Run | VERUS", description: DESCRIPTION, path: "/what-we-do" });
 
-const BUILD_CATEGORIES = [
+const BUILD_CATEGORIES: { title: string; photo: PhotoKey; description: string; includes: string[] }[] = [
   {
-    index: "01",
     title: "Websites",
-    icon: WebsiteIcon,
+    photo: "shop-checkout",
     description: "A site built to generate and convert leads, not just describe the business.",
-    includes: [
-      "Built to convert visitors into inquiries, not just look professional",
-      "Fast, mobile-first, and structured around what actually drives a lead to reach out",
-      "Connected to the rest of the system, so a lead lands where someone sees it",
-    ],
+    includes: ["Fast and built for phones first", "A lead lands in the system, where someone sees it"],
   },
   {
-    index: "02",
     title: "Custom software",
-    icon: SoftwareIcon,
+    photo: "engineer-laptop",
     description: "The system that runs the day: CRM, scheduling, tracking, billing, whatever the company needs.",
-    includes: [
-      "Built for the specific bottleneck we found, not a generic package",
-      "One system of record instead of scattered spreadsheets and side tools",
-      "Built to be run by the team, not just the owner",
-    ],
+    includes: ["Built for the bottleneck we found", "One record instead of scattered spreadsheets", "Run by the team, not just the owner"],
   },
   {
-    index: "03",
     title: "Written processes",
-    icon: SopIcon,
+    photo: "drawing-plans",
     description: "Step-by-step processes anyone on the team can follow, built into the systems they describe.",
-    includes: [
-      "Written from how the work actually happens, not a generic template",
-      "Specific enough that a new hire could follow them without asking the owner",
-      "Kept as living documents tied to the system they describe, not a binder that goes stale",
-    ],
+    includes: ["Written from how the work really happens", "Clear enough for a new hire to follow"],
   },
   {
-    index: "04",
     title: "Dashboards",
-    icon: DashboardIcon,
+    photo: "two-screens",
     description: "A clear view of what is happening in the company today.",
-    includes: [
-      "Built around the numbers that actually predict trouble, not vanity metrics",
-      "Pulled from the real system of record, not manually updated spreadsheets",
-      "Simple enough to check in thirty seconds, not a report nobody opens",
-    ],
+    includes: ["The numbers that predict trouble", "Pulled from the real records", "Checked in thirty seconds"],
   },
   {
-    index: "05",
     title: "Automations",
-    icon: AutomationIcon,
-    description: "Repetitive work taken off a person's plate and handled by the system instead.",
-    includes: [
-      "Aimed at the repetitive tasks your people named",
-      "Built to fail safely and visibly, not silently break something downstream",
-      "Documented alongside the SOP it replaces or supports",
-    ],
+    photo: "parcel-warehouse",
+    description: "Repetitive work handled by the system instead of a person.",
+    includes: ["Aimed at the tasks your people named", "Built to fail safely and visibly"],
   },
   {
-    index: "06",
     title: "Documentation",
-    icon: DocumentationIcon,
+    photo: "paperwork",
     description: "Everything written down, so the company doesn't depend on one person's memory.",
-    includes: [
-      "Pricing, process, and who-does-what captured in writing, not in someone's head",
-      "Organized so it's actually findable, not a folder nobody opens",
-      "Updated as part of the build, not treated as an afterthought",
-    ],
+    includes: ["Pricing, process and who does what", "Organized so people can find it"],
   },
   {
-    index: "07",
     title: "Run every month",
-    icon: SupportIcon,
+    photo: "meeting-room",
     description: "We stay on, keeping what we built running and current as the company changes.",
-    includes: [
-      "Hosting, uptime, security patching, and backups handled, not left to the client",
-      "Included monthly hours for changes, new automations, and adjustments as the business changes",
-      "A system review on a real cadence, not a one-time handoff and silence",
-    ],
+    includes: ["Hosting, uptime, security and backups handled", "Monthly hours for changes and new automations", "A regular system review"],
   },
 ];
 
@@ -107,51 +63,54 @@ export default function WhatWeDoPage() {
       <ServiceJsonLd name="Software and systems" serviceType="Business software and systems, built and operated" description={DESCRIPTION} path="/what-we-do" />
 
       <PageHero
+        form
         title="We fix how the company runs, and we stay."
-        lead="As your operating partner, we put the work of the company into one system: sold, scheduled, done and billed in the same place. Then we run it with you every month."
+        lead="We put the work of the company into one system: sold, scheduled, done and billed in the same place. Then we run it with you every month."
         secondary={{ href: "#software-and-systems", label: "See what we build" }}
-        visual={<SystemInMotion scenario="software" />}
       />
 
-      <Band tone="accent" className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16">
-        <BandHeading title="A partner, not a vendor." />
-        <div className="flex flex-col gap-5 text-[18px] leading-relaxed sm:text-[20px]">
-          <p>{IDENTITY.notThis}</p>
-          <p>
-            {IDENTITY.whoWeServe} {IDENTITY.delivery}
-          </p>
-        </div>
-      </Band>
+      <PlatformBand platform={w2d} title="One of them, in daily use." note="W2D LeadFlow runs from the first lead to the final invoice." />
 
       <Band>
-        <BandHeading title="How we work with you" />
-        <MethodSteps />
+        <BandHeading title="One job through one system." />
+        <SystemInMotion scenario="software" />
+      </Band>
+
+      <Band tone="accent" className="lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-16">
+        <div className="flex flex-col gap-7">
+          <BandHeading title="A partner, not a vendor." />
+          <div className="flex flex-col gap-4 text-[18px] leading-relaxed sm:text-[21px]">
+            <p>{IDENTITY.notThis}</p>
+            <p>
+              {IDENTITY.whoWeServe} {IDENTITY.delivery}
+            </p>
+          </div>
+          <BookACall />
+        </div>
+        <Photo name="office-pair" />
       </Band>
 
       <Band tone="light" id="software-and-systems">
         <BandHeading title="The software and systems we build." lead="We start with the parts your bottleneck needs and add whatever else you want built." />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <BookACall />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {BUILD_CATEGORIES.map((cat, i) => (
-            <div
-              key={cat.title}
-              className={`flex flex-col gap-6 rounded-[20px] border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:flex-row sm:p-8 ${i === BUILD_CATEGORIES.length - 1 ? "lg:col-span-2" : ""}`}
-            >
-              <IconReveal className="shrink-0">
-                <cat.icon className="h-24 w-24" />
-              </IconReveal>
-              <div className="flex flex-col gap-3">
-                <h3 className="text-[24px] leading-tight">{cat.title}</h3>
+            <div key={cat.title} className={`overflow-hidden rounded-[20px] border border-[var(--hairline)] bg-[var(--surface)] ${i < 3 ? "lg:col-span-2" : "lg:col-span-3"} ${i === BUILD_CATEGORIES.length - 1 ? "sm:col-span-2 lg:col-span-3" : ""}`}>
+              <Photo name={cat.photo} className="aspect-[16/8] rounded-none" />
+              <div className="flex flex-col gap-3 p-6 sm:p-7">
+                <h3 className="text-[25px] leading-tight">{cat.title}</h3>
                 <p className="text-[16px] leading-relaxed text-[var(--muted)]">{cat.description}</p>
                 <CheckList items={cat.includes} />
               </div>
             </div>
           ))}
         </div>
+        <BookACall />
       </Band>
 
       <Band>
-        <BandHeading title="One of them, in daily use." lead="W2D LeadFlow runs from the first lead to the final invoice." />
-        <PlatformDetail platform={w2d} />
+        <BandHeading title="How we work with you" />
+        <MethodSteps />
       </Band>
 
       <SixLinesBand title="Software and systems are one line of six." />

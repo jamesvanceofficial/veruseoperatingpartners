@@ -23,12 +23,13 @@ export type ServicePage = {
   scenario: ScenarioKey;
   h1: string;
   lead: string;
-  plain: { title: string; body: string[] };
+  /** What it is, in short points. */
+  plain: { title: string; points: string[] };
   problem: { title: string; items: { title: string; body: string }[] };
   /** Use-case pages only: what the AI does, in order. */
   steps?: { title: string; items: { title: string; body: string }[] };
   build: { title: string; find: string; build: string; run: string };
-  connects: { title: string; intro: string; items: string[] };
+  connects: { title: string; intro?: string; items: string[] };
   /** platformSlug must exist in PLATFORMS; note says plainly how the proof relates to this page. */
   proof?: { platformSlug: string; title: string; note: string };
   faq: { question: string; answer: string }[];
@@ -73,12 +74,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI agent design, development and operation",
     scenario: "agents",
     h1: "AI agents that finish the job.",
-    lead: "An agent works through a job the way a good employee would: it checks, sorts, prepares and follows up. You choose which decisions it makes itself and which come to you.",
+    lead: "An agent checks, sorts, prepares and follows up, the way a good employee would. You choose which decisions it makes and which come to you.",
     plain: {
       title: "A chatbot answers questions. An agent does the work.",
-      body: [
-        "You give an agent a job, the information it needs, and the rules it must follow. It runs on a schedule or whenever something happens, and works through the steps in order.",
-        "It writes down everything it did. Where you want to decide, it stops and lays out the choice. Everywhere else, it carries on.",
+      points: [
+        "You give it a job, the information it needs and the rules to follow.",
+        "It runs on a schedule or whenever something happens, and writes down everything it did.",
+        "Where you want to decide, it stops and lays out the choice. Everywhere else, it carries on.",
       ],
     },
     problem: {
@@ -91,13 +93,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     build: {
       title: "How we build an agent",
-      find: "We pick one job worth handing over: repeated often, easy to check, expensive when it slips. You decide what the agent does alone and what comes to you first.",
+      find: "We pick one job that repeats often and is expensive when it slips. You decide what the agent does alone and what comes to you first.",
       build: "We connect it to your systems and run it beside the person who does the job today. We compare its work with theirs until you trust it.",
       run: "We watch its work every month, correct it when your business changes, and hand it the next job when you want to.",
     },
     connects: {
       title: "What it connects to",
-      intro: "An agent is only as useful as what it can see and do. We connect it to the tools you already run on, or to the system we build for you.",
       items: ["Orders and inventory", "CRM", "Email and text", "Calendars", "Accounting software", "Supplier and marketplace accounts", "Spreadsheets you can't give up yet"],
     },
     proof: {
@@ -125,12 +126,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI back-office automation",
     scenario: "office",
     h1: "AI office staff for the paperwork.",
-    lead: "The invoices, forms, records and reminders still have to get done. We build AI that does the reading, typing and chasing, and leaves your office the parts you want to keep.",
+    lead: "AI that does the reading, typing and chasing, and leaves your office the parts you want to keep.",
     plain: {
       title: "Think of it as a careful clerk who never falls behind.",
-      body: [
-        "A document or a request comes in. The AI reads it, works out what it is, matches it to the right job or customer, and prepares the next step.",
-        "Your office can approve each item or let it go straight through. The record is already filled in, so nobody types the same thing twice.",
+      points: [
+        "It reads what comes in and matches it to the right job or customer.",
+        "It prepares the next step with the record already filled in, so nobody types the same thing twice.",
+        "Your office approves each item, or lets it go straight through.",
       ],
     },
     problem: {
@@ -149,19 +151,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "It works where your paperwork already lives, so nobody has to learn a new place to put things.",
       items: ["Shared inboxes", "Accounting software", "Job and customer records", "Document storage", "Time sheets and work orders", "Forms and e-signatures"],
     },
     proof: {
       platformSlug: "w2d-leadflow",
       title: "The kind of system office work should run in.",
-      note: "W2D LeadFlow is a system we built, not an example of AI office staff. It shows the groundwork: one record for each job, with the invoice built from it.",
+      note: "W2D LeadFlow is a system we built, not an example of AI office staff. It shows the groundwork: one record for each job.",
     },
     faq: [
-      { question: "What kind of office work can it do?", answer: "Reading and sorting incoming documents, preparing invoices, matching bills to jobs, updating records, drafting routine emails and chasing what is missing. If your office does something else by hand, tell us and we will build for it." },
+      { question: "What kind of office work can it do?", answer: "Sorting documents, preparing invoices, matching bills to jobs, updating records and chasing what is missing. If you do something else by hand, we will build for it." },
       { question: "Who checks its work?", answer: "Whoever you choose, at the points you choose. It can also run without a check, and you can change that at any time." },
       { question: "Is our information kept private?", answer: "You decide what the AI can see, and we connect it to that. You can change the list at any time." },
-      { question: "How is this different from a virtual assistant?", answer: "A virtual assistant is a person who handles calls, judgment and changing situations. AI office staff is software that does the work you give it, by itself or with your approval. Many companies will want both working in the same system." },
+      { question: "How is this different from a virtual assistant?", answer: "A virtual assistant is a person who handles calls, judgment and changing situations. AI office staff is software that does the work you give it, by itself or with your approval." },
       AI_COST,
     ],
     related: [REL.agents, REL.va, REL.processes],
@@ -177,12 +178,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI dispatch and scheduling systems",
     scenario: "dispatch",
     h1: "AI dispatch that fills the schedule.",
-    lead: "A job comes in or someone calls out. The AI checks who is qualified, free and close enough, makes the match and tells everyone. Your dispatcher steps in wherever you want them to.",
+    lead: "A job comes in or someone calls out. The AI finds who is qualified, free and close enough, makes the match and tells everyone.",
     plain: {
       title: "It knows your rules and checks every one of them.",
-      body: [
-        "A good dispatcher carries a hundred rules in their head: who is certified, who is near their hours limit, which customer wants which crew. We put those rules into the system.",
-        "The AI applies them to every job and every change, day or night. When nothing fits, it does what you have told it to: ask a person, or make the closest match.",
+      points: [
+        "We put your dispatcher's rules into the system: certifications, hours limits, which customer wants which crew.",
+        "The AI applies them to every job and every change, day or night.",
+        "When nothing fits, it does what you told it to: ask a person, or make the closest match.",
       ],
     },
     problem: {
@@ -196,12 +198,11 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build AI dispatch",
       find: "We sit with whoever runs your schedule and write down the rules they actually use, including the ones nobody has said out loud.",
-      build: "We build the schedule and the dispatch desk first. Then the AI assigns the work by itself or suggests matches for your dispatcher to approve, whichever you want.",
+      build: "We build the schedule and dispatch desk. The AI assigns work by itself, or suggests matches to approve. You choose.",
       run: "We adjust the rules as you add people, sites and customers, and keep pay and billing tied to the same record.",
     },
     connects: {
       title: "What it connects to",
-      intro: "Dispatch touches everything, so the match, the hours, the pay and the bill should come from one place.",
       items: ["Job and shift schedules", "Staff skills and certifications", "Time clock and field check-in", "Text messages and calls", "Payroll", "Customer billing", "Vehicle tracking"],
     },
     proof: {
@@ -229,12 +230,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI customer service assistants",
     scenario: "customers",
     h1: "AI customer assistants that answer.",
-    lead: "People ask about hours, availability, service areas and where their order is. The AI answers from your own information, books the work, and passes on whatever you want a person to handle, with the whole conversation attached.",
+    lead: "It answers from your own information, books the work, and passes on whatever you want a person to handle, with the whole conversation attached.",
     plain: {
       title: "It knows your business because we teach it your business.",
-      body: [
-        "We give it your services, your service area, your calendar and your rules. It answers from those. You decide what it does when the answer isn't there: say so, take a message or bring in your team.",
-        "Customers are told they are talking to an assistant, and they can ask for a person at any point.",
+      points: [
+        "It answers from your services, your service area, your calendar and your rules.",
+        "You decide what it does when the answer isn't there: say so, take a message or bring in your team.",
+        "Customers are told they are talking to an assistant, and can ask for a person at any point.",
       ],
     },
     problem: {
@@ -247,19 +249,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     build: {
       title: "How we build a customer assistant",
-      find: "We read through the questions your customers really ask and sort them with you. You choose which ones the AI handles and which go to a person.",
+      find: "We read the questions your customers really ask. You choose which ones the AI handles and which go to a person.",
       build: "We write the answers with you, connect your calendar, and test it on real questions before any customer sees it.",
       run: "We review its conversations every month, fix weak answers, and add what customers have started asking about.",
     },
     connects: {
       title: "What it connects to",
-      intro: "It should see the same calendar and the same customer record your team sees.",
       items: ["Your website", "Text messages", "Phone lines", "Booking calendar", "CRM", "Order and job status", "Your team's inbox"],
     },
     proof: {
       platformSlug: "radiant-moments",
       title: "The booking system an assistant plugs into.",
-      note: "Radiant Moments is a website and booking system we built, not an example of an AI assistant. It shows what has to be in place first: customers can find it, price it and request a date on their own.",
+      note: "Radiant Moments is a website and booking system we built, not an example of an AI assistant. It shows what has to be in place first.",
     },
     faq: [
       { question: "Will customers know it is AI?", answer: "Yes. We build it to say so, and to offer a person whenever the customer asks for one." },
@@ -281,12 +282,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "Advertising management",
     scenario: "advertising",
     h1: "We run the ads and answer for the leads.",
-    lead: "We plan the campaigns, write them, run them and adjust them. Every lead goes into the system your company already works in, so you can see which ads turned into customers.",
+    lead: "We plan, write, run and adjust the campaigns. Every lead goes into the system you already work in, so you see which ads became customers.",
     plain: {
       title: "Advertising that is joined to the rest of the company.",
-      body: [
-        "An ad is only the first step. Someone clicks, lands on a page, asks a question, gets an answer and books. If any step is missing, the money is wasted.",
-        "We run all of it as one line of work: the ad, the page, the lead, the follow-up and the report.",
+      points: [
+        "An ad is only the first step: the click, the page, the question, the answer, the booking.",
+        "If any step is missing, the money is wasted.",
+        "We run all of it as one line of work, through to the report.",
       ],
     },
     problem: {
@@ -299,13 +301,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     build: {
       title: "How we run advertising",
-      find: "We look at where your good customers come from now, what you want more of, and whether your company can handle the calls if the ads work.",
+      find: "We look at where your good customers come from, what you want more of, and whether you can handle the calls if the ads work.",
       build: "We set up the campaigns, the landing pages and the lead capture, and connect them to the system your people use every day.",
       run: "We manage the campaigns every month: move the budget, rewrite what isn't working, and report on what became customers.",
     },
     connects: {
       title: "What it connects to",
-      intro: "The ads are the front door. These are the rooms behind it.",
       items: ["Landing pages", "Lead capture forms", "Call tracking", "CRM", "Booking calendar", "Customer follow-up", "Monthly reporting"],
     },
     proof: {
@@ -333,12 +334,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "Social media management",
     scenario: "social",
     h1: "We run your social media accounts.",
-    lead: "Your company does work worth showing. We turn it into posts, keep the accounts active, answer the people who respond, and pass real inquiries to your team.",
+    lead: "We turn your work into posts, keep the accounts active, answer the people who respond, and pass real inquiries to your team.",
     plain: {
       title: "You do the work. We show it.",
-      body: [
-        "Your people send photos and a line about the job. We write the posts, schedule them and publish them in your company's voice.",
-        "When someone comments or sends a message, we reply. When it is a possible customer, it goes into your system like any other lead.",
+      points: [
+        "Your people send photos and a line about the job.",
+        "We write, schedule and publish the posts in your company's voice.",
+        "We reply to comments and messages. A possible customer goes into your system like any other lead.",
       ],
     },
     problem: {
@@ -357,7 +359,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "An inquiry on social media should be treated the same as one by phone.",
       items: ["Your social accounts", "Google Business Profile", "Job photos from the field", "CRM", "Your website", "Advertising campaigns"],
     },
     faq: [
@@ -380,12 +381,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "Search engine optimization",
     scenario: "seo",
     h1: "SEO that gets your business found.",
-    lead: "People search for what you do, in the places you do it. We build the pages, listings and reviews that put your company in front of them, and keep that work going every month.",
+    lead: "We build the pages, listings and reviews that put your company in front of people searching nearby, and keep that work going every month.",
     plain: {
       title: "Search engines recommend companies they understand.",
-      body: [
-        "If your website never says what you do, where you do it or who you do it for, nothing can recommend you. We fix that first.",
-        "Then we keep going: a page for each service and area, a correct business listing, a steady flow of honest reviews, and a site that loads quickly on a phone.",
+      points: [
+        "First we make the site say what you do, where you do it and who you do it for.",
+        "Then a page for each service and area, and a correct business listing.",
+        "A steady flow of honest reviews, and a site that loads quickly on a phone.",
       ],
     },
     problem: {
@@ -404,14 +406,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "Being found only helps if the next step works.",
       items: ["Your website", "Google Business Profile", "Reviews", "Local directories", "Lead capture forms", "CRM", "Monthly reporting"],
     },
     faq: [
       { question: "How long does it take?", answer: "Corrections to listings and broken pages can show up quickly. Ranking for competitive searches takes months of steady work. We'll tell you which is which for your area." },
       { question: "Do you guarantee first place?", answer: "No. Nobody controls the rankings, and you should be careful with anyone who says they do. We report on where you stand and what changed." },
       { question: "Do I need a build first?", answer: "No. Marketing can start at any time: before, during or after a build. If the website itself is what holds you back, we'll say so." },
-      { question: "What about AI search?", answer: "The same groundwork applies. Assistants that answer questions look for clear pages, correct listings and real reviews, so we write pages that state plainly what you do and where." },
+      { question: "What about AI search?", answer: "The same groundwork applies: clear pages that state what you do and where, correct listings and real reviews." },
       { question: "Should I run ads or SEO?", answer: "Ads can bring calls sooner and stop when you stop paying. SEO is slower and builds up. Which one comes first depends on how soon you need the work." },
     ],
     related: [REL.social, REL.ads, REL.customers],
@@ -427,12 +428,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "Virtual assistant staffing and training",
     scenario: "assistants",
     h1: "Virtual assistants trained on your system.",
-    lead: "We hire the person, train them on the system and processes we built for you, and place them in the role. They start out knowing how your company works.",
+    lead: "We hire the person, train them on the system and processes we built for you, and place them in the role.",
     plain: {
       title: "The training is already written.",
-      body: [
-        "Most new assistants struggle because nobody can explain the job. During the build we document your systems and processes, and that becomes the training.",
-        "So the handoff takes days rather than weeks, and it works the same way for the next person.",
+      points: [
+        "Most new assistants struggle because nobody can explain the job.",
+        "During the build we document your systems and processes, and that becomes the training.",
+        "The handoff takes days rather than weeks, and works the same way for the next person.",
       ],
     },
     problem: {
@@ -451,7 +453,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What they work in",
-      intro: "They sign in to the same system as the rest of your team. Nothing is kept on the side.",
       items: ["Dispatch desk", "Scheduling", "Customer calls and messages", "CRM", "Invoicing and bookkeeping", "Documented processes"],
     },
     proof: {
@@ -464,7 +465,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       { question: "Who manages the assistant?", answer: "You do, day to day. VERUS finds, screens and trains them, then hands them over. We train them on the system, and you provide the knowledge of your trade." },
       { question: "Is there a minimum commitment?", answer: `Yes, ${VA_MINIMUM_HOURS_PER_WEEK} hours per week.` },
       { question: "What happens if an assistant leaves?", answer: "The processes stay written down in your system, so the next person is trained the same way, in days rather than weeks." },
-      { question: "How is this different from AI office staff?", answer: "An assistant is a person: they take calls, use judgment and deal with the unusual. AI is software that does the work you give it, by itself or with your approval. They work well in the same system." },
+      { question: "How is this different from AI office staff?", answer: "An assistant is a person: they take calls, use judgment and deal with the unusual. AI is software that does the work you give it, by itself or with your approval." },
     ],
     related: [REL.office, REL.processes, REL.social],
     cta: { heading: "Put a trained person in the seat.", line: "One call. We'll tell you whether your company is ready for one." },
@@ -480,12 +481,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI office assistant design, development and operation",
     scenario: "officeAssistant",
     h1: "An AI office assistant your whole team can ask.",
-    lead: "Where is the signed contract? Did the permit come back? What do we tell this customer? Your people ask the assistant, and it finds the answer, drafts the reply or goes after the missing piece.",
+    lead: "Your people ask. It finds the answer, drafts the reply or goes after the missing piece.",
     plain: {
       title: "The person in the office who knows where everything is.",
-      body: [
-        "Most offices have one person everybody asks. This gives your team a second one, available to all of them at the same time.",
-        "Your people write to it the way they would write to a colleague. It looks in your files and records, answers with the source attached, and prepares whatever comes next, then sends it or holds it for someone to check, as you prefer.",
+      points: [
+        "Your people write to it the way they would write to a colleague, all at the same time.",
+        "It looks in your files and records, and answers with the source attached.",
+        "It prepares what comes next, then sends it or holds it for someone to check, as you prefer.",
       ],
     },
     problem: {
@@ -514,7 +516,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "It can see whatever your office sees. You choose what to connect.",
       items: ["Email", "Text messages", "Shared files and folders", "Calendars", "Job and customer records", "Your documented processes", "Your company's own system"],
     },
     proof: {
@@ -523,7 +524,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       note: "etrax runs an overnight AI agent, not an office assistant. It shows the same working habit: the preparation is done, it is written down, and a person makes the decisions.",
     },
     faq: [
-      { question: "How is this different from AI office staff?", answer: "AI office staff works through a stream of paperwork, such as bills and forms, with nobody asking. The office assistant works with your people: they ask, and it answers, drafts and follows up. Both can run in the same system." },
+      { question: "How is this different from AI office staff?", answer: "AI office staff works through a stream of paperwork with nobody asking. The office assistant works with your people: they ask, and it answers, drafts and follows up." },
       { question: "Can everyone see everything?", answer: "That is your decision. Payroll, contracts and personnel files can be kept to the people you name." },
       { question: "What if our files are a mess?", answer: "Most are. Putting them in order is part of the build, because an assistant can only find what is filed somewhere sensible." },
       { question: "Will it send emails by itself?", answer: "If you want it to. It can send everything by itself, or hold the kinds you name for a person to read first." },
@@ -543,12 +544,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI appointment setting",
     scenario: "appointments",
     h1: "An AI appointment setter that fills the calendar.",
-    lead: "Someone asks about your service. The AI replies, asks what you would ask, offers times that are really open and puts the appointment on the calendar with the details attached.",
+    lead: "The AI replies, asks what you would ask, offers times that are really open and puts the appointment on your calendar.",
     plain: {
       title: "An inquiry is worth nothing until it has a time and a date.",
-      body: [
-        "Plenty of companies get enough inquiries. They lose them in the back and forth: a missed call, a voicemail, a reply that arrives a day later.",
-        "The appointment setter has that conversation when the person is ready to have it. It knows which jobs you take, how long each visit needs and who can go.",
+      points: [
+        "Inquiries get lost in the back and forth: a missed call, a voicemail, a reply a day later.",
+        "The appointment setter has that conversation when the person is ready to have it.",
+        "It knows which jobs you take, how long each visit needs and who can go.",
       ],
     },
     problem: {
@@ -577,7 +579,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "It has to book on the calendar your people actually use, or you end up with two.",
       items: ["Phone lines", "Text messages", "Email", "Website forms", "Your calendar", "CRM", "Your company's own system"],
     },
     proof: {
@@ -606,12 +607,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI appointment scheduling for medical and dental practices",
     scenario: "medical",
     h1: "AI scheduling for medical and dental practices.",
-    lead: "Patients call to book, move or cancel while your front desk is checking someone in. The AI handles those requests by your scheduling rules and leaves the desk free for the patient standing there.",
+    lead: "The AI books, moves and cancels visits by your scheduling rules, and leaves the desk free for the patient standing there.",
     plain: {
       title: "It does the scheduling. Your staff does the care.",
-      body: [
-        "It is built for doctors, physicians, dentists and other practices that run on appointments. It learns your visit types, how long each one takes, which provider sees whom and what has to happen before the visit.",
-        "It books, moves and cancels by your rules. Your practice decides how questions about symptoms, treatment or urgency are handled, and which ones go to your staff.",
+      points: [
+        "Built for doctors, physicians, dentists and other practices that run on appointments.",
+        "It learns your visit types, how long each takes, which provider sees whom and what happens before the visit.",
+        "Your practice decides how questions about symptoms, treatment or urgency are handled, and which go to your staff.",
       ],
     },
     problem: {
@@ -665,12 +667,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "Automated reminders and notifications",
     scenario: "reminders",
     h1: "Reminders that get an answer and act on it.",
-    lead: "A reminder goes out. The customer confirms, asks to move it or says nothing. The AI handles all three, updates the schedule and lets your team know what changed.",
+    lead: "The customer confirms, asks to move it or says nothing. The AI handles all three, updates the schedule and tells your team what changed.",
     plain: {
       title: "Most reminder tools stop at sending.",
-      body: [
-        "They send the message, and then somebody in your office reads the replies, moves the appointments and calls the people who never answered.",
-        "Here the reply is part of the job. A yes confirms the visit. A no opens the time and starts a rebooking. Silence gets whatever you choose: a second message, a call, or a note to your team.",
+      points: [
+        "A yes confirms the visit.",
+        "A no opens the time and starts a rebooking.",
+        "Silence gets whatever you choose: a second message, a call, or a note to your team.",
       ],
     },
     problem: {
@@ -699,7 +702,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "A reminder is only useful if the schedule hears the answer.",
       items: ["Text messages", "Email", "Phone lines", "Your calendar", "Customer records", "Invoices and due dates", "Your company's own system"],
     },
     faq: [
@@ -723,12 +725,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI lead follow-up",
     scenario: "followUp",
     h1: "AI lead follow\u2011up that doesn't forget anyone.",
-    lead: "Every lead gets an answer. The ones who don't reply get a second message, and a third, spaced the way you choose. It keeps going until the lead books, says no or reaches the point where you want it to stop.",
+    lead: "Every lead gets an answer. It keeps following up, spaced the way you choose, until the lead books, says no or reaches the point where you want it to stop.",
     plain: {
       title: "Following up is simple. Doing it every time is not.",
-      body: [
-        "Everyone knows they should call back twice more. Then the day gets busy, and the lead from last Tuesday is gone.",
-        "The AI keeps the list and works it daily. It remembers what each person asked, picks up where the conversation stopped, and writes to them about that, not with a form letter.",
+      points: [
+        "Everyone knows they should call back twice more. Then the day gets busy.",
+        "The AI keeps the list and works it daily.",
+        "It remembers what each person asked and writes to them about that, not with a form letter.",
       ],
     },
     problem: {
@@ -752,24 +755,23 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build lead follow-up",
       find: "We trace your recent leads from first contact to the end, and find the point where they stop getting an answer.",
-      build: "We bring every source into one list, write the follow-up with you, and let it run by itself or with your salesperson reading each message first. You choose.",
+      build: "We bring every source into one list. The follow-up runs by itself, or your salesperson reads each message first. You choose.",
       run: "We go through the lost leads with you every month, and change the questions, the timing or the handoff to fix what we find.",
     },
     connects: {
       title: "What it connects to",
-      intro: "Every place a lead can arrive should end in the same list.",
       items: ["Website forms", "Phone lines", "Text messages", "Email", "Ad and social media leads", "CRM", "Your calendar"],
     },
     proof: {
       platformSlug: "w2d-leadflow",
       title: "One list, from the lead to the invoice.",
-      note: "W2D LeadFlow is a command center we built, not an example of AI lead follow-up. It shows where follow-up should live: in the same system as the job it turns into.",
+      note: "W2D LeadFlow is a command center we built, not an example of AI lead follow-up. It shows where follow-up should live.",
     },
     faq: [
       { question: "Will it pester people?", answer: "That is in your hands. You set how many times it follows up, how far apart and when it stops. It is built to your rules and to the laws that apply to your business." },
       { question: "When does my salesperson step in?", answer: "Whenever you want them to: at the first reply, when the lead is ready to buy, or not at all. They get the full history first." },
       { question: "Can it work through our old leads?", answer: "Yes. You decide who is contacted and what is said. It is built to your rules and to the laws that apply to your business." },
-      { question: "How is this different from an appointment setter?", answer: "The appointment setter handles one conversation and books it. Lead follow-up stays with every lead for as long as it is open, including after the quote. Many companies start with one and add the other." },
+      { question: "How is this different from an appointment setter?", answer: "The appointment setter handles one conversation and books it. Lead follow-up stays with every lead for as long as it is open, including after the quote." },
       { question: "Do you guarantee more sales?", answer: "No. We can make sure every lead is answered and followed up, and show you where each one ended. Whether they buy depends on your price, your work and the customer." },
       AI_COST,
     ],
@@ -786,12 +788,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: "AI advertising automation",
     scenario: "adAutomation",
     h1: "AI that watches your ads all day.",
-    lead: "It prepares the ads, launches them, checks how they are doing, pauses the weak ones and puts the next version live. You set the budget and the rules, and you decide what waits for your approval.",
+    lead: "It launches ads, checks how they are doing, pauses the weak ones and replaces them. You set the budget, the rules and what waits for your approval.",
     plain: {
       title: "Ads need attention more often than people can give it.",
-      body: [
-        "It is easy to leave an ad account alone for a week, or a month. An ad that stopped working on Monday keeps spending until somebody notices.",
-        "The AI checks through the day and acts on your rules. Our people plan the strategy with you, read the results and answer to you for them.",
+      points: [
+        "An ad that stopped working on Monday keeps spending until somebody notices.",
+        "The AI checks through the day and acts on your rules.",
+        "Our people plan the strategy with you, read the results and answer to you for them.",
       ],
     },
     problem: {
@@ -820,13 +823,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "It can only judge an ad if it can see what happened after the click.",
       items: ["Your ad accounts", "Landing pages", "Call tracking", "Text and email replies", "CRM", "Booking calendar", "Your company's own system"],
     },
     proof: {
       platformSlug: "radiant-moments",
       title: "Advertising connected to the booking.",
-      note: "For Radiant Moments we built the website, booking funnel and CRM, and pointed paid advertising at them. It is not an example of AI advertising automation. It shows the connection that automation depends on.",
+      note: "Radiant Moments is a booking system we built, not an example of AI advertising automation. It shows the connection automation depends on.",
     },
     faq: [
       { question: "Can it overspend?", answer: "It works to the budget you set. You decide whether it can raise that budget by itself, and how far, or asks you first." },
@@ -852,9 +854,10 @@ export const SERVICE_PAGES: ServicePage[] = [
     lead: "It plans the month, writes the posts from your real work, schedules them and answers the people who respond. You approve as much or as little as you like.",
     plain: {
       title: "The hard part was never the first post.",
-      body: [
-        "It is the fortieth. Posting falls apart because it depends on somebody having a spare hour and an idea in the same week.",
-        "The AI works from what your company already produces: job photos, questions customers ask, seasonal work, new services. It writes in your voice, from examples you choose.",
+      points: [
+        "Posting falls apart because it depends on somebody having a spare hour and an idea in the same week.",
+        "The AI works from what you already produce: job photos, customer questions, seasonal work, new services.",
+        "It writes in your voice, from examples you choose.",
       ],
     },
     problem: {
@@ -883,7 +886,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     connects: {
       title: "What it connects to",
-      intro: "The photos come in from the field, and the inquiries go back to your office.",
       items: ["Your social accounts", "Job photos from the field", "Comments and messages", "Text and email approvals", "Your calendar", "CRM", "Your company's own system"],
     },
     faq: [
