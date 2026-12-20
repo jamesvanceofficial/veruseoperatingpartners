@@ -9,7 +9,7 @@ import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
   title: "Case Studies: Six Platforms We Built | VERUS",
-  description: "Six platforms VERUS built, live right now. For each one: the problem, what we built, what we run and staff, and the real thing working.",
+  description: "Six platforms VERUS built, live right now. For each one: the problem, what we built, how it runs day to day, and the real thing working.",
   path: "/case-studies",
 });
 
@@ -18,7 +18,7 @@ export default function CaseStudiesPage() {
     <div className="flex flex-col">
       <PageHero
         title="Six platforms, and the problem behind each."
-        lead="What was going wrong, what we built, what we run and staff, and the real system working."
+        lead="What was going wrong, what we built, how it runs day to day, and the real system working."
         visual={<Photo name="planning-wall" priority />}
         secondary={{ href: "#studies", label: "See all six" }}
       />
