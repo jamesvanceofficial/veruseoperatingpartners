@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { Card } from "@/shared/ui/Card";
 import { Badge } from "@/shared/ui/Badge";
@@ -14,18 +13,15 @@ import { CategoryWeightChart } from "@/modules/marketing/CategoryWeightChart";
 import { BandScale } from "@/modules/assessments/BandScale";
 import { RankedBottleneckList } from "@/modules/assessments/RankedBottleneckList";
 import { SAMPLE_SCORE, SAMPLE_BAND_LABEL, SAMPLE_BANDS, SAMPLE_BOTTLENECKS, SAMPLE_QUESTION } from "@/modules/marketing/sampleAssessment";
+import { FaqJsonLd, pageMetadata } from "@/modules/marketing/seo";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getCategories } from "@/modules/assessments/data";
 
-export const metadata: Metadata = {
-  title: "The Business Assessment | VERUS OPERATING PARTNERS LLC",
-  description:
-    "A $2,500 diagnostic across every part of a founder-led business — ranked by what's actually costing you the most, with a build and support recommendation to fix it.",
-  openGraph: {
-    title: "The Business Assessment | VERUS OPERATING PARTNERS LLC",
-    description: "A $2,500 diagnostic that finds your worst bottleneck and ranks what it's actually costing you.",
-  },
-};
+export const metadata = pageMetadata({
+  title: "The Business Assessment: How We Find It | VERUS",
+  description: "How VERUS finds the bottleneck before building anything: 120 questions across ten parts of the company, scored and ranked by what costs you most.",
+  path: "/the-assessment",
+});
 
 const OBJECTIONS = [
   {
@@ -44,7 +40,7 @@ const OBJECTIONS = [
       "It's 120 questions you answer at your own pace through a private link — no meeting to schedule, no consultant sitting across from you. Most owners finish it in one sitting between other things. And every week you run on a bottleneck you haven't measured costs more time than this takes.",
   },
   {
-    question: "How do I know it's worth $2,500?",
+    question: "How do I know it's worth doing?",
     answer:
       "You get a full, ranked diagnostic of your business — your score, your band, and every bottleneck weighted by what it's actually costing you — whether or not you ever build anything with us. Most owners have never had a real, measured answer to what's holding them back. This is that answer.",
   },
@@ -85,12 +81,12 @@ export default async function TheAssessmentPage() {
           </FadeUp>
           <FadeUp delayMs={80}>
             <h1 className="text-[28px] font-semibold leading-tight text-[var(--cream)] sm:text-[38px]">
-              A Real Diagnostic, Not a Sales Pitch Dressed Up As One.
+              Find the Bottleneck Before Fixing Anything.
             </h1>
           </FadeUp>
           <FadeUp delayMs={160}>
             <p className="text-[14px] leading-relaxed text-[var(--muted)]">
-              The Full Business Assessment is <span className="font-semibold text-[var(--cream)]">$2,500</span>. It goes deep across
+              This is the first step of how we work as your operating partner: find it, before anything is built. It goes deep across
               every part of the business, scores it out of 100, and ranks your bottlenecks by what they&apos;re actually costing you.
             </p>
           </FadeUp>
@@ -125,7 +121,7 @@ export default async function TheAssessmentPage() {
                 <SectionHeading
                   eyebrow="What It Covers"
                   title="Every Part of the Business, Weighted By What Actually Matters"
-                  description="Operations carries four times the weight of Vision — because that's where founder-led businesses are usually actually bottlenecked, not because of an arbitrary point scale."
+                  description="Operations carries four times the weight of Vision — because that's where owner-run companies are usually actually bottlenecked, not because of an arbitrary point scale."
                 />
               </FadeUp>
             </TwoColSection>
@@ -139,7 +135,9 @@ export default async function TheAssessmentPage() {
           visual={
             <FadeUp>
               <Card strong className="flex flex-col gap-4">
-                <Badge tone="gold">{SAMPLE_QUESTION.category}</Badge>
+                <span className="self-start">
+                  <Badge tone="gold">{SAMPLE_QUESTION.category}</Badge>
+                </span>
                 <p className="text-[14px] font-medium leading-relaxed text-[var(--cream)]">{SAMPLE_QUESTION.text}</p>
                 <div className="flex flex-col gap-2">
                   {SAMPLE_QUESTION.options.map((opt) => (
@@ -228,6 +226,7 @@ export default async function TheAssessmentPage() {
           </FadeUp>
           <FadeUp>
             <div className="mx-auto w-full max-w-2xl">
+              <FaqJsonLd items={OBJECTIONS} />
               <FaqAccordion items={OBJECTIONS} />
             </div>
           </FadeUp>

@@ -1,127 +1,61 @@
-import type { Metadata } from "next";
-import { LinkButton } from "@/shared/ui/LinkButton";
-import { Card } from "@/shared/ui/Card";
-import { PhotoFrame } from "@/modules/marketing/PhotoFrame";
-import { PhotoSection } from "@/modules/marketing/PhotoSection";
-import { TwoColSection } from "@/modules/marketing/TwoColSection";
-import { SectionHeading } from "@/modules/marketing/SectionHeading";
+import Link from "next/link";
+import { Band, BandHeading, Columns, SixLinesBand } from "@/modules/marketing/blocks";
 import { ContactForm } from "@/modules/marketing/ContactForm";
-import { FadeUp } from "@/modules/marketing/animation/FadeUp";
+import { FREE_SCAN_HREF } from "@/modules/marketing/links";
+import { pageMetadata } from "@/modules/marketing/seo";
 
-export const metadata: Metadata = {
-  title: "Contact | VERUS OPERATING PARTNERS LLC",
-  description: "Tell us about your business — we'll follow up to schedule a call. Prefer a faster starting point? Take the free scan first.",
-  openGraph: {
-    title: "Contact | VERUS OPERATING PARTNERS LLC",
-    description: "Tell us about your business and we'll follow up to schedule a call.",
-  },
-};
-
-const NEXT_STEPS = [
-  { step: "01", title: "We Review It", description: "Every submission goes to a real person, not a queue." },
-  { step: "02", title: "We Schedule a Call", description: "A short conversation to understand the business before anything is proposed." },
-  { step: "03", title: "We Scope It Honestly", description: "If it's not a fit, we'll say so — no pressure to move forward." },
-];
+export const metadata = pageMetadata({
+  title: "Book a Call With Your Operating Partner | VERUS",
+  description: "Tell us what is slowing your company down. We'll set up a 30-minute call and tell you what we'd fix first, or tell you plainly if it isn't a fit.",
+  path: "/contact",
+});
 
 const CALL_FACTS = [
-  { label: "Format", detail: "Phone or video — whichever you prefer." },
-  { label: "Length", detail: "Usually 20-30 minutes." },
-  { label: "What we cover", detail: "Your business, what's actually slowing it down, and whether VERUS is a fit." },
-  { label: "What we don't do", detail: "Sell you anything on the call. If it's not a fit, we'll say so and end it there." },
+  { label: "How", detail: "Phone or video, whichever you prefer." },
+  { label: "How long", detail: "About 30 minutes." },
+  { label: "What we cover", detail: "Your company, what is slowing it down, and where you want it to go." },
+  { label: "If it isn't a fit", detail: "We'll say so on the call." },
+];
+
+const NEXT_STEPS = [
+  { title: "A person reads it", body: "We look at what you wrote and who you are before we reply." },
+  { title: "We set up the call", body: "You describe what's breaking. We ask questions and tell you what we'd build first." },
+  { title: "You get a written proposal", body: "If it's a fit, we put the first build in writing: what it is, how long it takes and what changes for you." },
 ];
 
 export default function ContactPage() {
   return (
     <div className="flex flex-col">
-      <section className="page-container py-11 sm:py-14">
-        <TwoColSection
-          visual={
-            <FadeUp>
-              <PhotoFrame src="/images/photography/notebook-desk.webp" alt="" />
-            </FadeUp>
-          }
-        >
-          <FadeUp>
-            <span className="section-eyebrow">Contact</span>
-          </FadeUp>
-          <FadeUp delayMs={80}>
-            <h1 className="text-[28px] font-semibold leading-tight text-[var(--cream)] sm:text-[36px]">Tell Us About Your Business.</h1>
-          </FadeUp>
-          <FadeUp delayMs={160}>
-            <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-              We&apos;ll follow up to schedule a call. If you&apos;d rather start now, the free scan takes minutes.
-            </p>
-          </FadeUp>
-          <FadeUp delayMs={220}>
-            <LinkButton href="/scan" variant="secondary" className="self-start px-5 py-2.5 text-[13px]">
-              Or get your free score first
-            </LinkButton>
-          </FadeUp>
-        </TwoColSection>
-      </section>
-
-      <section className="page-container pb-16">
-        <div className="mx-auto max-w-2xl">
-          <FadeUp>
-            <ContactForm />
-          </FadeUp>
-        </div>
-      </section>
-
-      <section className="border-t border-[var(--hairline)] bg-[var(--surface)]">
-        <div className="page-container py-11 sm:py-14">
-          <TwoColSection
-            reverse
-            visual={
-              <FadeUp>
-                <Card strong className="flex flex-col gap-4">
-                  {CALL_FACTS.map((f) => (
-                    <div key={f.label} className="flex flex-col gap-1 border-b border-[var(--hairline)] pb-4 last:border-b-0 last:pb-0">
-                      <span className="section-eyebrow">{f.label}</span>
-                      <p className="text-[13px] leading-relaxed text-[var(--cream)]">{f.detail}</p>
-                    </div>
-                  ))}
-                </Card>
-              </FadeUp>
-            }
-          >
-            <FadeUp>
-              <span className="section-eyebrow">The Call</span>
-            </FadeUp>
-            <FadeUp delayMs={80}>
-              <h2 className="text-[24px] font-semibold leading-tight text-[var(--cream)] sm:text-[30px]">
-                What Actually Happens on a Discovery Call.
-              </h2>
-            </FadeUp>
-            <FadeUp delayMs={160}>
-              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-                It&apos;s a conversation, not a pitch. We ask about the business, you ask about VERUS, and we&apos;re honest with each
-                other about whether it&apos;s a fit. Nothing gets sold on this call — if a next step makes sense, we&apos;ll talk about
-                what that looks like; if it doesn&apos;t, you&apos;ll hear that plainly and the call just ends.
-              </p>
-            </FadeUp>
-          </TwoColSection>
-        </div>
-      </section>
-
-      <PhotoSection src="/images/photography/whiteboard-discussion.webp" className="border-t border-[var(--hairline)]">
-        <div className="page-container flex flex-col gap-8 py-11 sm:py-14">
-          <FadeUp>
-            <SectionHeading eyebrow="What Happens Next" title="No Black Box After You Hit Submit" align="center" />
-          </FadeUp>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-            {NEXT_STEPS.map((s, i) => (
-              <FadeUp key={s.step} delayMs={i * 80}>
-                <div className="hover-lift glass-panel flex h-full flex-col gap-2 p-5">
-                  <span className="font-tabular text-[20px] font-semibold text-[var(--gold-light)]">{s.step}</span>
-                  <h3 className="text-[14px] font-semibold text-[var(--cream)]">{s.title}</h3>
-                  <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">{s.description}</p>
-                </div>
-              </FadeUp>
+      <section className="page-container grid grid-cols-1 items-start gap-12 pb-16 pt-12 sm:pb-24 sm:pt-20 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+        <div className="flex flex-col gap-8">
+          <h1 className="text-balance text-[clamp(40px,5.4vw,72px)] leading-[0.98]">Tell us what&apos;s slowing the company down.</h1>
+          <p className="max-w-[52ch] text-[17px] leading-relaxed text-[var(--muted)] sm:text-[19px]">
+            You&apos;ll be talking to an operating partner. We&apos;ll ask how the company runs today, and tell you what we&apos;d fix first.
+          </p>
+          <dl className="flex flex-col">
+            {CALL_FACTS.map((f) => (
+              <div key={f.label} className="grid grid-cols-1 gap-1 border-t border-[var(--hairline-strong)] py-4 sm:grid-cols-[9.5rem_1fr] sm:gap-6">
+                <dt className="text-[16px] font-semibold">{f.label}</dt>
+                <dd className="text-[16px] leading-relaxed text-[var(--muted)]">{f.detail}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
+          <p className="text-[16px] text-[var(--muted)]">
+            Not ready to talk?{" "}
+            <Link href={FREE_SCAN_HREF} className="font-semibold text-[var(--white)] underline underline-offset-4">
+              Take the free scan
+            </Link>
+          </p>
         </div>
-      </PhotoSection>
+        <ContactForm />
+      </section>
+
+      <Band tone="light">
+        <BandHeading title="After you press submit" />
+        <Columns items={NEXT_STEPS} />
+      </Band>
+
+      <SixLinesBand tone="dark" title="What we can take on." />
     </div>
   );
 }

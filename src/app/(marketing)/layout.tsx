@@ -1,5 +1,6 @@
 import { MarketingHeader } from "@/modules/marketing/MarketingHeader";
 import { MarketingFooter } from "@/modules/marketing/MarketingFooter";
+import { OrganizationJsonLd } from "@/modules/marketing/seo";
 
 /**
  * The public VERUS website. Every page here is unauthenticated (see
@@ -11,6 +12,7 @@ import { MarketingFooter } from "@/modules/marketing/MarketingFooter";
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mkt flex min-h-screen flex-col">
+      <OrganizationJsonLd />
       <MarketingHeader />
       <main id="main" className="flex-1">
         {children}

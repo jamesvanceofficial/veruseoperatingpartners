@@ -1,21 +1,17 @@
-import type { Metadata } from "next";
-import { LinkButton } from "@/shared/ui/LinkButton";
-import { TwoColSection } from "@/modules/marketing/TwoColSection";
-import { DiagramHero } from "@/modules/marketing/DiagramHero";
-import { PhotoSection } from "@/modules/marketing/PhotoSection";
-import { FadeUp } from "@/modules/marketing/animation/FadeUp";
+import { Band, BandHeading, MethodSteps, PageHero, SixLinesBand, Tags } from "@/modules/marketing/blocks";
 import { OperatorDiagram } from "@/modules/marketing/AboutIcons";
+import { CtaBand } from "@/modules/marketing/home/CtaBand";
+import { DiagramHero } from "@/modules/marketing/DiagramHero";
+import { IDENTITY } from "@/modules/marketing/positioning";
+import { pageMetadata } from "@/modules/marketing/seo";
 
-export const metadata: Metadata = {
-  title: "James Vance | VERUS OPERATING PARTNERS LLC",
-  description:
-    "James Vance is an entrepreneur, business owner, investor, and operator with experience across real estate, oil and gas, telecommunications, security, construction, sales, and business development.",
-  openGraph: {
-    title: "James Vance | VERUS OPERATING PARTNERS LLC",
-    description: "The operator behind VERUS OPERATING PARTNERS LLC.",
-  },
-};
+export const metadata = pageMetadata({
+  title: "About James Vance and VERUS Operating Partners",
+  description: "James Vance leads VERUS OPERATING PARTNERS LLC, the operating partner for owner-run companies, working nationwide and in any industry.",
+  path: "/about",
+});
 
+// James's approved bio. Never edit or paraphrase.
 const FIRST_PARAGRAPH =
   "James Vance is an entrepreneur, business owner, investor, and operator with experience across real estate, oil and gas, telecommunications, security, construction, sales, and business development.";
 
@@ -40,92 +36,57 @@ const CAPABILITIES = [
 export default function AboutPage() {
   return (
     <div className="flex flex-col">
-      {/* HERO — name + first paragraph, operator diagram as the visual */}
-      <section className="page-container py-12 sm:py-16">
-        <TwoColSection
-          visual={
-            <FadeUp>
-              <DiagramHero><OperatorDiagram className="h-full w-full" /></DiagramHero>
-            </FadeUp>
-          }
-        >
-          <FadeUp>
-            <span className="section-eyebrow">About</span>
-          </FadeUp>
-          <FadeUp delayMs={80}>
-            <h1 className="text-[32px] font-semibold leading-tight text-[var(--cream)] sm:text-[44px]">James Vance</h1>
-          </FadeUp>
-          <FadeUp delayMs={160}>
-            <p className="text-[14.5px] leading-relaxed text-[var(--muted)]">{FIRST_PARAGRAPH}</p>
-          </FadeUp>
-        </TwoColSection>
-      </section>
+      <PageHero
+        title="James Vance"
+        lead={FIRST_PARAGRAPH}
+        visual={
+          <DiagramHero>
+            <OperatorDiagram className="h-full w-full" />
+          </DiagramHero>
+        }
+      />
 
-      {/* REMAINING PARAGRAPHS — readable measure, not full width */}
-      <section className="border-y border-[var(--hairline)] bg-[var(--surface)]">
-        <div className="page-container py-12 sm:py-16">
-          <div className="mx-auto flex max-w-[680px] flex-col gap-5">
-            {REMAINING_PARAGRAPHS.map((p, i) => (
-              <FadeUp key={p} delayMs={i * 80}>
-                <p className="text-[14.5px] leading-relaxed text-[var(--cream)]">{p}</p>
-              </FadeUp>
-            ))}
-          </div>
+      <Band tone="light" className="lg:grid lg:grid-cols-[1fr_1.5fr] lg:items-start lg:gap-16">
+        <BandHeading title="An operator's background." />
+        <div className="flex flex-col gap-6">
+          {REMAINING_PARAGRAPHS.map((p) => (
+            <p key={p} className="max-w-[64ch] text-[18px] leading-relaxed">
+              {p}
+            </p>
+          ))}
         </div>
-      </section>
+      </Band>
 
-      {/* SECTOR EXPERIENCE */}
-      <section className="page-container flex flex-col items-center gap-6 py-12 text-center sm:py-16">
-        <FadeUp>
-          <span className="section-eyebrow">Experience Across</span>
-        </FadeUp>
-        <FadeUp delayMs={60}>
-          <div className="flex flex-wrap justify-center gap-3">
-            {SECTORS.map((s) => (
-              <span key={s} className="glass-panel px-4 py-2 text-[12.5px] font-medium text-[var(--cream)]">
-                {s}
-              </span>
-            ))}
-          </div>
-        </FadeUp>
-      </section>
-
-      {/* CAPABILITIES */}
-      <PhotoSection src="/images/photography/handshake.webp" className="border-t border-[var(--hairline)]">
-        <div className="page-container flex flex-col items-center gap-6 py-12 text-center sm:py-16">
-          <FadeUp>
-            <span className="section-eyebrow">Core Capabilities</span>
-          </FadeUp>
-          <FadeUp delayMs={60}>
-            <div className="flex flex-wrap justify-center gap-3">
-              {CAPABILITIES.map((c) => (
-                <span key={c} className="glass-panel px-4 py-2 text-[12.5px] font-medium text-[var(--cream)]">
-                  {c}
-                </span>
-              ))}
-            </div>
-          </FadeUp>
+      <Band className="lg:grid lg:grid-cols-2 lg:gap-16">
+        <div className="flex flex-col gap-6">
+          <h2 className="text-[30px] leading-tight sm:text-[38px]">Experience across</h2>
+          <Tags items={SECTORS} />
         </div>
-      </PhotoSection>
+        <div className="flex flex-col gap-6">
+          <h2 className="text-[30px] leading-tight sm:text-[38px]">Core capabilities</h2>
+          <Tags items={CAPABILITIES} />
+        </div>
+      </Band>
 
-      {/* CTA */}
-      <section className="page-container flex flex-col items-center gap-6 py-12 text-center sm:py-16">
-        <FadeUp>
-          <h2 className="max-w-2xl text-[24px] font-semibold leading-tight text-[var(--cream)] sm:text-[30px]">
-            Start with a Real Look at What&apos;s Holding Your Business Back.
-          </h2>
-        </FadeUp>
-        <FadeUp delayMs={100}>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <LinkButton href="/scan" variant="primary" className="px-6 py-3 text-[14px]">
-              Get Your Free Score
-            </LinkButton>
-            <LinkButton href="/contact" variant="secondary" className="px-6 py-3 text-[14px]">
-              Book a Call
-            </LinkButton>
-          </div>
-        </FadeUp>
-      </section>
+      <Band tone="accent">
+        <BandHeading title="Why VERUS exists" />
+        <div className="flex flex-col gap-4 text-[20px] leading-relaxed sm:text-[26px] sm:leading-snug">
+          {IDENTITY.whatItIs.map((line) => (
+            <p key={line} className="max-w-[46ch]">
+              {line}
+            </p>
+          ))}
+        </div>
+      </Band>
+
+      <Band>
+        <BandHeading title="How VERUS works" lead={IDENTITY.notThis} />
+        <MethodSteps />
+      </Band>
+
+      <SixLinesBand />
+
+      <CtaBand heading="Talk to your operating partner." line="One call about what's holding the company back and where you want it to go." />
     </div>
   );
 }

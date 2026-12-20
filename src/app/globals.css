@@ -919,3 +919,347 @@ body:has(.mkt) {
 .mkt [id] {
   scroll-margin-top: 88px;
 }
+
+/* ===========================================================
+   Stage 42 — <SystemInMotion>: one example piece of work moving through
+   five stages. The component only flips data-state (pending / active /
+   done) per step; everything visible is here. Items inside a step reveal
+   in order by their --i. Narrow containers run down a left-hand rail,
+   wide ones run across. Text always holds its space, so nothing on the
+   page moves while it plays.
+   =========================================================== */
+.sim {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 20px;
+  background: var(--raised);
+  color: var(--white);
+}
+.sim-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  padding: 8px 8px 8px 18px;
+}
+.sim-tag {
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: #08090b;
+  padding: 3px 11px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.sim-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--muted-dark);
+}
+.sim-toggle {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--muted-dark);
+}
+.sim-toggle:hover {
+  color: var(--white);
+}
+.sim-body {
+  padding: 22px 18px;
+}
+.sim-track {
+  display: grid;
+  gap: 14px;
+}
+.sim-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+}
+.sim-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 34px;
+  width: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 9999px;
+  background: var(--raised);
+  color: var(--muted-dark);
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 350ms ease, border-color 350ms ease, color 350ms ease;
+}
+.sim-link {
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--hairline-strong);
+}
+.sim-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+.sim-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--ground);
+  padding: 14px 16px;
+  transition: border-color 350ms ease;
+}
+.sim-label {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--muted-dark);
+  transition: color 350ms ease;
+}
+.sim-content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+/* Placeholder bars while a step waits its turn. */
+.sim-content::before {
+  content: "";
+  position: absolute;
+  inset: 2px 0 auto 0;
+  height: 34px;
+  background: linear-gradient(var(--hairline) 0 0) 0 0 / 70% 9px no-repeat, linear-gradient(var(--hairline) 0 0) 0 100% / 45% 9px no-repeat;
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+.sim-step[data-state="pending"] .sim-content::before {
+  opacity: 1;
+}
+.sim-step[data-state="pending"] .sim-in {
+  opacity: 0;
+}
+.sim-step[data-state="active"] .sim-in {
+  animation: sim-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(150ms + var(--i, 0) * 130ms);
+}
+@keyframes sim-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.sim-step[data-state="active"] .sim-node,
+.sim-step[data-state="done"] .sim-node {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #08090b;
+}
+.sim-step[data-state="active"] .sim-card {
+  border-color: var(--accent);
+}
+.sim-step[data-state="active"] .sim-label,
+.sim-step[data-state="done"] .sim-label {
+  color: var(--white);
+}
+.sim-step[data-state="active"] .sim-link::after {
+  animation: sim-fill 2600ms linear both;
+}
+.sim-step[data-state="done"] .sim-link::after {
+  transform: none;
+}
+@keyframes sim-fill {
+  to {
+    transform: none;
+  }
+}
+.sim[data-running="false"] * {
+  animation-play-state: paused !important;
+}
+
+.sim-who {
+  font-size: 13px;
+  color: var(--muted-dark);
+}
+.sim-bubble {
+  border-radius: 4px 14px 14px 14px;
+  background: #1d1f24;
+  padding: 10px 13px;
+}
+.sim-bubble span {
+  display: inline-block;
+  white-space: pre;
+}
+.sim-bubble-out {
+  border-radius: 14px 4px 14px 14px;
+  background: var(--accent);
+  color: #08090b;
+}
+.sim-fields {
+  display: grid;
+  gap: 6px;
+}
+.sim-fields > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 6px;
+}
+.sim-fields > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.sim-fields dt {
+  color: var(--muted-dark);
+}
+.sim-fields dd {
+  font-weight: 600;
+}
+.sim-options {
+  display: grid;
+  gap: 6px;
+}
+.sim-options li {
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+  padding: 6px 11px;
+  color: var(--muted-dark);
+}
+.sim-options .sim-pick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #08090b;
+  font-weight: 600;
+}
+.sim-step[data-state="active"] .sim-options .sim-pick {
+  animation: sim-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both, sim-pick 450ms ease 1300ms backwards;
+}
+@keyframes sim-pick {
+  from {
+    border-color: var(--hairline);
+    background: transparent;
+    color: var(--muted-dark);
+  }
+}
+.sim-doc {
+  position: relative;
+  border-radius: 9px;
+  background: var(--light);
+  color: #08090b;
+  padding: 12px 14px;
+}
+.sim-doc-name {
+  font-weight: 700;
+}
+.sim-doc-row {
+  margin-top: 5px;
+  color: var(--muted-on-light);
+}
+.sim-stamp {
+  margin-top: 10px;
+  display: inline-block;
+  border-radius: 9999px;
+  background: #08090b;
+  color: var(--accent);
+  padding: 3px 12px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+@container (min-width: 980px) {
+  .sim-body {
+    padding: 28px;
+  }
+  .sim-track {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .sim-step {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 16px;
+  }
+  .sim-link {
+    left: 34px;
+    right: -16px;
+    top: 16px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+  .sim-link::after {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .sim-card {
+    min-height: 232px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim .sim-in,
+  .sim .sim-pick,
+  .sim .sim-link::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .sim .sim-content::before,
+  .sim .sim-toggle {
+    display: none;
+  }
+  .sim .sim-node {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #08090b;
+  }
+  .sim .sim-label {
+    color: var(--white);
+  }
+}
+
+/* Stage 42 — a card that is one whole link. */
+.link-card {
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.link-card:hover {
+  border-color: var(--accent);
+}
+.mkt-light .link-card:hover {
+  border-color: #08090b;
+}
+.link-card .link-arrow {
+  display: inline-block;
+  transition: transform 180ms ease;
+}
+.link-card:hover .link-arrow {
+  transform: translateX(4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-card,
+  .link-card .link-arrow {
+    transition: none;
+  }
+}

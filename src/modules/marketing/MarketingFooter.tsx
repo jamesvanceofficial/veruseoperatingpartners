@@ -1,33 +1,42 @@
 import Link from "next/link";
 import { CompassMark } from "@/shared/ui/CompassMark";
-import { BOOK_A_CALL_HREF, FREE_SCAN_HREF, NAV_LINKS } from "./links";
+import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "./links";
+import { IDENTITY, SIX_LINES } from "./positioning";
+import { AI_PAGES } from "./servicePages";
 
-const PRIMARY_LINKS = NAV_LINKS;
-
-const SECONDARY_LINKS = [
-  { href: FREE_SCAN_HREF, label: "Free scan" },
-  { href: "/builds", label: "Pricing" },
-  { href: BOOK_A_CALL_HREF, label: "Contact" },
-  { href: "/login", label: "Client log in" },
-];
-
-/** Pages that left the top nav — still live, linked from here only. */
-const MORE_LINKS = [
-  { href: "/what-we-do", label: "What We Do in detail" },
-  { href: "/the-assessment", label: "The Assessment" },
-  { href: "/builds", label: "Build Packages" },
-  { href: "/systems-and-support", label: "Systems & Support" },
+const COMPANY_LINKS = [
+  { href: "/what-we-do", label: "What we do" },
   { href: "/services", label: "Services" },
-  { href: "/case-studies", label: "Case Studies" },
+  { href: "/builds", label: "Build packages" },
+  { href: "/case-studies", label: "Case studies" },
   { href: "/about", label: "About" },
 ];
 
+const START_LINKS = [
+  { href: BOOK_A_CALL_HREF, label: "Book a call" },
+  { href: FREE_SCAN_HREF, label: "Free scan" },
+  { href: "/the-assessment", label: "The assessment" },
+  { href: "/login", label: "Client log in" },
+];
+
+/** The six lines of business, straight from positioning.ts; SEO gets its own link since it shares a line with social media. */
+const LINE_LINKS = SIX_LINES.flatMap((l) =>
+  l.href === "/services/social-media"
+    ? [
+        { href: l.href, label: "Social media" },
+        { href: "/services/seo", label: "SEO" },
+      ]
+    : [{ href: l.href, label: l.title }]
+);
+
+const AI_LINKS = AI_PAGES.map((p) => ({ href: p.path, label: p.name }));
+
 function LinkColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
-    <nav aria-label={title} className="flex flex-col gap-3">
-      <p className="mono-label">{title}</p>
+    <nav aria-label={title} className="flex flex-col gap-1">
+      <p className="mono-label mb-2">{title}</p>
       {links.map((l) => (
-        <Link key={l.label} href={l.href} className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--white)]">
+        <Link key={l.label} href={l.href} className="py-1.5 text-[15px] text-[var(--muted)] transition-colors hover:text-[var(--white)]">
           {l.label}
         </Link>
       ))}
@@ -39,28 +48,23 @@ export function MarketingFooter() {
   return (
     <footer className="no-print border-t border-[var(--hairline)] bg-[var(--ground)] py-14">
       <div className="page-container flex flex-col gap-12">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.7fr_1.1fr_1.2fr_0.9fr_0.9fr]">
           <div className="flex flex-col gap-4">
             <span className="flex items-center gap-3">
               <CompassMark className="h-9 w-9" />
               <span className="text-[15px] font-bold tracking-[0.14em] text-[var(--white)]">VERUS OPERATING PARTNERS</span>
             </span>
+            <p className="max-w-[34ch] text-[15px] leading-relaxed text-[var(--white)]">{IDENTITY.role}</p>
             <address className="flex flex-col gap-1 text-[14px] not-italic leading-relaxed text-[var(--muted)]">
               <span>PO Box 237, Cambridge City, IN 47327</span>
-              <span>Delivered remotely, nationwide.</span>
+              <span>{IDENTITY.delivery}</span>
             </address>
           </div>
-          <LinkColumn title="The company" links={PRIMARY_LINKS} />
-          <LinkColumn title="Get started" links={SECONDARY_LINKS} />
+          <LinkColumn title="Six lines" links={LINE_LINKS} />
+          <LinkColumn title="AI" links={AI_LINKS} />
+          <LinkColumn title="Company" links={COMPANY_LINKS} />
+          <LinkColumn title="Get started" links={START_LINKS} />
         </div>
-
-        <nav aria-label="More pages" className="flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--hairline)] pt-6">
-          {MORE_LINKS.map((l) => (
-            <Link key={l.label} href={l.href} className="text-[13px] text-[var(--muted)] transition-colors hover:text-[var(--white)]">
-              {l.label}
-            </Link>
-          ))}
-        </nav>
 
         <p className="text-[13px] text-[var(--muted)]">&copy; 2026 VERUS OPERATING PARTNERS LLC</p>
       </div>

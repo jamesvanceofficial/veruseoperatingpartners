@@ -6,6 +6,13 @@ import { PhotoSection } from "@/modules/marketing/PhotoSection";
 import { FadeUp } from "@/modules/marketing/animation/FadeUp";
 import { StatBand } from "@/modules/marketing/StatBand";
 import { CompassMark } from "@/shared/ui/CompassMark";
+import { OrganizationJsonLd, pageMetadata } from "@/modules/marketing/seo";
+
+export const metadata = pageMetadata({
+  title: "Free Business Scan: Find Your Bottleneck | VERUS",
+  description: "Twenty questions, about four minutes. Get a score out of 100 and the three bottlenecks holding your company back. Free, with no call required.",
+  path: "/scan",
+});
 
 // Public, unauthenticated — reads go through the admin client since RLS
 // on assessment_questions/categories is scoped `to authenticated` only.
@@ -15,6 +22,7 @@ export default async function ScanPage() {
 
   return (
     <div className="mkt flex min-h-screen flex-col">
+      <OrganizationJsonLd />
       <header className="flex items-center justify-between px-8 py-6">
         <BrandMark size="md" />
         <a href="/login" className="text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]">

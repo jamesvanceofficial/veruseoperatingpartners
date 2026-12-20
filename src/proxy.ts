@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { AI_ROUTES, SERVICE_ROUTES } from "@/modules/marketing/routes";
 
 const PUBLIC_PATHS = [
   "/login",
@@ -17,6 +18,9 @@ const PUBLIC_PATHS = [
   "/systems-and-support",
   // Stage 38 — the Services page.
   "/services",
+  // Stage 42 — the AI section and the service pages.
+  ...AI_ROUTES,
+  ...SERVICE_ROUTES,
   "/case-studies",
   "/about",
   "/contact",
@@ -52,14 +56,13 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  // Stage 18 — Next's file-convention SEO routes (sitemap.xml, and the
-  // generated opengraph-image, which Next serves with a cache-busting
-  // hash suffix like /opengraph-image-pwu6ef) must stay reachable by
-  // crawlers/unfurlers with no session, same as any other public path.
+  // Stage 18 — the SEO routes (sitemap.xml, robots.txt, and /og, the share
+  // image) must stay reachable by crawlers/unfurlers with no session, same
+  // as any other public path.
   // Stage 27 — the dynamic favicon (/icon, same cache-busting hash suffix
   // pattern) needs the same treatment: every browser tab request for it
   // arrives with no session.
-  const isMetadataPath = pathname === "/sitemap.xml" || pathname.startsWith("/opengraph-image") || pathname.startsWith("/icon");
+  const isMetadataPath = pathname === "/sitemap.xml" || pathname === "/robots.txt" || pathname === "/og" || pathname.startsWith("/icon");
   const isPublicPath = pathname === "/" || isMetadataPath || PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
   if (!user && !isPublicPath) {

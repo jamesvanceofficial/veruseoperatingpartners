@@ -1,110 +1,92 @@
-// Stage 18 — locked positioning language for the public site. Held here,
-// word for word, so it's never retyped slightly differently across What
-// We Do / About / Home. Do not rephrase — reproduce exactly.
+// Stage 42 — the locked VERUS identity, the single source for every public
+// page. Pages import from here; they never retype or reframe it.
+//
+// VERUS is the operating partner for owner-run companies. It is not a
+// software development shop, not coaching and not mentoring. Always say
+// "systems and processes", both. No prices on any public page.
 
-export const POSITIONING = {
-  notConsulting:
-    "VERUS is not a consulting or coaching firm. We do not run your meetings or hold your people accountable.",
-  approach:
-    "We diagnose, we build alongside the client worst bottleneck first, and we stay embedded running it.",
-  systemsAndProcesses: "Systems and processes, always both.",
-  whoWeServe:
-    "We serve founder-led businesses roughly $1M-$25M in revenue. Industry agnostic — trades, construction, real estate, service, industrial, capital management.",
-  delivery: "Delivered remotely, nationwide.",
+export const IDENTITY = {
+  name: "VERUS OPERATING PARTNERS LLC",
+  role: "The operating partner for owner-run companies.",
+  /** The one line. Reproduce exactly. */
+  oneLine:
+    "We build the AI, systems and processes your company runs on, then run your ads, social and staffing on top of it, as your operating partner.",
+  /** What an operating partner is, in three short lines. */
+  whatItIs: [
+    "Large investor-owned companies get an operating partner who comes in, fixes how the company runs, and stays.",
+    "Owner-run companies never get one.",
+    "VERUS is that partner.",
+  ],
+  notThis: "VERUS is not a software development shop, and it is not coaching or mentoring. We do the work, inside your company, and we stay.",
+  whoWeServe: "Owner-run companies, roughly $1M–$25M in revenue, in any industry.",
+  delivery: "Nationwide, delivered remotely.",
 } as const;
 
-export const HOW_IT_WORKS_STEPS = [
-  {
-    step: "01",
-    title: "Free Scan",
-    description: "A short, no-cost diagnostic that flags where your business is likely bottlenecked — done in minutes, at /scan.",
-  },
-  {
-    step: "02",
-    title: "Full Assessment",
-    description: "A $2,500 deep diagnostic across ten categories of the business, ranked by what's actually costing you the most.",
-  },
-  {
-    step: "03",
-    title: "Build",
-    description: "We build the systems and processes to fix your worst bottleneck first — websites, software, SOPs, dashboards, automations, documentation.",
-  },
-  {
-    step: "04",
-    title: "Ongoing Support",
-    description: "We stay embedded, running what we built, so it keeps working after the build is done.",
-  },
-] as const;
+export type MethodStep = { n: string; title: string; summary: string };
 
-export const PROBLEM_BLOCKS = [
+/** How it works, on every page, in this order. */
+export const METHOD: MethodStep[] = [
   {
-    title: "The Owner Is the Bottleneck",
-    description:
-      "Every decision, every exception, every new hire's questions — all of it routes through you. The business can't grow past what you personally can hold in your head.",
+    n: "01",
+    title: "Find it",
+    summary: "We find the bottlenecks and learn what you want the company to become, before we fix anything.",
   },
   {
-    title: "Growth Breaks the Company",
-    description:
-      "What worked at half the size doesn't work now. More revenue means more chaos, not more margin, because nothing was built to scale in the first place.",
+    n: "02",
+    title: "Build it",
+    summary: "We build the fix alongside you and your people, step by step, biggest bottleneck first.",
   },
   {
-    title: "Everything Runs on Memory Instead of Systems",
-    description:
-      "Pricing, process, who-does-what — it all lives in someone's head, not in a system anyone else can run. When that person is out, things stop.",
+    n: "03",
+    title: "Run it",
+    summary: "We stay on every month, running what we built and improving it as the company changes.",
   },
-] as const;
+];
 
-export const WHAT_VERUS_BUILDS = [
-  "Websites",
-  "Software",
-  "SOPs",
-  "Dashboards",
-  "Automations",
-  "Documentation",
-] as const;
+export type BusinessLine = { n: string; title: string; short: string; href: string; linkLabel: string };
 
-export const WHO_THIS_IS_FOR = [
-  "Founder-led businesses roughly $1M-$25M in revenue",
-  "Owners who are the bottleneck and know it",
-  "Businesses ready to build real systems, not just talk about them",
-  "Any industry — trades, construction, real estate, service, industrial, capital management",
-] as const;
-
-export const WHO_THIS_IS_NOT_FOR = [
-  "Pre-revenue startups still finding product-market fit",
-  "Businesses looking for a consultant to advise from the sidelines",
-  "Anyone who wants meetings run and people held accountable by someone else",
-  "Businesses not willing to let VERUS actually build and run the system, not just recommend one",
-] as const;
-
-export const FAQ_ITEMS = [
+/** The six lines of business, in their fixed order. */
+export const SIX_LINES: BusinessLine[] = [
   {
-    question: "What does it cost?",
-    answer:
-      "The Full Business Assessment is $2,500. Build packages range from Foundation to Enterprise, scoped and priced from your own assessment results — never a generic price list. Ongoing support is a monthly subscription bundled with every build.",
+    n: "01",
+    title: "AI",
+    short: "We design and build AI that does real work inside the company: answering, scheduling, dispatching and handling the paperwork.",
+    href: "/ai",
+    linkLabel: "See the AI we build",
   },
   {
-    question: "How long does a build take?",
-    answer:
-      "Foundation builds run 4-6 weeks, Growth 6-9 weeks, Enterprise 10-14 weeks — the exact timeline comes from your assessment's scope of work, phased by your own ranked bottlenecks.",
+    n: "02",
+    title: "Software and systems",
+    short: "One place where the work is sold, scheduled, done and billed, built around how your company actually operates.",
+    href: "/what-we-do",
+    linkLabel: "See software and systems",
   },
   {
-    question: "Do you work with my industry?",
-    answer:
-      "We're industry agnostic — trades, construction, real estate, service, industrial, capital management. The diagnostic and build approach is the same regardless of industry; what gets built is specific to your business.",
+    n: "03",
+    title: "Systems and processes",
+    short: "How the work gets done, written down and built into the system, so it holds when you are not in the room.",
+    href: "/systems-and-support",
+    linkLabel: "See systems and processes",
   },
   {
-    question: "Do I own what you build?",
-    answer: "Yes. The systems, software, and documentation built for your business are yours.",
+    n: "04",
+    title: "Advertising",
+    short: "We run the ads, and every lead lands in the system where someone follows it up.",
+    href: "/services/advertising",
+    linkLabel: "See advertising",
   },
   {
-    question: "What happens after handover?",
-    answer:
-      "The build price covers a 90-day stabilization period. After that, an ongoing Software, Systems & Support subscription keeps everything running, current, and used — you're never handed a system and left on your own.",
+    n: "05",
+    title: "Social media and SEO",
+    short: "We run the accounts and get the business found when people search for what you do.",
+    href: "/services/social-media",
+    linkLabel: "See social media and SEO",
   },
   {
-    question: "What if I already have software?",
-    answer:
-      "The assessment accounts for what you already have. Sometimes the right build connects and fixes what exists rather than replacing it — the point is fixing the actual bottleneck, not selling a rebuild you don't need.",
+    n: "06",
+    title: "Virtual assistants",
+    short: "Hired, trained on the system we built, and placed in your company.",
+    href: "/services/virtual-assistants",
+    linkLabel: "See virtual assistants",
   },
-] as const;
+];

@@ -93,9 +93,9 @@ empty shell if one was explicitly asked for, no speculative schema, no
   `/login`, `/reset-password`, `/update-password`, `/scan`, `/assessment`,
   and the Stage 18 marketing pages (`/what-we-do`, `/the-assessment`,
   `/builds`, `/systems-and-support`, `/case-studies`, `/about`,
-  `/contact`) — plus, unconditionally, `/sitemap.xml` and any
-  `/opengraph-image*` path (Next's file-convention SEO routes, which
-  crawlers/unfurlers must reach with no session).
+  `/contact`), and the Stage 42 routes in `marketing/routes.ts` — plus,
+  unconditionally, `/sitemap.xml`, `/robots.txt` and `/og` (the share
+  image), which crawlers/unfurlers must reach with no session.
 - Everything under the `(app)` route group requires a session (enforced
   again at the layout level via `redirect()` as defense in depth, not just
   the proxy).
@@ -1850,6 +1850,52 @@ we help → accent CTA → What happens next (light) → free scan block.
 Copy was supplied verbatim — don't rephrase it. The old homepage's
 components (`HeroCompassStage`, `CompassHandoff`, etc.) are no longer used
 by the homepage but were left in place.
+
+**Operating Partner repositioning, AI section, service pages (Stage 42)** —
+supersedes every earlier public-site note it conflicts with (Stage 18's
+locked positioning lines, the $2,500 exception, Stage 38's four service
+areas as the hub, Stage 41's nav and homepage order).
+
+*Identity*: `marketing/positioning.ts` is the single source — `IDENTITY`
+(role, the one line, the three "what an operating partner is" lines),
+`METHOD` (Find it / Build it / Run it) and `SIX_LINES` (titles, copy and
+links). VERUS is the operating partner for owner-run companies; never a
+software shop, coaching or mentoring. Always "systems and processes",
+both. Never lead with the assessment. **No prices on any public page, no
+exceptions** (`/the-assessment` lost its $2,500; `/builds` drops the
+config's priced subscription line; `/systems-and-support` still runs tier
+text through `redactPriceMentions()`). The only dollar figures left are
+the $1M–$25M who-we-serve line and the forms' revenue ranges.
+
+*Pages*: `/ai` + four, and `/services/{advertising,social-media,seo,
+virtual-assistants}`. The eight detail pages are data in
+`servicePages.ts`, one layout (`ServicePageView.tsx`), two `[slug]` routes
+that 404 on anything not in `routes.ts`. Routes live in `marketing/routes.ts`, read
+by the proxy, the sitemap and the routes — add a page there plus its
+content. `blocks.tsx` holds the section blocks every public page uses.
+The virtual-assistant rules come from `services.ts` (`VA_RULES`).
+
+*Proof rule*: proof may only use facts in `home/platforms.ts` and
+`caseStudies.ts`. `proof` names a platform and renders its supplied copy
+unchanged; pages with no real proof (social media, SEO) omit it, and AI
+office staff / AI customer assistants say plainly that the system shown is
+not an AI example. `quotePlaceholder` is no longer rendered — add a real
+quote before showing one.
+
+*Motion*: `motion/SystemInMotion.tsx` + `motion/scenarios.ts`, styled by
+`.sim*` in globals.css (container queries: across when wide, down a rail
+when narrow). The component only advances `data-state`. Stops off-screen,
+on a hidden tab and on its Pause button; reduced motion shows every stage
+finished. Always labeled "Example", with no amounts or client names.
+
+*SEO*: use `pageMetadata()` from `marketing/seo.tsx` for every public page
+— a page-level `openGraph` REPLACES the parent's, which is why every page
+but Home had no share image. The image is now the `/og` route (was
+`opengraph-image.tsx`). `/robots.txt` (`app/robots.ts`) is new; it used to
+redirect to login. Organization JSON-LD is in the marketing layout, `/scan`
+and `/start`; `FaqBand` is the way to render a FAQ, since it carries the
+FAQPage data. `/start` now sits in `.mkt`, leads with the call, and is
+still noindex with no navigation.
 
 ## Migrations rule
 

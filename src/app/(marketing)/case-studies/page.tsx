@@ -1,123 +1,57 @@
-import type { Metadata } from "next";
-import { LinkButton } from "@/shared/ui/LinkButton";
-import { Card } from "@/shared/ui/Card";
-import { Badge } from "@/shared/ui/Badge";
-import { SectionHeading } from "@/modules/marketing/SectionHeading";
-import { PhotoSection } from "@/modules/marketing/PhotoSection";
-import { PhotoFrame } from "@/modules/marketing/PhotoFrame";
-import { TwoColSection } from "@/modules/marketing/TwoColSection";
-import { FadeUp } from "@/modules/marketing/animation/FadeUp";
+import { Band, BandHeading, CheckList, PageHero, SixLinesBand } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
+import { BrowserShot } from "@/modules/marketing/home/BrowserShot";
+import { CtaBand } from "@/modules/marketing/home/CtaBand";
+import { PLATFORMS } from "@/modules/marketing/home/platforms";
+import { pageMetadata } from "@/modules/marketing/seo";
 
-export const metadata: Metadata = {
-  title: "Case Studies | VERUS OPERATING PARTNERS LLC",
-  description: "What VERUS actually built for RBL Safety and Radiant Moments, and what changed as a result — no invented numbers, no testimonials dressed up as data.",
-  openGraph: {
-    title: "Case Studies | VERUS OPERATING PARTNERS LLC",
-    description: "What was built, and what changed — written honestly.",
-  },
-};
+export const metadata = pageMetadata({
+  title: "Case Studies: RBL Safety and Radiant Moments | VERUS",
+  description: "What an operating partner did inside two owner-run companies: what was holding them back, what VERUS built, and what changed afterward.",
+  path: "/case-studies",
+});
 
 export default function CaseStudiesPage() {
   return (
     <div className="flex flex-col">
-      <PhotoSection src="/images/photography/construction-workers.webp">
-        <div className="page-container flex flex-col items-center gap-6 py-12 text-center sm:py-16">
-          <FadeUp>
-            <span className="section-eyebrow">Case Studies</span>
-          </FadeUp>
-          <FadeUp delayMs={80}>
-            <h1 className="max-w-3xl text-[30px] font-semibold leading-tight text-[var(--cream)] sm:text-[40px]">
-              What Was Built, and What Changed.
-            </h1>
-          </FadeUp>
-          <FadeUp delayMs={160}>
-            <p className="max-w-2xl text-[14.5px] leading-relaxed text-[var(--muted)]">Not testimonials — a plain account of the work.</p>
-          </FadeUp>
-        </div>
-      </PhotoSection>
+      <PageHero
+        title="Two companies, and what changed in each."
+        lead="In both, the work ran through the owner. We found what was holding the company back, built the systems and processes to fix it, and put people or advertising on top."
+        secondary={{ href: "/#built", label: "See all six platforms" }}
+      />
 
-      {CASE_STUDIES.map((cs, i) => (
-        <section key={cs.slug} className={i % 2 === 1 ? "border-y border-[var(--hairline)] bg-[var(--surface)]" : undefined}>
-          <div className="page-container flex flex-col gap-8 py-11 sm:py-14">
-            <FadeUp>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="font-tabular text-[13px] text-[var(--gold-light)]">{String(i + 1).padStart(2, "0")}</span>
-                <div className="h-px flex-1 bg-[var(--hairline)]" />
-              </div>
-            </FadeUp>
-
-            <TwoColSection
-              reverse={i % 2 === 1}
-              visual={
-                <FadeUp delayMs={40}>
-                  <PhotoFrame src={cs.photo} alt={`${cs.client} — ${cs.industry}`} />
-                </FadeUp>
-              }
-            >
-              <FadeUp delayMs={40}>
-                <div>
-                  <p className="text-[24px] font-semibold text-[var(--gold-light)] sm:text-[30px]">{cs.client}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Badge tone="neutral">{cs.location}</Badge>
-                    <Badge tone="gold">{cs.industry}</Badge>
-                  </div>
-                </div>
-              </FadeUp>
-              <FadeUp delayMs={80}>
-                <div>
-                  <p className="section-label">The Situation</p>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--cream)]">{cs.situation}</p>
-                </div>
-              </FadeUp>
-            </TwoColSection>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <FadeUp delayMs={120}>
-                <Card strong className="hover-lift flex h-full flex-col gap-3">
-                  <p className="section-eyebrow">What Was Built</p>
-                  <ul className="flex flex-col gap-2">
-                    {cs.whatWasBuilt.map((item) => (
-                      <li key={item} className="flex items-start gap-2 text-[13px] leading-relaxed text-[var(--cream)]">
-                        <span className="text-[var(--gold-light)]">—</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-              </FadeUp>
-              <FadeUp delayMs={180}>
-                <Card className="hover-lift flex h-full flex-col gap-3">
-                  <p className="section-label">What Changed</p>
-                  <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{cs.whatChanged}</p>
-                </Card>
-              </FadeUp>
+      {CASE_STUDIES.map((cs, i) => {
+        const shot = PLATFORMS.find((p) => p.slug === cs.slug);
+        return (
+          <Band key={cs.slug} id={cs.slug} tone={i % 2 === 0 ? "light" : "dark"}>
+            <div className="flex flex-col gap-4">
+              <h2 className="text-[40px] leading-none sm:text-[64px]">{cs.client}</h2>
+              <p className="text-[17px] text-[var(--muted)]">
+                {cs.location.toLowerCase().includes(cs.industry.toLowerCase()) ? cs.location : `${cs.industry}, ${cs.location}`}
+              </p>
             </div>
-
-            <FadeUp delayMs={220}>
-              <div className="border-l-2 border-[var(--gold)] pl-4">
-                <p className="text-[13px] italic leading-relaxed text-[var(--muted)]">{cs.quotePlaceholder}</p>
+            {shot ? <BrowserShot src={shot.image} alt={shot.alt} label={`${shot.name}, live`} width={1568} height={590} priority={i === 0} /> : null}
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-8">
+              <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
+                <h3 className="text-[24px] leading-tight">What held it back</h3>
+                <p className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.situation}</p>
               </div>
-            </FadeUp>
-          </div>
-        </section>
-      ))}
+              <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
+                <h3 className="text-[24px] leading-tight">What we built</h3>
+                <CheckList items={cs.whatWasBuilt} />
+              </div>
+              <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
+                <h3 className="text-[24px] leading-tight">What changed</h3>
+                <p className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.whatChanged}</p>
+              </div>
+            </div>
+          </Band>
+        );
+      })}
 
-      <section className="page-container flex flex-col items-center gap-6 py-11 text-center sm:py-14">
-        <FadeUp>
-          <SectionHeading eyebrow="Next" title="Want to Know What a Build Looks Like for Your Business?" align="center" />
-        </FadeUp>
-        <FadeUp delayMs={100}>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <LinkButton href="/scan" variant="primary" className="px-6 py-3 text-[14px]">
-              Get Your Free Score
-            </LinkButton>
-            <LinkButton href="/contact" variant="secondary" className="px-6 py-3 text-[14px]">
-              Book a Call
-            </LinkButton>
-          </div>
-        </FadeUp>
-      </section>
+      <SixLinesBand title="The same six lines, in your company." />
+
+      <CtaBand heading="Yours would start with one call." line="Tell us what's breaking. We'll tell you what we'd build first." />
     </div>
   );
 }

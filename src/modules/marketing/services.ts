@@ -68,14 +68,14 @@ export const SERVICE_AREAS: ServiceArea[] = [
   {
     slug: "personal-assistants",
     index: "02",
-    title: "Personal Assistants",
+    title: "Personal assistants",
     lead: "A dedicated assistant for the owner.",
     includes: [
       "Calendar and inbox",
       "Travel and scheduling",
       "Follow-ups",
       "Chasing the things that fall through",
-      "Keeping the owner's own day organized, so their time goes to the business instead of admin",
+      "Keeping the owner's day organized",
     ],
     configNames: [],
   },
@@ -90,7 +90,7 @@ export const SERVICE_AREAS: ServiceArea[] = [
       "Data entry",
       "Document handling",
       "Reporting",
-      "The recurring paperwork every business generates and nobody wants to do",
+      "Recurring paperwork",
     ],
     configNames: [addOnName("Bookkeeping"), vaRoleName("General admin / office support"), vaRoleName("Bookkeeping / AP-AR")],
     timing: "after_build",
@@ -110,27 +110,33 @@ export const SERVICE_AREAS: ServiceArea[] = [
   },
 ];
 
+/** An area's lead and what it covers, as one running sentence. */
+export function describeArea(a: ServiceArea): string {
+  const rest = a.includes.map((t, i) => (i === 0 ? t : t[0].toLowerCase() + t.slice(1)));
+  return `${a.lead} ${rest.join(", ")}.`;
+}
+
 /** Why these work better through VERUS than hired separately. */
 export const WHY_THROUGH_VERUS = {
   eyebrow: "Why Through VERUS",
-  title: "Nothing Lives Outside the System",
+  title: "Nothing lives outside the system.",
   summary:
-    "The people and the marketing run inside the system we built, against processes we documented, so there is no ramp-up guessing and nothing lives outside the system.",
+    "The people and the marketing run inside the systems and processes we built with you.",
   points: [
     {
-      title: "Inside the System We Built",
+      title: "Inside the system we built",
       description:
-        "Staff and campaigns work in the same platform the business already runs on — the CRM, the schedule, the dashboards. Not a separate tool nobody reconciles.",
+        "Staff and campaigns work in the same platform the business already runs on: the CRM, the schedule, the dashboards.",
     },
     {
-      title: "Against Processes We Documented",
+      title: "On processes we documented",
       description:
-        "The SOPs written during the build are the training material. A new person follows the documented process from day one instead of reconstructing it by asking around.",
+        "What we write down during the build becomes the training material. A new person follows it from day one instead of asking around.",
     },
     {
-      title: "No Ramp-Up Guessing",
+      title: "No guessing at the start",
       description:
-        "Because the system and the process already exist, onboarding is days, not weeks — and it works the same way for the next person, and the one after that.",
+        "The systems and processes already exist, so onboarding takes days rather than weeks, and works the same way for the next person.",
     },
   ],
 } as const;
@@ -141,14 +147,22 @@ export const SERVICE_TIMING = [
     label: "After a Completed Build",
     services: "Virtual assistance and administration staffing",
     description:
-      "These follow a completed build, since the documented processes are what staff get trained against. There has to be a system and a process to place someone into.",
+      "These follow a completed build, because the documented systems and processes are what staff are trained on.",
   },
   {
     label: "Any Time",
     services: "Marketing services",
-    description: "Marketing, SEO and paid advertising can start at any time — before, during, or after a build.",
+    description: "Marketing, SEO and paid advertising can start before, during or after a build.",
   },
 ] as const;
 
 export const SERVICES_PRICING_NOTE =
-  "Pricing is confirmed on the call or in the assessment — scoped to the roles, hours, and channels the business actually needs, never a flat list.";
+  "We scope the work around the roles, hours and channels your company needs, and put it in writing before anything starts.";
+
+/** The virtual-assistant terms, stated as rules on /services/virtual-assistants. */
+export const VA_RULES = [
+  { title: "VERUS finds and trains", body: "We source, screen and train each assistant on the system and the documented processes, then place them." },
+  { title: "You manage day to day", body: "Once placed, the assistant works under your management. You provide the knowledge of your trade." },
+  { title: "After a completed build", body: "There has to be a system, and documented processes, to place someone into." },
+  { title: VA_MIN_HOURS_LABEL, body: "Each placement runs at least this many hours." },
+] as const;
