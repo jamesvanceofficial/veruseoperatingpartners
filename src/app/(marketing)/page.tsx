@@ -1,7 +1,7 @@
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { CompassRose } from "@/shared/ui/CompassRose";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "@/modules/marketing/links";
-import { Band, BandHeading, MethodSteps, SixLineCards } from "@/modules/marketing/blocks";
+import { Band, BandHeading, LinkList, MethodSteps, SixLineCards } from "@/modules/marketing/blocks";
 import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { Marquee } from "@/modules/marketing/home/Marquee";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
@@ -9,6 +9,7 @@ import { PLATFORMS } from "@/modules/marketing/home/platforms";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { IDENTITY } from "@/modules/marketing/positioning";
 import { pageMetadata } from "@/modules/marketing/seo";
+import { AI_USE_CASE_PAGES } from "@/modules/marketing/servicePages";
 
 export const metadata = pageMetadata({
   title: "Operating Partner for Owner-Run Companies | VERUS",
@@ -97,6 +98,12 @@ export default function HomePage() {
       <Band id="what-we-do">
         <BandHeading title="Six lines of work, run as one." lead="Any industry. Nationwide, delivered remotely." />
         <SixLineCards />
+      </Band>
+
+      {/* WHAT AI CAN TAKE OFF YOUR PLATE: the short version of the /ai section */}
+      <Band tone="raised" id="ai-jobs">
+        <BandHeading title="What AI can take off your plate" />
+        <LinkList items={[...AI_USE_CASE_PAGES.map((p) => ({ href: p.path, title: p.name })), { href: "/ai", title: "All the AI we build" }]} />
       </Band>
 
       {/* FIND IT / BUILD IT / RUN IT */}

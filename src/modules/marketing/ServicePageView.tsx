@@ -1,6 +1,8 @@
-import { Band, BandHeading, Columns, FaqBand, LinkCard, MethodSteps, PageHero, PlatformDetail, Tags } from "./blocks";
+import { cn } from "@/shared/ui/cn";
+import { Band, BandHeading, Columns, FaqBand, LinkCard, MethodSteps, PageHero, PlatformDetail, StepList, Tags } from "./blocks";
 import { CtaBand } from "./home/CtaBand";
 import { PLATFORMS } from "./home/platforms";
+import { FREE_SCAN_HREF } from "./links";
 import { SystemInMotion } from "./motion/SystemInMotion";
 import { ServiceJsonLd } from "./seo";
 import type { ServicePage } from "./servicePages";
@@ -14,7 +16,7 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
     <div className="flex flex-col">
       <ServiceJsonLd name={page.name} serviceType={page.serviceType} description={page.metaDescription} path={page.path} />
 
-      <PageHero crumb={hub} title={page.h1} lead={page.lead} secondary={{ href: "#how-we-build", label: "See how we do it" }} visual={<SystemInMotion scenario={page.scenario} />} />
+      <PageHero crumb={hub} title={page.h1} lead={page.lead} secondary={page.steps ? { href: FREE_SCAN_HREF, label: "Take the free scan" } : { href: "#how-we-build", label: "See how we do it" }} visual={<SystemInMotion scenario={page.scenario} />} />
 
       <Band tone="light" className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16">
         <BandHeading title={page.plain.title} />
@@ -31,6 +33,13 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
         <BandHeading title={page.problem.title} />
         <Columns items={page.problem.items} />
       </Band>
+
+      {page.steps ? (
+        <Band tone="light" className="lg:grid lg:grid-cols-[1fr_1.4fr] lg:items-start lg:gap-16">
+          <BandHeading title={page.steps.title} />
+          <StepList items={page.steps.items} />
+        </Band>
+      ) : null}
 
       <Band tone="raised" id="how-we-build">
         <BandHeading title={page.build.title} />
@@ -55,14 +64,14 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
 
       <Band>
         <BandHeading title="Works alongside" />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className={cn("grid grid-cols-1 gap-5", page.related.length === 3 ? "lg:grid-cols-3" : "sm:grid-cols-2")}>
           {page.related.map((r) => (
             <LinkCard key={r.href} href={r.href} title={r.label} body={r.short} />
           ))}
         </div>
       </Band>
 
-      <CtaBand heading={page.cta.heading} line={page.cta.line} />
+      <CtaBand heading={page.cta.heading} line={page.cta.line} scan={Boolean(page.steps)} />
     </div>
   );
 }

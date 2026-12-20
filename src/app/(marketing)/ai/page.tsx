@@ -1,9 +1,9 @@
-import { Band, BandHeading, Columns, LinkCard, MethodSteps, PageHero, PlatformDetail, SixLinesBand } from "@/modules/marketing/blocks";
+import { Band, BandHeading, Columns, LinkCard, LinkList, MethodSteps, PageHero, PlatformDetail, SixLinesBand } from "@/modules/marketing/blocks";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { pageMetadata, ServiceJsonLd } from "@/modules/marketing/seo";
-import { AI_PAGES } from "@/modules/marketing/servicePages";
+import { AI_KIND_PAGES, AI_USE_CASE_PAGES } from "@/modules/marketing/servicePages";
 
 const DESCRIPTION =
   "AI that answers, schedules, dispatches and handles the paperwork inside owner-run companies. Designed, built and run by VERUS, your operating partner.";
@@ -26,14 +26,16 @@ export default function AiPage() {
         wide
         title="AI that does real work inside your company."
         lead="We design it, build it and run it as your operating partner. It answers customers, fills the schedule, handles paperwork and keeps watch overnight, inside the systems and processes your people already use."
-        secondary={{ href: "#kinds", label: "See the four kinds" }}
+        secondary={{ href: "#plate", label: "See what it can do" }}
         visual={<SystemInMotion scenario="ai" />}
       />
 
-      <Band tone="light" id="kinds">
-        <BandHeading title="Four kinds of AI we build." lead="Most companies start with one. Pick the one that sounds like your week." />
+      <Band tone="light" id="plate">
+        <BandHeading title="What AI can take off your plate" lead="Most companies start with one. Pick the one that sounds like your week." />
+        <LinkList items={AI_USE_CASE_PAGES.map((p) => ({ href: p.path, title: p.name, body: p.short }))} />
+        <h3 className="text-balance pt-4 text-[26px] leading-tight sm:text-[32px]">Or start with the bigger picture</h3>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {AI_PAGES.map((p) => (
+          {AI_KIND_PAGES.map((p) => (
             <LinkCard key={p.path} href={p.path} title={p.name} body={p.short} />
           ))}
         </div>

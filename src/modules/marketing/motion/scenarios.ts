@@ -144,6 +144,77 @@ export const SCENARIOS = define({
       { label: "The record is kept", kind: "doc", name: "Job record", rows: ["Same steps every time", "Owner not needed"], stamp: "Closed" },
     ],
   },
+  // Stage 44 — one per AI use-case page.
+  officeAssistant: {
+    title: "A missing certificate",
+    steps: [
+      { label: "Someone asks", kind: "message", who: "Project lead, 8:20 AM", text: "Do we have the insurance certificate for Monday's subcontractor?" },
+      { label: "AI looks it up", kind: "read", fields: [["File", "Found"], ["Expires", "This Friday"], ["Job", "Starts Monday"]] },
+      { label: "It picks the next step", kind: "assign", options: ["Do nothing", "Ask for a new one", "Cancel the job"], pick: 1 },
+      { label: "The request goes out", kind: "reply", who: "To the subcontractor", text: "Your certificate expires Friday. Please send the new one before Monday." },
+      { label: "It is filed", kind: "doc", name: "Subcontractor file", rows: ["New certificate saved", "Project lead told"], stamp: "Filed" },
+    ],
+  },
+  appointments: {
+    title: "An evening inquiry",
+    steps: [
+      { label: "An inquiry arrives", kind: "message", who: "Website form, 7:48 PM", text: "We need a quote to repaint our storefront." },
+      { label: "AI asks and reads", kind: "read", fields: [["Job", "Exterior paint"], ["Area", "Covered"], ["Visit", "45 minutes"]] },
+      { label: "It finds a time", kind: "assign", options: ["Tuesday, full", "Wednesday at 3", "Next month"], pick: 1 },
+      { label: "Customer confirmed", kind: "reply", who: "To the customer", text: "You are booked for Wednesday at 3. Our estimator will meet you there." },
+      { label: "Your team has it", kind: "doc", name: "Appointment", rows: ["On the calendar", "Conversation attached"], stamp: "Booked" },
+    ],
+  },
+  medical: {
+    title: "A visit that has to move",
+    steps: [
+      { label: "A patient writes", kind: "message", who: "Text, 12:10 PM", text: "I can't make my cleaning tomorrow. Is there anything next week?" },
+      { label: "AI reads it", kind: "read", fields: [["Request", "Move visit"], ["Visit type", "Cleaning"], ["Length", "One hour"]] },
+      { label: "It checks the rules", kind: "assign", options: ["Monday, no room", "Tuesday at 10", "Friday, closed"], pick: 1 },
+      { label: "Patient confirmed", kind: "reply", who: "To the patient", text: "You are moved to Tuesday at 10. Tomorrow's visit is cancelled." },
+      { label: "The desk is current", kind: "doc", name: "Practice schedule", rows: ["New visit added", "Tomorrow's time reopened"], stamp: "Updated" },
+    ],
+  },
+  reminders: {
+    title: "A reminder that gets an answer",
+    steps: [
+      { label: "A reminder goes out", kind: "message", who: "Text to a patient", text: "You have a visit tomorrow at 9:30. Can you make it?" },
+      { label: "AI reads the reply", kind: "read", fields: [["Reply", "\"Yes, see you\""], ["Meaning", "Confirmed"], ["Question", "None"]] },
+      { label: "The schedule updates", kind: "assign", options: ["No answer", "Confirmed", "Needs new time"], pick: 1 },
+      { label: "The patient is told", kind: "reply", who: "To the patient", text: "Thank you, you are confirmed. Please arrive ten minutes early." },
+      { label: "The day is ready", kind: "doc", name: "Tomorrow's list", rows: ["Who has confirmed", "Who needs a call"], stamp: "Ready" },
+    ],
+  },
+  followUp: {
+    title: "A lead that went quiet",
+    steps: [
+      { label: "A lead comes in", kind: "message", who: "Web form, Monday", text: "How soon could you replace a garage door?" },
+      { label: "AI answers and qualifies", kind: "read", fields: [["Need", "Replacement"], ["Area", "Covered"], ["Reply", "None yet"]] },
+      { label: "It decides what's next", kind: "assign", options: ["Drop it", "Try again Wednesday", "Wait a month"], pick: 1 },
+      { label: "It follows up", kind: "reply", who: "To the lead, Wednesday", text: "Still need that garage door? We can measure it Thursday at 1." },
+      { label: "The lead is booked", kind: "doc", name: "Lead record", rows: ["Visit set for Thursday", "Every message kept"], stamp: "Booked" },
+    ],
+  },
+  adAutomation: {
+    title: "An ad that stopped working",
+    steps: [
+      { label: "An ad falls behind", kind: "message", who: "Ad check, 11:00 AM", text: "The spring offer ad is getting clicks but no calls." },
+      { label: "AI compares them", kind: "read", fields: [["Clicks", "Steady"], ["Calls", "None"], ["Limit", "In budget"]] },
+      { label: "It acts on the rules", kind: "assign", options: ["Leave it on", "Pause it", "Raise budget"], pick: 1 },
+      { label: "A new ad is approved", kind: "reply", who: "Owner, by text", text: "Yes, run the new one with the before and after photos." },
+      { label: "The replacement is live", kind: "doc", name: "Change log", rows: ["Old ad paused", "New ad running"], stamp: "Live" },
+    ],
+  },
+  socialAutomation: {
+    title: "A week of posts",
+    steps: [
+      { label: "Photos come in", kind: "message", who: "Crew lead, with photos", text: "New deck is finished. Four pictures attached." },
+      { label: "AI writes the posts", kind: "read", fields: [["Posts", "3 drafted"], ["Voice", "Yours"], ["Photos", "Matched"]] },
+      { label: "The owner approves", kind: "assign", options: ["Drop all", "Approve two", "Start again"], pick: 1 },
+      { label: "A comment is answered", kind: "reply", who: "To a comment", text: "Yes, we work in your town. Shall we send you a message?" },
+      { label: "The inquiry is passed on", kind: "doc", name: "New lead", rows: ["Came from the deck post", "Sent to your team"], stamp: "Saved" },
+    ],
+  },
 });
 
 export type ScenarioKey = keyof typeof SCENARIOS;

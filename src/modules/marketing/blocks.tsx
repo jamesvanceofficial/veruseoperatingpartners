@@ -118,6 +118,46 @@ export function MethodSteps({ find, build, run }: { find?: string; build?: strin
   );
 }
 
+/** An ordered run of steps: what the AI does, first to last. */
+export function StepList({ items }: { items: readonly { title: string; body: string }[] }) {
+  return (
+    <ol className="flex flex-col">
+      {items.map((s, i) => (
+        <li key={s.title} className="grid grid-cols-[2.25rem_1fr] gap-x-3 border-t border-[var(--hairline-strong)] py-6 last:pb-0 sm:grid-cols-[3.5rem_1fr]">
+          <span className="text-[22px] font-bold leading-tight text-[var(--muted)] sm:text-[24px]" aria-hidden="true">
+            {i + 1}
+          </span>
+          <div className="flex flex-col gap-2">
+            <h3 className="text-[22px] leading-tight sm:text-[24px]">{s.title}</h3>
+            <p className="max-w-[58ch] text-[16px] leading-relaxed text-[var(--muted)] sm:text-[17px]">{s.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A plain list of links with arrows; `body` is optional. */
+export function LinkList({ items }: { items: readonly { href: string; title: string; body?: string }[] }) {
+  return (
+    <ul className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
+      {items.map((l) => (
+        <li key={l.href} className="border-t border-[var(--hairline-strong)]">
+          <Link href={l.href} className="link-card flex flex-col gap-2 py-5 sm:py-6">
+            <span className="text-[21px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[24px]">
+              {l.title}
+              <span className="link-arrow ml-2" aria-hidden="true">
+                &rarr;
+              </span>
+            </span>
+            {l.body ? <span className="max-w-[56ch] text-[16px] leading-relaxed text-[var(--muted)]">{l.body}</span> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** One card that is entirely a link. */
 export function LinkCard({ href, title, body, linkLabel, n, featured }: { href: string; title: string; body: string; linkLabel?: string; n?: string; featured?: boolean }) {
   return (

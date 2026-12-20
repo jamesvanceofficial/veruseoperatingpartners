@@ -1917,6 +1917,28 @@ names even when they are in the source. The recording scripts were one-off
 and are not in the repo. Home has no separate hero product shot (Stage 42
 replaced it with `SystemInMotion`), so video starts at the platform rows.
 
+**AI use-case pages (Stage 44)** — seven pages under `/ai`
+(`ai-office-assistant`, `ai-appointment-setter`, `ai-medical-scheduling`,
+`ai-reminders-and-notifications`, `ai-lead-follow-up`,
+`ai-advertising-automation`, `ai-social-media-automation`), on the Stage 42
+pattern: content in `servicePages.ts`, layout in `ServicePageView`, one
+scenario each in `motion/scenarios.ts`. `AI_USE_CASE_ROUTES` in `routes.ts`
+is spread into `AI_ROUTES`, so the proxy, sitemap, footer and `[slug]` route
+pick them up. `AI_USE_CASE_PAGES` (these seven) and `AI_KIND_PAGES` (the
+Stage 42 four) split `AI_PAGES`. A page with `steps` is a use-case page: it
+gets the numbered "what the AI does" band and the free scan as the second
+call to action (hero and `CtaBand scan`); pages without it are unchanged.
+"What AI can take off your plate" is on `/ai` (all eleven, replacing the old
+"Four kinds" heading) and, names only, on Home after the six lines.
+*Honesty*: these describe what VERUS builds, not past work. Proof appears on
+four pages, each note saying the platform is NOT an example of that AI
+(office assistant: etrax; appointment setter and advertising: Radiant
+Moments; lead follow-up: W2D LeadFlow). Medical, reminders and social media
+have none because no real platform supports them; don't add one until it
+does. The medical page makes no HIPAA or certification claim: its only
+privacy statement is that requirements are scoped and built in for each
+practice. Keep it to that sentence.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
