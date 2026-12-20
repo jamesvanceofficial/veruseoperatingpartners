@@ -2005,6 +2005,34 @@ two heroes have a wider headline column and their own compass position
 (`data-place="wide"`). From 1024 to 1279px the column is too narrow for
 that on three lines, so there it is 50-57px. There was no Stage 47.
 
+**Six case studies (Stage 49)** — one per platform in `home/platforms.ts`,
+at `/case-studies/<platform slug>`, with `/case-studies` as the index.
+Content is `caseStudies.ts`, layout `CaseStudyView.tsx`, paths
+`CASE_STUDY_ROUTES` in `routes.ts` (read by the proxy, sitemap and footer).
+Every study has the same four parts in order: The problem, What we built,
+What we run and staff, See it working.
+
+*Facts*: a study may only restate `platforms.ts`, the two Stage 18 studies
+or facts James supplied. The two older studies were cut to short points, so
+`situation`, `whatChanged`, `photo` and `quotePlaceholder` are gone. Only
+RBL Safety has a staffing fact: `RBL_STAFFING` in `platforms.ts`, word for
+word, used in its study, its `built` copy and the proof on
+/services/virtual-assistants. On the other five, "What we run and staff"
+says how the live system works and claims no staffing; don't add any until
+James supplies it. They are called platforms, never clients, because not
+all six are.
+
+*Links*: `CaseStudyLink` goes with a platform wherever it is shown as proof
+(`PlatformBand`, `PlatformDetail`, the Home rows), except on /start, which
+has no site links. `liveUrl` ("See it live", new tab) is only for the two
+anyone can open without a login: verustradingbot.com and
+myradiantmoments.com.
+
+*Form*: these pages carry the lead form in the closing section (`FormBand`)
+instead of the hero, still one per page with id `lead-form`. /start's page
+title now matches the Stage 48 headline. The /case-studies page title still
+names only two studies; it was outside the stage's scope.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under

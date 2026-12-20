@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "@/modules/marketing/links";
-import { Band, BandHeading, BookACall, MethodSteps, OperatingPartnerBand, HomeHero, SixLineCards, Split } from "@/modules/marketing/blocks";
+import { Band, BandHeading, BookACall, CaseStudyLink, MethodSteps, OperatingPartnerBand, HomeHero, SixLineCards, Split } from "@/modules/marketing/blocks";
 import { hasVideo, PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { Photo } from "@/modules/marketing/Photo";
 import { Marquee } from "@/modules/marketing/home/Marquee";
@@ -151,7 +151,10 @@ export default function HomePage() {
                 </div>
               ))}
             </dl>
-            <BookACall />
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+              <BookACall />
+              <CaseStudyLink platform={p} />
+            </div>
           </div>
         </section>
       ))}

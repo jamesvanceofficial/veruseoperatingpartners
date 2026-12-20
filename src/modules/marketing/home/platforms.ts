@@ -10,6 +10,9 @@ export type Platform = {
   does: string;
 };
 
+/** Supplied by James (Stage 49). Reproduce exactly. */
+export const RBL_STAFFING = "VERUS hired and trained the dispatchers who run the dispatch desk.";
+
 export const PLATFORMS: Platform[] = [
   {
     slug: "w2d-leadflow",
@@ -29,7 +32,7 @@ export const PLATFORMS: Platform[] = [
     image: "/images/platforms/rbl-safety.jpg",
     alt: "RBL Safety operations platform showing officer scheduling and the dispatch desk",
     why: "Shifts get assigned, covered, swapped and cancelled all day. Each change has to land twice — what the officer is paid, what the client is billed. When those drift apart, the company bleeds where nobody can see.",
-    built: "AI auto-dispatch, officer scheduling, a dispatch desk their assistants run, payroll, client billing off the same approved shift, fleet tracking and a client portal.",
+    built: `AI auto-dispatch, officer scheduling, a dispatch desk their assistants run, payroll, client billing off the same approved shift, fleet tracking and a client portal. ${RBL_STAFFING}`,
     does: "106 people work in it daily. Pay and billing come from one record, so they can't disagree. Started at 75 users and bills monthly on headcount.",
   },
   {

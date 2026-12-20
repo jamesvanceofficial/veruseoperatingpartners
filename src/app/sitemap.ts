@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { AI_ROUTES, SERVICE_ROUTES } from "@/modules/marketing/routes";
+import { AI_ROUTES, CASE_STUDY_ROUTES, SERVICE_ROUTES } from "@/modules/marketing/routes";
 import { SITE_URL } from "@/modules/marketing/seo";
 
 const MARKETING_ROUTES = [
@@ -11,6 +11,7 @@ const MARKETING_ROUTES = [
   ...SERVICE_ROUTES,
   "/builds",
   "/case-studies",
+  ...CASE_STUDY_ROUTES,
   "/about",
   "/contact",
   "/the-assessment",

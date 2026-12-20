@@ -6,6 +6,7 @@
 //  - Systems and processes, always both.
 
 import { VA_MINIMUM_HOURS_PER_WEEK } from "@/modules/assessments/supportAddOns";
+import { RBL_STAFFING } from "./home/platforms";
 import type { ScenarioKey } from "./motion/scenarios";
 import { AI_USE_CASE_ROUTES, type AI_ROUTES, type SERVICE_ROUTES } from "./routes";
 
@@ -458,7 +459,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     proof: {
       platformSlug: "rbl-safety",
       title: "Assistants run the dispatch desk at RBL Safety.",
-      note: "We built the system, documented dispatch, scheduling and payroll, then sourced and trained the assistants who run it day to day.",
+      note: `${RBL_STAFFING} First we built the system and documented dispatch, scheduling and payroll.`,
     },
     faq: [
       { question: "Can I hire an assistant without a build?", answer: "No. Virtual assistants follow a completed build, because the documented systems and processes are what they are trained on. There has to be something to place them into." },

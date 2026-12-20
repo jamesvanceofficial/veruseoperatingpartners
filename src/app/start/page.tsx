@@ -19,7 +19,7 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 // Stage 42 — speaks as the operating partner; the call leads, the scan is
 // the second option.
 export const metadata = pageMetadata({
-  title: "Could Your Company Run 30 Days Without You? | VERUS",
+  title: "Your Company Should Run on Systems, Not on You | VERUS",
   description: "VERUS is the operating partner for owner-run companies. We find what holds the company back, build the fix, and stay to run it.",
   path: "/start",
   noindex: true,
@@ -99,7 +99,7 @@ export default function StartPage() {
         <Band>
           <BandHeading title="Two companies we did this for." />
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-            {CASE_STUDIES.map((cs) => (
+            {CASE_STUDIES.filter((cs) => cs.slug === "rbl-safety" || cs.slug === "radiant-moments").map((cs) => (
               <div key={cs.slug} className="flex flex-col gap-4">
                 <PlatformShot platform={PLATFORMS.find((p) => p.slug === cs.slug)!} />
                 <h3 className="text-[26px] leading-tight">{cs.client}</h3>

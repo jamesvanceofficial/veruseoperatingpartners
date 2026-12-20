@@ -9,6 +9,7 @@ import { Photo } from "./Photo";
 import { CARD_PHOTOS, type PhotoKey } from "./photos";
 import { hasVideo, PlatformShot } from "./home/PlatformShot";
 import type { Platform } from "./home/platforms";
+import { caseStudyPath } from "./caseStudies";
 import { BOOK_A_CALL_HREF } from "./links";
 import { HERO, IDENTITY, METHOD, SIX_LINES } from "./positioning";
 
@@ -341,6 +342,15 @@ export function SixLinesBand({
   );
 }
 
+/** The link from a platform shown as proof to its own case study. */
+export function CaseStudyLink({ platform: p }: { platform: Platform }) {
+  return (
+    <Link href={caseStudyPath(p.slug)} className="self-start py-1 text-[17px] font-semibold underline underline-offset-4">
+      Read the {p.name} case study
+    </Link>
+  );
+}
+
 /** A platform we built: the real screen and its supplied why / built / does copy, unchanged. */
 export function PlatformDetail({ platform: p }: { platform: Platform }) {
   return (
@@ -358,6 +368,7 @@ export function PlatformDetail({ platform: p }: { platform: Platform }) {
           </div>
         ))}
       </dl>
+      <CaseStudyLink platform={p} />
     </>
   );
 }
@@ -370,14 +381,55 @@ export function PlatformBand({ platform: p, title, note, tone = "raised", linked
       <div className={cn("flex flex-col gap-6", video && "order-last")}>
         <BandHeading title={title} lead={note} className="sm:text-[42px]" />
         {linked ? (
-          <Link href="/#built" className="self-start py-1 text-[17px] font-semibold underline underline-offset-4">
-            See all six platforms
-          </Link>
+          <CaseStudyLink platform={p} />
         ) : null}
         <BookACall />
       </div>
       <PlatformShot platform={p} />
     </Band>
+  );
+}
+
+/** Short statements, one to a line, set larger than body text. */
+export function Points({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="flex flex-col">
+      {items.map((item) => (
+        <li key={item} className="text-pretty border-t border-[var(--hairline-strong)] py-4 text-[19px] font-medium leading-snug text-[var(--cream)] sm:text-[21px]">
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A closing section that carries the lead form, over the hero compass, for pages whose hero has no form. Still one form per page. */
+export function FormBand({ title, line, linksTitle, links }: { title: string; line: string; linksTitle: string; links: readonly { href: string; label: string }[] }) {
+  return (
+    <section className="relative overflow-hidden border-t border-[var(--hairline)]">
+      <HeroCompass place="center" />
+      <div className="page-container relative grid grid-cols-1 gap-x-14 gap-y-8 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[auto_1fr] xl:gap-x-20">
+        <div className="flex flex-col gap-5">
+          <h2 className="max-w-[12ch] text-balance text-[44px] leading-[0.98] sm:text-[64px]">{title}</h2>
+          <p className="max-w-[40ch] text-balance text-[19px] leading-snug text-[color-mix(in_srgb,var(--white)_86%,transparent)]">{line}</p>
+        </div>
+        <div className="min-w-0 lg:col-start-2 lg:row-span-full">
+          <LeadForm />
+        </div>
+        <nav aria-label={linksTitle} className="flex flex-col gap-2 lg:col-start-1 lg:row-start-2 lg:justify-end">
+          <p className="text-[16px] text-[var(--muted)]">{linksTitle}</p>
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="block py-2 text-[17px] font-semibold underline underline-offset-4">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </section>
   );
 }
 

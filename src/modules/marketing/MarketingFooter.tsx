@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CompassMark } from "@/shared/ui/CompassMark";
+import { CASE_STUDIES } from "./caseStudies";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "./links";
 import { IDENTITY, SIX_LINES } from "./positioning";
 import { AI_PAGES } from "./servicePages";
@@ -8,7 +9,7 @@ const COMPANY_LINKS = [
   { href: "/what-we-do", label: "What we do" },
   { href: "/services", label: "Services" },
   { href: "/builds", label: "Build packages" },
-  { href: "/case-studies", label: "Case studies" },
+  { href: "/case-studies", label: "All case studies" },
   { href: "/about", label: "About" },
 ];
 
@@ -29,6 +30,8 @@ const LINE_LINKS = SIX_LINES.flatMap((l) =>
     : [{ href: l.href, label: l.title }]
 );
 
+const STUDY_LINKS = CASE_STUDIES.map((c) => ({ href: c.path, label: c.client }));
+
 const AI_LINKS = AI_PAGES.map((p) => ({ href: p.path, label: p.name }));
 
 function LinkColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
@@ -48,7 +51,7 @@ export function MarketingFooter() {
   return (
     <footer className="no-print border-t border-[var(--hairline)] bg-[var(--ground)] py-14">
       <div className="page-container flex flex-col gap-12">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.7fr_1.1fr_1.2fr_0.9fr_0.9fr]">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1.6fr_1.1fr_1.25fr_1fr_0.9fr_0.85fr] xl:gap-8">
           <div className="flex flex-col gap-4">
             <span className="flex items-center gap-3">
               <CompassMark className="h-9 w-9" />
@@ -62,6 +65,7 @@ export function MarketingFooter() {
           </div>
           <LinkColumn title="Six lines" links={LINE_LINKS} />
           <LinkColumn title="AI" links={AI_LINKS} />
+          <LinkColumn title="Case studies" links={STUDY_LINKS} />
           <LinkColumn title="Company" links={COMPANY_LINKS} />
           <LinkColumn title="Get started" links={START_LINKS} />
         </div>

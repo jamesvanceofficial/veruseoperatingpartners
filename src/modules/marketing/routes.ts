@@ -13,3 +13,15 @@ export const AI_USE_CASE_ROUTES = [
 export const AI_ROUTES = ["/ai", "/ai/ai-agents", "/ai/ai-office-staff", "/ai/ai-dispatch-and-scheduling", "/ai/ai-customer-assistants", ...AI_USE_CASE_ROUTES] as const;
 
 export const SERVICE_ROUTES = ["/services/advertising", "/services/social-media", "/services/seo", "/services/virtual-assistants"] as const;
+
+/** One case study per platform in home/platforms.ts (Stage 49). The last segment is the platform's slug. */
+export const CASE_STUDY_ROUTES = [
+  "/case-studies/w2d-leadflow",
+  "/case-studies/rbl-safety",
+  "/case-studies/etrax",
+  "/case-studies/verus-trading",
+  "/case-studies/verus-trading-bot",
+  "/case-studies/radiant-moments",
+] as const;
+
+export type CaseStudyPath = (typeof CASE_STUDY_ROUTES)[number];

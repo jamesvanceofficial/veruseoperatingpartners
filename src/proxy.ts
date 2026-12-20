@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { AI_ROUTES, SERVICE_ROUTES } from "@/modules/marketing/routes";
+import { AI_ROUTES, CASE_STUDY_ROUTES, SERVICE_ROUTES } from "@/modules/marketing/routes";
 
 const PUBLIC_PATHS = [
   "/login",
@@ -22,6 +22,7 @@ const PUBLIC_PATHS = [
   ...AI_ROUTES,
   ...SERVICE_ROUTES,
   "/case-studies",
+  ...CASE_STUDY_ROUTES,
   "/about",
   "/contact",
   // Stage 27 — static marketing imagery (product screenshots, photography)
