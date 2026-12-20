@@ -22,6 +22,13 @@ export const IDENTITY = {
   delivery: "Nationwide, delivered remotely.",
 } as const;
 
+/** Stage 48 — the opening of Home, /start and the share image. Reproduce exactly. */
+export const HERO = {
+  label: "VERUS OPERATING PARTNERS",
+  headline: "Your company should run on systems, not on you.",
+  subline: "We build the AI, systems and processes, then run your advertising, social media and staffing. One operating partner for all of it.",
+} as const;
+
 export type MethodStep = { n: string; title: string; summary: string };
 
 /** How it works, on every page, in this order. */

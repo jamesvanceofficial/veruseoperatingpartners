@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "@/modules/marketing/links";
-import { Band, BandHeading, BookACall, MethodSteps, OperatingPartnerBand, PageHero, SixLineCards, Split } from "@/modules/marketing/blocks";
+import { Band, BandHeading, BookACall, MethodSteps, OperatingPartnerBand, HomeHero, SixLineCards, Split } from "@/modules/marketing/blocks";
 import { hasVideo, PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { Photo } from "@/modules/marketing/Photo";
 import { Marquee } from "@/modules/marketing/home/Marquee";
@@ -9,7 +9,6 @@ import { CtaBand, MidCta } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
 import type { PhotoKey } from "@/modules/marketing/photos";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
-import { IDENTITY } from "@/modules/marketing/positioning";
 import { pageMetadata } from "@/modules/marketing/seo";
 import { AI_USE_CASE_PAGES } from "@/modules/marketing/servicePages";
 
@@ -60,12 +59,7 @@ const NEXT_STEPS = [
 export default function HomePage() {
   return (
     <div className="flex flex-col">
-      <PageHero
-        form
-        title={<>The operating partner owner&#8209;run companies never get.</>}
-        lead={IDENTITY.oneLine}
-        secondary={{ href: "#what-we-do", label: "See what we do" }}
-      />
+      <HomeHero secondary={{ href: "#what-we-do", label: "See what we do" }} />
 
       {/* THE THREE RECORDINGS */}
       <section id="see-it-running" className="bg-[var(--raised)]">

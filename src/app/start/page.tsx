@@ -1,5 +1,5 @@
 import { BrandMark } from "@/shared/ui/BrandMark";
-import { Band, BandHeading, CheckList, FaqBand, MethodSteps, OperatingPartnerBand, PageHero, PlatformBand, SixLinesBand, Split } from "@/modules/marketing/blocks";
+import { Band, BandHeading, CheckList, FaqBand, MethodSteps, OperatingPartnerBand, HomeHero, PlatformBand, SixLinesBand, Split } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
 import { FREE_SCAN_HREF } from "@/modules/marketing/links";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
@@ -74,7 +74,7 @@ export default function StartPage() {
       </div>
 
       <main className="flex-1">
-        <PageHero form title="Could your company run for 30 days without you?" lead={IDENTITY.oneLine} secondary={SCAN} />
+        <HomeHero secondary={SCAN} />
 
         <PlatformBand linked={false} platform={w2d} title="See what we build." note="W2D LeadFlow runs from the first lead to the final invoice." />
 

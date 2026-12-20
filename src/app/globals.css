@@ -1343,14 +1343,39 @@ body:has(.mkt) {
   width: 880px;
   opacity: 0.95;
 }
+/* Stage 48 — Home and /start: the headline column is wider, so the hub moves
+   right to stay in the gap before the form, and down so its long side point
+   runs below the sub-line instead of behind the headline. */
+.hero-compass[data-place="wide"] {
+  top: 64%;
+  left: calc(50% + 104px);
+}
 .hero-scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: linear-gradient(90deg, var(--ground) 0%, color-mix(in srgb, var(--ground) 84%, transparent) 36%, transparent 50%);
 }
+.hero-compass[data-place="wide"] + .hero-scrim {
+  background: linear-gradient(90deg, var(--ground) 0%, color-mix(in srgb, var(--ground) 86%, transparent) 44%, transparent 58%);
+}
+/* Sized from the column, so the longest fixed line always just fits. */
+:has(> .hero-headline) {
+  container-type: inline-size;
+}
+.hero-headline {
+  font-size: min(15.2cqi, 88px);
+  white-space: nowrap;
+  text-shadow: 0 0 14px var(--ground), 0 0 30px var(--ground);
+}
+@media (min-width: 768px) {
+  .hero-headline {
+    font-size: min(10.5cqi, 96px);
+  }
+}
 @media (max-width: 1023px) {
   .hero-compass,
+  .hero-compass[data-place="wide"],
   .hero-compass[data-place="mid"],
   .hero-compass[data-place="right"] {
     top: 150px;
@@ -1358,8 +1383,23 @@ body:has(.mkt) {
     width: 560px;
     opacity: 0.8;
   }
-  .hero-scrim {
+  .hero-scrim,
+  .hero-compass[data-place="wide"] + .hero-scrim {
     background: linear-gradient(90deg, color-mix(in srgb, var(--ground) 72%, transparent) 0%, color-mix(in srgb, var(--ground) 30%, transparent) 70%, transparent 100%);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hero-compass[data-place="wide"] {
+    left: calc(50% + 60px);
+  }
+}
+/* On phones the headline fills the width, so the hub sits beside its short last line. */
+@media (max-width: 767px) {
+  .hero-compass[data-place="wide"] {
+    top: 262px;
+    left: 90%;
+    opacity: 0.7;
   }
 }
 

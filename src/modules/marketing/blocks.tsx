@@ -10,7 +10,7 @@ import { CARD_PHOTOS, type PhotoKey } from "./photos";
 import { hasVideo, PlatformShot } from "./home/PlatformShot";
 import type { Platform } from "./home/platforms";
 import { BOOK_A_CALL_HREF } from "./links";
-import { IDENTITY, METHOD, SIX_LINES } from "./positioning";
+import { HERO, IDENTITY, METHOD, SIX_LINES } from "./positioning";
 
 // Stage 42 — the section blocks every public page is built from: colour-
 // blocked bands, oversized type, hairline-topped columns.
@@ -43,6 +43,7 @@ export function BandHeading({ title, lead, className }: { title: string; lead?: 
  */
 export function PageHero({
   crumb,
+  label,
   title,
   lead,
   form = false,
@@ -50,6 +51,8 @@ export function PageHero({
   secondary,
 }: {
   crumb?: { href: string; label: string };
+  /** Only HomeHero sets this: the label above the headline, with the headline sized to fill its column. */
+  label?: string;
   title: React.ReactNode;
   lead: React.ReactNode;
   form?: boolean;
@@ -59,12 +62,12 @@ export function PageHero({
   const side = form ? <LeadForm /> : (visual ?? null);
   return (
     <section className="relative overflow-hidden">
-      <HeroCompass place={form ? "center" : side ? "mid" : "right"} />
+      <HeroCompass place={label ? "wide" : form ? "center" : side ? "mid" : "right"} />
       <div
         className={cn(
           "page-container relative grid grid-cols-1 gap-x-14 gap-y-7 pb-14 pt-8 sm:pb-20 sm:pt-12",
           side !== null && "lg:grid-rows-[auto_1fr] xl:gap-x-20",
-          side !== null && (form ? "lg:grid-cols-[1.1fr_1fr]" : "lg:grid-cols-[1.35fr_1fr]")
+          side !== null && (label ? "lg:grid-cols-[1.2fr_1fr] xl:grid-cols-[1.45fr_1fr]" : form ? "lg:grid-cols-[1.1fr_1fr]" : "lg:grid-cols-[1.35fr_1fr]")
         )}
       >
         <div className="flex flex-col gap-5 lg:col-start-1 lg:row-start-1">
@@ -74,7 +77,8 @@ export function PageHero({
               {crumb.label}
             </Link>
           ) : null}
-          <h1 className={cn("text-balance leading-[0.98] text-[var(--white)]", side ? "text-[clamp(38px,5.2vw,72px)]" : "max-w-[16ch] text-[clamp(40px,7vw,92px)]")}>{title}</h1>
+          {label ? <p className="section-eyebrow">{label}</p> : null}
+          <h1 className={cn("text-balance leading-[0.98] text-[var(--white)]", label ? "hero-headline" : side ? "text-[clamp(38px,5.2vw,72px)]" : "max-w-[16ch] text-[clamp(40px,7vw,92px)]")}>{title}</h1>
           <p className={cn("text-[17px] leading-relaxed text-[color-mix(in_srgb,var(--white)_86%,transparent)] sm:text-[19px]", form ? "max-w-[60ch] lg:max-w-[47ch]" : "max-w-[66ch]")}>{lead}</p>
         </div>
         {side ? <div className="min-w-0 lg:col-start-2 lg:row-span-full">{side}</div> : null}
@@ -94,6 +98,27 @@ export function PageHero({
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** The opening of Home and /start. The line breaks are fixed (four lines under 768px, three from there up) because `.hero-headline` sizes the type so the longest line fills the column. New words need new breaks and new sizes. */
+export function HomeHero({ secondary }: { secondary: { href: string; label: string } }) {
+  return (
+    <PageHero
+      form
+      label={HERO.label}
+      title={
+        <>
+          Your company <br />
+          should run <br className="md:hidden" />
+          on <br className="hidden md:inline" />
+          systems, <br className="md:hidden" />
+          not on you.
+        </>
+      }
+      lead={HERO.subline}
+      secondary={secondary}
+    />
   );
 }
 

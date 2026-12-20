@@ -6,7 +6,7 @@ import { CompassRose } from "@/shared/ui/CompassRose";
  * motion). `.hero-scrim` darkens the ground under the text column so the
  * headline stays readable. The parent needs `relative overflow-hidden`.
  */
-export function HeroCompass({ place = "center" }: { place?: "center" | "mid" | "right" }) {
+export function HeroCompass({ place = "center" }: { place?: "center" | "wide" | "mid" | "right" }) {
   return (
     <>
       <div className="hero-compass" data-place={place} data-decor aria-hidden="true">

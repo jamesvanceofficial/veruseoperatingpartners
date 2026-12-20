@@ -1991,6 +1991,20 @@ such proof lead with `SystemInMotion` instead — don't add a video there.
 `plain.body` in `servicePages.ts`. Locked copy (platforms, case studies,
 James's bio) was never cut: it is set wider or one sentence to a line.
 
+**Hero headline (Stage 48)** — `HERO` in `positioning.ts` holds the label,
+headline and sub-line that open Home, /start and the share image (`/og`,
+and its alt text). It replaced "The operating partner owner-run companies
+never get." on Home and "Could your company run for 30 days without you?"
+on /start. `IDENTITY.role` and `IDENTITY.oneLine` are unchanged and still
+feed the footer and the Organization data. `HomeHero` in `blocks.tsx`
+renders it with fixed line breaks (four lines under 768px, three above),
+and `.hero-headline` sizes the type from its column, so the longest line
+just fits: new words need new breaks and new sizes. It must stay the
+largest type on the page (the accent bands are 68px), which is why these
+two heroes have a wider headline column and their own compass position
+(`data-place="wide"`). From 1024 to 1279px the column is too narrow for
+that on three lines, so there it is 50-57px. There was no Stage 47.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under

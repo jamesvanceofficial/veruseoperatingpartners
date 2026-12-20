@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { IDENTITY } from "@/modules/marketing/positioning";
+import { HERO } from "@/modules/marketing/positioning";
 import { createAdminClient } from "@/shared/supabase/admin";
 
 const size = { width: 1200, height: 630 };
@@ -40,7 +40,7 @@ export async function GET() {
               marginBottom: 28,
             }}
           >
-            VERUS OPERATING PARTNERS LLC
+            {HERO.label}
           </div>
         )}
         <div
@@ -49,13 +49,14 @@ export async function GET() {
             fontWeight: 700,
             letterSpacing: -2,
             textAlign: "center",
-            maxWidth: 920,
+            maxWidth: 980,
             lineHeight: 1.15,
             color: "#ffffff",
           }}
         >
-          {IDENTITY.role}
+          {HERO.headline}
         </div>
+        <div style={{ marginTop: 28, fontSize: 28, lineHeight: 1.4, textAlign: "center", maxWidth: 900, color: "#d9dadc" }}>{HERO.subline}</div>
         <div
           style={{
             marginTop: 36,

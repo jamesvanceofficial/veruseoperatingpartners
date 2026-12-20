@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IDENTITY, SIX_LINES } from "./positioning";
+import { HERO, IDENTITY, SIX_LINES } from "./positioning";
 
 export const SITE_URL = "https://verusoperatingpartners.com";
 const ORG_ID = `${SITE_URL}/#organization`;
@@ -11,7 +11,7 @@ const ORG_ID = `${SITE_URL}/#organization`;
  * silently lost (every page but Home had none before Stage 42).
  */
 export function pageMetadata({ title, description, path, noindex }: { title: string; description: string; path: string; noindex?: boolean }): Metadata {
-  const image = { url: "/og", width: 1200, height: 630, alt: `${IDENTITY.name}. ${IDENTITY.role}` };
+  const image = { url: "/og", width: 1200, height: 630, alt: `${HERO.label}. ${HERO.headline}` };
   return {
     title,
     description,
