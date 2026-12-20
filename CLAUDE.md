@@ -1897,6 +1897,26 @@ and `/start`; `FaqBand` is the way to render a FAQ, since it carries the
 FAQPage data. `/start` now sits in `.mkt`, leads with the call, and is
 still noindex with no navigation.
 
+**Platform videos (Stage 43)** — `PlatformShot` (`marketing/home/`) is the
+one way to show a platform anywhere on the public site: a recording for the
+slugs in its `VIDEO_SLUGS`, otherwise the still from `platforms.ts`.
+Recorded: W2D LeadFlow, VERUS Trading Bot (public product site), Radiant
+Moments. Still images only: etrax (authenticator code at every login), RBL
+Safety (no admin key in its own environment) and VERUS Trading (its own
+password login, no sign-in link) — none could be entered within the stage's
+view-only rules. Files are `public/videos/platforms/<slug>.{webm,mp4,jpg}`
+(1280x800, silent, under 2.5 MB); `/videos` is in `proxy.ts`'s public paths.
+`PlatformVideo` server-renders only the lazy poster, adds the `<video>` when
+it first scrolls into view, pauses off-screen and on its Pause button, and
+never loads video under reduced motion. To add one: record GET-only with the
+mask, view frames from every second of the ENCODED file, drop the three
+files in, add the slug. The mask rule that worked: scramble every text node
+before it is painted unless it is a string in that app's own source, then
+blur it, and always mask dollars, emails, phones, addresses, initials and
+names even when they are in the source. The recording scripts were one-off
+and are not in the repo. Home has no separate hero product shot (Stage 42
+replaced it with `SystemInMotion`), so video starts at the platform rows.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under

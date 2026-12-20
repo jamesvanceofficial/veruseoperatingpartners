@@ -29,6 +29,7 @@ const PUBLIC_PATHS = [
   // the middleware matcher only skips _next/static, not public/, so these
   // need an explicit allow like every other public asset path here.
   "/images",
+  "/videos",
 ];
 
 export async function proxy(request: NextRequest) {

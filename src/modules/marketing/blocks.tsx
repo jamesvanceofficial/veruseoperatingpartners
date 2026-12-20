@@ -3,7 +3,7 @@ import { cn } from "@/shared/ui/cn";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { FaqAccordion } from "./FaqAccordion";
 import { FaqJsonLd } from "./seo";
-import { BrowserShot } from "./home/BrowserShot";
+import { PlatformShot } from "./home/PlatformShot";
 import type { Platform } from "./home/platforms";
 import { BOOK_A_CALL_HREF } from "./links";
 import { METHOD, SIX_LINES } from "./positioning";
@@ -191,11 +191,11 @@ export function SixLinesBand({ tone = "light", title = "One partner, six lines o
   );
 }
 
-/** A platform we built: the real screenshot and its supplied why / built / does copy, unchanged. */
+/** A platform we built: the real screen and its supplied why / built / does copy, unchanged. */
 export function PlatformDetail({ platform: p }: { platform: Platform }) {
   return (
     <>
-      <BrowserShot src={p.image} alt={p.alt} label={`${p.name}, live`} width={1568} height={590} />
+      <PlatformShot platform={p} />
       <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
         {[
           ["Why", p.why],

@@ -1,6 +1,6 @@
 import { Band, BandHeading, CheckList, PageHero, SixLinesBand } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
-import { BrowserShot } from "@/modules/marketing/home/BrowserShot";
+import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
 import { pageMetadata } from "@/modules/marketing/seo";
@@ -30,7 +30,7 @@ export default function CaseStudiesPage() {
                 {cs.location.toLowerCase().includes(cs.industry.toLowerCase()) ? cs.location : `${cs.industry}, ${cs.location}`}
               </p>
             </div>
-            {shot ? <BrowserShot src={shot.image} alt={shot.alt} label={`${shot.name}, live`} width={1568} height={590} priority={i === 0} /> : null}
+            {shot ? <PlatformShot platform={shot} priority={i === 0} /> : null}
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-8">
               <div className="flex flex-col gap-3 border-t border-[var(--hairline-strong)] pt-6">
                 <h3 className="text-[24px] leading-tight">What held it back</h3>

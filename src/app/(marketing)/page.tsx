@@ -2,7 +2,7 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 import { CompassRose } from "@/shared/ui/CompassRose";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "@/modules/marketing/links";
 import { Band, BandHeading, MethodSteps, SixLineCards } from "@/modules/marketing/blocks";
-import { BrowserShot } from "@/modules/marketing/home/BrowserShot";
+import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { Marquee } from "@/modules/marketing/home/Marquee";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
@@ -127,7 +127,7 @@ export default function HomePage() {
               </h3>
               <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-[13px] font-semibold text-[#08090b]">{p.status}</span>
             </div>
-            <BrowserShot src={p.image} alt={p.alt} label={`${p.name}, live`} width={1568} height={590} />
+            <PlatformShot platform={p} />
             <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
               {[
                 ["Why", p.why],
