@@ -248,7 +248,7 @@ export function AssessmentRunner({
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[12.5px] font-medium text-[var(--cream)]">
-              {carriedCount} answer{carriedCount === 1 ? "" : "s"} carried forward from the Quick Scan completed {formatDate(carriedDate)}.
+              {carriedCount} answer{carriedCount === 1 ? "" : "s"} carried forward from the free assessment completed {formatDate(carriedDate)}.
             </p>
             <p className="text-[11.5px] text-[var(--muted)]">Marked below — still fully editable.</p>
           </div>
@@ -351,7 +351,7 @@ export function AssessmentRunner({
                   <div key={q.id} className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[13.5px] font-medium text-[var(--cream)]">{q.question_text}</p>
-                      {carriedIds.has(q.id) ? <Badge tone="gold">Carried from your scan · {formatDate(carriedForward[q.id])}</Badge> : null}
+                      {carriedIds.has(q.id) ? <Badge tone="gold">Carried from your free assessment · {formatDate(carriedForward[q.id])}</Badge> : null}
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {q.answer_options

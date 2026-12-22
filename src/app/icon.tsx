@@ -32,7 +32,7 @@ export default async function Icon() {
         }}
       >
         {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
+           
           <img src={logoUrl} alt="" width={48} height={48} style={{ objectFit: "contain" }} />
         ) : (
           <span style={{ fontSize: 34, fontWeight: 700, color: "#f1d27a", fontFamily: "sans-serif" }}>V</span>

@@ -28,9 +28,9 @@ export async function notifyQuickScanCompleted(input: {
     const { error } = await resend.emails.send({
       from,
       to,
-      subject: `New Quick Scan: ${input.companyName} — ${input.enterpriseScore}/100`,
+      subject: `New free assessment: ${input.companyName} — ${input.enterpriseScore}/100`,
       text: [
-        `A visitor completed the free Quick Scan on the VERUS website.`,
+        `A visitor completed the free assessment on the VERUS website.`,
         ``,
         `Name: ${input.fullName}`,
         `Email: ${input.email}`,

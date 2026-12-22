@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { Select } from "@/shared/ui/FormField";
 import { formatDate } from "@/shared/format";
+
+const noSubscribe = () => () => {};
 
 export function ShareLinkPanel({
   assessmentId,
@@ -24,11 +26,7 @@ export function ShareLinkPanel({
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [origin, setOrigin] = useState("");
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
+  const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
 
   const url = token ? `${origin}/assessment/${token}` : null;
 

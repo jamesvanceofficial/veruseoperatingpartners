@@ -1,7 +1,7 @@
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { Band, BandHeading, CheckList, FaqBand, MethodSteps, OperatingPartnerBand, HomeHero, PlatformBand, SixLinesBand, Split } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
-import { FREE_SCAN_HREF } from "@/modules/marketing/links";
+import { FREE_ASSESSMENT_LABEL, FREE_SCAN_HREF } from "@/modules/marketing/links";
 import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { IDENTITY } from "@/modules/marketing/positioning";
 import { OrganizationJsonLd, pageMetadata } from "@/modules/marketing/seo";
@@ -17,16 +17,16 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 // below) — the only two exits are /book and /scan. Excluded from the
 // sitemap and marked noindex: this page exists to receive ad clicks, not
 // to be found organically.
-// Stage 42 — speaks as the operating partner; the call leads, the scan is
-// the second option.
+// Stage 42 — speaks as the operating partner. Stage 52 — the hero form
+// goes straight into the free assessment, details carried over.
 export const metadata = pageMetadata({
   title: "Your Company Should Run on Systems, Not on You | VERUS",
-  description: "VERUS is the operating partner for owner-run companies. We find what holds the company back, build the fix, and stay to run it.",
+  description: "VERUS is the operating partner for owner-run companies. We build it. We fix it. You run it. Get your free assessment today.",
   path: "/start",
   noindex: true,
 });
 
-const SCAN = { href: FREE_SCAN_HREF, label: "Take the free scan" };
+const SCAN = { href: FREE_SCAN_HREF, label: FREE_ASSESSMENT_LABEL };
 
 const RECOGNITION = [
   { title: "Your phone never stops", body: "Every question a system could answer gets texted to you." },
@@ -52,7 +52,7 @@ const START_FAQ = [
   },
   {
     question: "Is this coaching or consulting?",
-    answer: "No. We don't coach or mentor, and we don't hand you a plan to carry out yourself. We build the fix alongside your people and stay on to run it.",
+    answer: "No. We don't coach or mentor, and we don't hand you a plan to carry out yourself. We build the fix alongside your people and stay on as your operating partner. You run the business.",
   },
   {
     question: "What happens on the call?",
@@ -60,7 +60,7 @@ const START_FAQ = [
   },
   {
     question: "What if I'm not ready to talk?",
-    answer: "Take the free scan. It takes about four minutes and you see your result whether or not you ever talk to us.",
+    answer: "Take the free assessment. It takes about four minutes and you see your result whether or not you ever talk to us.",
   },
 ];
 
@@ -76,7 +76,7 @@ export default function StartPage() {
       </div>
 
       <main className="flex-1">
-        <HomeHero secondary={SCAN} />
+        <HomeHero secondary={SCAN} note="Get your free assessment today, so your business can get started working for you." then="assessment" />
 
         <PlatformBand linked={false} platform={w2d} title="See what we build." note="W2D LeadFlow runs from the first lead to the final invoice." />
 
@@ -111,7 +111,7 @@ export default function StartPage() {
           </div>
         </Band>
 
-        <Split tone="raised" photo="team-laptops" title="Not ready to talk? Start with the free scan." flip>
+        <Split tone="raised" photo="team-laptops" title="Not ready to talk? Start with the free assessment." flip>
           <CheckList items={SCAN_FACTS} />
           <LinkButton href={SCAN.href} variant="secondary" className="btn-lg self-start">
             {SCAN.label}

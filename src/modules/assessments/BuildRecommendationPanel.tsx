@@ -232,7 +232,7 @@ export function BuildRecommendationPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="section-label">{SUPPORT_SUBSCRIPTION_NAME}</p>
-            <p className="mt-1 text-[11.5px] text-[var(--muted)]">Included with every build — what keeps running once it's handed off, not a separate purchase.</p>
+            <p className="mt-1 text-[11.5px] text-[var(--muted)]">Included with every build — what keeps running once it&apos;s handed off, not a separate purchase.</p>
             <p className="mt-2 text-[17px] font-semibold text-[var(--gold-light)]">
               {supportInfo.label} <span className="text-[13px] font-normal text-[var(--cream)]">· {showPricing ? supportInfo.priceLabel : PRICING_HIDDEN_INLINE}</span>
             </p>

@@ -71,7 +71,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     short: "AI that does a whole job, step by step, and brings you the decisions you want to make.",
     metaTitle: "AI Agents for Owner-Run Companies | VERUS",
     metaDescription:
-      "An AI agent does a whole job, checks its own list and brings the owner the decisions. VERUS designs, builds and runs AI agents for owner-run companies.",
+      "An AI agent does a whole job, checks its own list and brings the owner the decisions. VERUS designs, builds and supports AI agents for owner-run companies.",
     serviceType: "AI agent design, development and operation",
     scenario: "agents",
     h1: "AI agents that finish the job.",
@@ -95,7 +95,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     build: {
       title: "How we build an agent",
       find: "We pick one job that repeats often and is expensive when it slips. You decide what the agent does alone and what comes to you first.",
-      build: "We connect it to your systems and run it beside the person who does the job today. We compare its work with theirs until you trust it.",
+      build: "We connect it to your systems and test it beside the person who does the job today. We compare its work with theirs until you trust it.",
       run: "We watch its work every month, correct it when your business changes, and hand it the next job when you want to.",
     },
     connects: {
@@ -109,7 +109,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     faq: [
       { question: "Will an agent act without my approval?", answer: "If you want it to. It can run fully by itself, including moving money and making promises to customers, or stop for your approval wherever you choose. We build it to your rules." },
-      { question: "What happens when it gets something wrong?", answer: "Every action is logged, so you can see what it did and what information it used. We correct the rule behind the mistake, and that work is part of running it every month." },
+      { question: "What happens when it gets something wrong?", answer: "Every action is logged, so you can see what it did and what information it used. We correct the rule behind the mistake, and that work is part of supporting it every month." },
       { question: "Do I have to replace the software I have?", answer: "Not always. If your current tools can be connected, the agent works with them. If they can't, we tell you before we build anything." },
       { question: "Does it replace my people?", answer: "That is up to you. It can take over the checking, sorting and chasing so your people can do other work, or it can run the whole job. You decide where people stay involved." },
       AI_COST,
@@ -175,7 +175,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     short: "AI that matches each job or shift to the right available person and tells everyone.",
     metaTitle: "AI Dispatch and Scheduling Systems | VERUS",
     metaDescription:
-      "AI that assigns jobs and shifts by skill, hours and location, finds cover and confirms with everyone. Built and run by VERUS for owner-run companies.",
+      "AI that assigns jobs and shifts by skill, hours and location, finds cover and confirms with everyone. Built and supported by VERUS for owner-run companies.",
     serviceType: "AI dispatch and scheduling systems",
     scenario: "dispatch",
     h1: "AI dispatch that fills the schedule.",
@@ -450,7 +450,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       title: "How we place an assistant",
       find: "We work out which role would take the most off your plate, and check that the systems and processes behind it are ready.",
       build: "We find and screen the candidates, then train the one who fits on your system and your documented processes.",
-      run: "The assistant moves to your day-to-day management. We stay on running the system they work in and keeping its processes current.",
+      run: "The assistant moves to your day-to-day management. We stay on as your operating partner, supporting the system they work in and keeping its processes current.",
     },
     connects: {
       title: "What they work in",
@@ -664,7 +664,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     short: "Reminds, confirms, follows up on no-shows and gets them rebooked.",
     metaTitle: "AI Reminders, Confirmations and Rebooking | VERUS",
     metaDescription:
-      "Automatic appointment reminders, confirmations, no-show follow-up and rebooking that update your schedule. Built and run by VERUS for owner-run companies.",
+      "Automatic appointment reminders, confirmations, no-show follow-up and rebooking that update your schedule. Built and supported by VERUS for owner-run companies.",
     serviceType: "Automated reminders and notifications",
     scenario: "reminders",
     h1: "Reminders that get an answer and act on it.",
@@ -785,7 +785,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     short: "Builds, launches, watches and adjusts your ads inside the limits you set.",
     metaTitle: "AI Advertising Automation, Run for You | VERUS",
     metaDescription:
-      "AI that builds, launches, watches and adjusts your ads inside the budget and rules you set. Designed, built and run by VERUS for owner-run companies.",
+      "AI that builds, launches, watches and adjusts your ads inside the budget and rules you set. Designed, built and supported by VERUS for owner-run companies.",
     serviceType: "AI advertising automation",
     scenario: "adAutomation",
     h1: "AI that watches your ads all day.",
@@ -848,7 +848,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     short: "Plans, writes, schedules and answers, with your approval where you want it.",
     metaTitle: "AI Social Media Automation, Run for You | VERUS",
     metaDescription:
-      "AI that plans, writes and schedules your posts and answers comments and messages in your company's voice. Built and run by VERUS for owner-run companies.",
+      "AI that plans, writes and schedules your posts and answers comments and messages in your company's voice. Built and supported by VERUS for owner-run companies.",
     serviceType: "AI social media automation",
     scenario: "socialAutomation",
     h1: "AI that keeps your social media going.",

@@ -21,14 +21,14 @@ export function AnimatedScoreGauge({ score, className }: { score: number; classN
     if (!inView || started.current) return;
     started.current = true;
 
+    let raf: number;
     if (prefersReducedMotion()) {
-      setDisplay(score);
-      return;
+      raf = requestAnimationFrame(() => setDisplay(score));
+      return () => cancelAnimationFrame(raf);
     }
 
     const durationMs = 1000;
     const start = performance.now();
-    let raf: number;
     function tick(now: number) {
       const progress = Math.min(1, (now - start) / durationMs);
       const eased = 1 - Math.pow(1 - progress, 3);

@@ -15,7 +15,7 @@ export default async function NewAssessmentPage({ searchParams }: { searchParams
 
   if (!canCreate) {
     return (
-      <PageShell title="New assessment" subtitle="Start a Quick Scan or Full Assessment.">
+      <PageShell title="New assessment" subtitle="Start a Free Assessment or Full Assessment.">
         <Card>
           <p className="text-[12.5px] text-[var(--muted)]">Only VERUS admins/staff can start assessments.</p>
         </Card>
@@ -28,7 +28,7 @@ export default async function NewAssessmentPage({ searchParams }: { searchParams
   const orgOptions = lockedOrg ? [] : await listOrgOptions(supabase);
 
   return (
-    <PageShell title="New assessment" subtitle={lockedOrg ? `Start an assessment for ${lockedOrg.name}.` : "Start a Quick Scan or Full Assessment."}>
+    <PageShell title="New assessment" subtitle={lockedOrg ? `Start an assessment for ${lockedOrg.name}.` : "Start a Free Assessment or Full Assessment."}>
       <NewAssessmentForm orgOptions={orgOptions} lockedOrg={lockedOrg ? { id: lockedOrg.id, name: lockedOrg.name } : undefined} />
     </PageShell>
   );

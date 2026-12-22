@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 const AFTER = [
   { title: "Built with your people", body: "The people who will use it help shape it, one step at a time, so nothing arrives as a surprise." },
   { title: "Yours to keep", body: "The systems, software and documentation we build for your company belong to your company." },
-  { title: "Run after handover", body: `The first ${STABILIZATION_PERIOD_DAYS} days after handover are part of the build. Then it moves to a monthly plan, and we keep running it.` },
+  { title: "Supported after handover", body: `The first ${STABILIZATION_PERIOD_DAYS} days after handover are part of the build. Then it moves to a monthly plan, and we keep supporting and improving it.` },
 ];
 
 const TIER_PHOTOS: Record<string, PhotoKey> = { foundation: "electrician", growth: "open-office", enterprise: "parcel-warehouse" };
@@ -70,7 +70,7 @@ export default function BuildsPage() {
 
       <Split tone="raised" photo="site-crew" title="What you can count on" items={AFTER} cta>
         <Link href="/systems-and-support" className="self-start py-1 text-[17px] font-semibold underline underline-offset-4">
-          See what we run every month
+          See what we support every month
         </Link>
       </Split>
 

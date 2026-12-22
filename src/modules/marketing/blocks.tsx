@@ -50,6 +50,7 @@ export function PageHero({
   form = false,
   visual,
   secondary,
+  then,
 }: {
   crumb?: { href: string; label: string };
   /** Only HomeHero sets this: the label above the headline, with the headline sized to fill its column. */
@@ -59,8 +60,9 @@ export function PageHero({
   form?: boolean;
   visual?: React.ReactNode;
   secondary?: { href: string; label: string };
+  then?: "assessment";
 }) {
-  const side = form ? <LeadForm /> : (visual ?? null);
+  const side = form ? <LeadForm then={then} /> : (visual ?? null);
   return (
     <section className="relative overflow-hidden">
       <HeroCompass place={label ? "wide" : form ? "center" : side ? "mid" : "right"} />
@@ -103,7 +105,8 @@ export function PageHero({
 }
 
 /** The opening of Home and /start. The line breaks are fixed (four lines under 768px, three from there up) because `.hero-headline` sizes the type so the longest line fills the column. New words need new breaks and new sizes. */
-export function HomeHero({ secondary }: { secondary: { href: string; label: string } }) {
+/** `note` is one extra line under the sub-line; `then="assessment"` sends the form straight into the free assessment (/start). */
+export function HomeHero({ secondary, note, then }: { secondary: { href: string; label: string }; note?: string; then?: "assessment" }) {
   return (
     <PageHero
       form
@@ -117,8 +120,18 @@ export function HomeHero({ secondary }: { secondary: { href: string; label: stri
           not on you.
         </>
       }
-      lead={HERO.subline}
+      lead={
+        note ? (
+          <>
+            {HERO.subline}
+            <span className="mt-3 block font-semibold text-[var(--white)]">{note}</span>
+          </>
+        ) : (
+          HERO.subline
+        )
+      }
       secondary={secondary}
+      then={then}
     />
   );
 }
@@ -213,9 +226,9 @@ export function Columns({ items, cols = 3 }: { items: readonly { title: string; 
 
 const METHOD_PHOTOS: PhotoKey[] = ["whiteboard-discussion", "desk-help", "team-tablet"];
 
-/** Find it / Build it / Run it, each with its photo, and page-specific copy where given. */
-export function MethodSteps({ find, build, run }: { find?: string; build?: string; run?: string }) {
-  const bodies = [find, build, run];
+/** We build it / We fix it / You run it, each with its photo, and page-specific copy where given. */
+export function MethodSteps({ build, fix, run }: { build?: string; fix?: string; run?: string }) {
+  const bodies = [build, fix, run];
   return (
     <ol className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
       {METHOD.map((m, i) => (

@@ -26,13 +26,13 @@ export function AnimatedNumber({
     if (!inView || started.current) return;
     started.current = true;
 
+    let raf: number;
     if (prefersReducedMotion()) {
-      setDisplay(value);
-      return;
+      raf = requestAnimationFrame(() => setDisplay(value));
+      return () => cancelAnimationFrame(raf);
     }
 
     const start = performance.now();
-    let raf: number;
     function tick(now: number) {
       const progress = Math.min(1, (now - start) / durationMs);
       const eased = 1 - Math.pow(1 - progress, 3);

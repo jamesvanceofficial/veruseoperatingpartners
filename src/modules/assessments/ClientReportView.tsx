@@ -3,7 +3,7 @@ import { Badge } from "@/shared/ui/Badge";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { CompassRose } from "@/shared/ui/CompassRose";
 import { cn } from "@/shared/ui/cn";
-import { formatCurrency, formatDate, formatNumber } from "@/shared/format";
+import { formatCurrency, formatDate } from "@/shared/format";
 import { categoryScoreTone } from "./scoreTone";
 import { CATEGORY_BOTTLENECK_COPY } from "./bottleneckCopy";
 import { WEIGHTING_RATIONALE, CATEGORY_SCORE_MEANING, CATEGORY_TYPICAL_COST, CATEGORY_FIX_INVOLVES, NEXT_STEPS, VERUS_CONTACT } from "./reportCopy";
@@ -399,7 +399,7 @@ export function ClientReportView({
               <div>
                 <p className="section-label">The Support Ladder</p>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--cream)]">
-                  {supportInfo.label} is the recommended tier for {orgName}. Here's the full ladder — what's below, what's above, and why each
+                  {supportInfo.label} is the recommended tier for {orgName}. Here&apos;s the full ladder — what&apos;s below, what&apos;s above, and why each
                   step costs what it costs.
                 </p>
               </div>

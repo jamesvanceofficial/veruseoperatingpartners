@@ -15,8 +15,8 @@ const COMPANY_LINKS = [
 
 const START_LINKS = [
   { href: BOOK_A_CALL_HREF, label: "Book a call" },
-  { href: FREE_SCAN_HREF, label: "Free scan" },
-  { href: "/the-assessment", label: "The assessment" },
+  { href: FREE_SCAN_HREF, label: "Free assessment" },
+  { href: "/the-assessment", label: "Full Business Assessment" },
   { href: "/login", label: "Client log in" },
 ];
 

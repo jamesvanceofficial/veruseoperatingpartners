@@ -10,15 +10,15 @@ import { CompassDivider } from "@/modules/marketing/CompassDivider";
 import { CategoryWeightChart } from "@/modules/marketing/CategoryWeightChart";
 import { BandScale } from "@/modules/assessments/BandScale";
 import { RankedBottleneckList } from "@/modules/assessments/RankedBottleneckList";
-import { SAMPLE_SCORE, SAMPLE_BAND_LABEL, SAMPLE_BANDS, SAMPLE_BOTTLENECKS, SAMPLE_QUESTION } from "@/modules/marketing/sampleAssessment";
+import { SAMPLE_SCORE, SAMPLE_BANDS, SAMPLE_BOTTLENECKS, SAMPLE_QUESTION } from "@/modules/marketing/sampleAssessment";
 import { BookACall, FaqBand, PageHero, Split } from "@/modules/marketing/blocks";
 import { pageMetadata } from "@/modules/marketing/seo";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getCategories } from "@/modules/assessments/data";
 
 export const metadata = pageMetadata({
-  title: "The Business Assessment: How We Find It | VERUS",
-  description: "How VERUS finds the bottleneck before building anything: 120 questions across ten parts of the company, scored and ranked by what costs you most.",
+  title: "The Full Business Assessment: Find What to Fix First | VERUS",
+  description: "The full Business Assessment: how VERUS finds what to fix before building anything. 120 questions across ten parts of the company, scored and ranked by what costs you most.",
   path: "/the-assessment",
 });
 
@@ -26,12 +26,12 @@ const OBJECTIONS = [
   {
     question: "Why not just hire a consultant?",
     answer:
-      "A consultant hands you a plan to execute yourself. VERUS diagnoses the same way, then builds the fix and stays to run it.",
+      "A consultant hands you a plan to execute yourself. VERUS diagnoses the same way, then builds the fix and stays on as your operating partner while you run the business.",
   },
   {
     question: "I already have software.",
     answer:
-      "The assessment accounts for what you already have. Sometimes the right build connects and fixes what exists rather than replacing it.",
+      "The full Business Assessment accounts for what you already have. Sometimes the right build connects and fixes what exists rather than replacing it.",
   },
   {
     question: "I don't have time for this.",
@@ -61,8 +61,8 @@ export default async function TheAssessmentPage() {
     <div className="flex flex-col">
       <PageHero
         title="Find the Bottleneck Before Fixing Anything."
-        lead="This is the first step of how we work as your operating partner: find it, before anything is built. It scores the business out of 100 and ranks your bottlenecks by what they're costing you."
-        secondary={{ href: "/scan", label: "Try the Free Scan First" }}
+        lead="The full Business Assessment is how we find what to fix before anything is built. It scores the business out of 100 and ranks your bottlenecks by what they're costing you."
+        secondary={{ href: "/scan", label: "Start with the free assessment" }}
         visual={
           <ScreenshotStage
             maxWidthClassName="max-w-xl"
@@ -192,9 +192,9 @@ export default async function TheAssessmentPage() {
       {/* OBJECTIONS — honest, brief answers to what actually stops an owner from booking */}
       <FaqBand items={OBJECTIONS} photo="office-pair" title="What owners ask before booking" />
 
-      <Split photo="office-desk" title="Not ready for the full assessment? Start with the free scan." lead="A shorter, no-cost version that still gives you a real score in minutes." flip>
+      <Split photo="office-desk" title="Not ready for the full Business Assessment? Start with the free assessment." lead="A shorter, no-cost version that still gives you a real score in minutes." flip>
         <LinkButton href="/scan" variant="primary" className="btn-lg self-start">
-          Get Your Free Score
+          Get your free assessment
         </LinkButton>
       </Split>
     </div>

@@ -27,7 +27,7 @@ export default async function OrganizationAssessmentsPage({ params }: { params: 
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="No assessments yet" description="No Quick Scan or Full Assessment has been run for this organization." />
+        <EmptyState title="No assessments yet" description="No Free Assessment or Full Assessment has been run for this organization." />
       ) : (
         <AssessmentListTable rows={rows} showOrgColumn={false} />
       )}

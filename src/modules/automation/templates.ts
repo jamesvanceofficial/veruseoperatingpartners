@@ -49,10 +49,10 @@ export function instantReply(p: { name: string; company: string; bookUrl: string
 export function scanResult(p: { name: string; company: string; score: number; band: string | null; bottlenecks: { name: string; copy: string }[]; bookUrl: string }): EmailContent {
   const company = safeText(p.company);
   return {
-    subject: `Your VERUS scan result: ${p.score} out of 100`,
+    subject: `Your free assessment result: ${p.score} out of 100`,
     body: [
       greeting(p.name),
-      `Thank you for taking the free scan. ${company ?? "Your company"} scored ${p.score} out of 100${p.band ? `. That puts you in the ${p.band} band` : ""}.`,
+      `Thank you for taking the free assessment. ${company ?? "Your company"} scored ${p.score} out of 100${p.band ? `. That puts you in the ${p.band} band` : ""}.`,
       "Your top three bottlenecks:",
       p.bottlenecks.map((b) => (b.copy ? `${b.name}. ${b.copy}` : b.name)),
       "On a 30-minute call we'll go through them, and I'll tell you what we'd build first.",
@@ -66,7 +66,7 @@ export function scanResult(p: { name: string; company: string; score: number; ba
 export function followUp(step: 1 | 2 | 3, p: { name: string; company: string; origin: string; bookUrl: string }): EmailContent {
   const first = firstName(p.name);
   const company = safeText(p.company);
-  const came = p.origin === "quick_scan" ? "took the free scan" : "wrote to us";
+  const came = p.origin === "quick_scan" ? "took the free assessment" : "wrote to us";
   if (step === 1) {
     return {
       subject: first ? `${first}, do you still want that call?` : "Do you still want that call?",

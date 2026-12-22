@@ -2,7 +2,7 @@ import { Card } from "@/shared/ui/Card";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import type { LeadSource } from "./data";
 
-const ORIGIN: Record<LeadSource["origin"], string> = { contact_form: "Website form", quick_scan: "Free scan", booking: "Booked a call" };
+const ORIGIN: Record<LeadSource["origin"], string> = { contact_form: "Website form", quick_scan: "Free assessment", booking: "Booked a call" };
 
 /** Where a website lead came from: on the company and the opportunity pages, staff only. */
 export function LeadSourceCard({ lead }: { lead: LeadSource }) {

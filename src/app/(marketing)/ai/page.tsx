@@ -6,7 +6,7 @@ import { pageMetadata, ServiceJsonLd } from "@/modules/marketing/seo";
 import { AI_KIND_PAGES, AI_USE_CASE_PAGES } from "@/modules/marketing/servicePages";
 
 const DESCRIPTION =
-  "AI that answers, schedules, dispatches and handles the paperwork inside owner-run companies. Designed, built and run by VERUS, your operating partner.";
+  "AI that answers, schedules, dispatches and handles the paperwork inside owner-run companies. Designed and built by VERUS, your operating partner, and improved every month.";
 
 export const metadata = pageMetadata({ title: "AI That Does Real Work in Your Company | VERUS", description: DESCRIPTION, path: "/ai" });
 
@@ -26,7 +26,7 @@ export default function AiPage() {
       <PageHero
         form
         title="AI that does real work inside your company."
-        lead="We design it, build it and run it. It answers customers, fills the schedule and handles paperwork, inside the systems and processes your people already use."
+        lead="We build it. We fix it. You run it. It answers customers, fills the schedule and handles paperwork, inside the systems and processes your people already use."
         secondary={{ href: "#plate", label: "See what it can do" }}
       />
 
@@ -65,8 +65,8 @@ export default function AiPage() {
       <Band tone="raised">
         <BandHeading title="How we put AI to work" />
         <MethodSteps
-          find="We find where hours are lost and what is worth handing to AI. Sometimes the answer is a simpler fix, and we say so."
-          build="We connect it to your systems, start it on one job, and run it beside your people for as long as you want."
+          build="We connect it to your systems, start it on one job, and test it beside your people for as long as you want."
+          fix="We find where hours are lost and what is worth handing to AI. Sometimes the answer is a simpler fix, and we say so."
           run="We review what it did every month, correct it, and give it more to do whenever you want it to take more."
         />
         <BookACall />

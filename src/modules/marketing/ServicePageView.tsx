@@ -3,7 +3,7 @@ import { Band, BandHeading, BookACall, CheckList, FaqBand, LinkCard, MethodSteps
 import { CtaBand, MidCta } from "./home/CtaBand";
 import { hasVideo } from "./home/PlatformShot";
 import { PLATFORMS } from "./home/platforms";
-import { FREE_SCAN_HREF } from "./links";
+import { FREE_ASSESSMENT_LABEL, FREE_SCAN_HREF } from "./links";
 import { SystemInMotion } from "./motion/SystemInMotion";
 import { Photo } from "./Photo";
 import { PAGE_PHOTOS } from "./photos";
@@ -23,7 +23,7 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
     <div className="flex flex-col">
       <ServiceJsonLd name={page.name} serviceType={page.serviceType} description={page.metaDescription} path={page.path} />
 
-      <PageHero form crumb={hub} title={page.h1} lead={page.lead} secondary={page.steps ? { href: FREE_SCAN_HREF, label: "Take the free scan" } : { href: "#how-we-build", label: "See how we do it" }} />
+      <PageHero form crumb={hub} title={page.h1} lead={page.lead} secondary={page.steps ? { href: FREE_SCAN_HREF, label: FREE_ASSESSMENT_LABEL } : { href: "#how-we-build", label: "See how we do it" }} />
 
       {proofFirst ? proof : null}
 
@@ -55,7 +55,7 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
 
       <Band tone="raised" id="how-we-build">
         <BandHeading title={page.build.title} />
-        <MethodSteps find={page.build.find} build={page.build.build} run={page.build.run} />
+        <MethodSteps build={page.build.build} fix={page.build.find} run={page.build.run} />
         <BookACall />
       </Band>
 

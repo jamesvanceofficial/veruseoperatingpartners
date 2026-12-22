@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { carryToAssessment } from "@/modules/assessments/carryLead";
 import { rememberLead } from "@/modules/automation/rememberLead";
 import { trackAdEvent } from "@/modules/tracking/adTags";
 import { getVisitId } from "@/modules/tracking/visit";
@@ -30,9 +31,11 @@ function check(name: Field, value: string): string | undefined {
  * The short hero form. Posts to the existing /api/public/contact with the
  * field names it already accepts ("What is slowing your company down?" is
  * its biggestProblem), so a lead lands in the CRM exactly like one from the
- * full form on /contact.
+ * full form on /contact. With `then="assessment"` (/start only) it goes
+ * straight into the free assessment with the details carried over, instead
+ * of the thank-you page.
  */
-export function LeadForm() {
+export function LeadForm({ then }: { then?: "assessment" } = {}) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -73,8 +76,13 @@ export function LeadForm() {
         }),
       });
       if (res.ok) {
-        rememberLead(await res.json().catch(() => null));
+        const payload = await res.json().catch(() => null);
+        rememberLead(payload);
         trackAdEvent("lead");
+        if (then === "assessment" && carryToAssessment(payload, { fullName: value("fullName"), companyName: value("companyName"), email: value("email"), phone: value("phone") })) {
+          router.push("/scan");
+          return;
+        }
         router.push("/contact/thank-you");
         return;
       }
@@ -128,9 +136,11 @@ export function LeadForm() {
       </div>
       <div aria-live="assertive">{failure ? <p className="lead-error">{failure}</p> : null}</div>
       <button type="submit" className="btn btn-primary btn-lg w-full" aria-disabled={sending}>
-        {sending ? "Sending..." : "Get my plan"}
+        {sending ? "Sending..." : "Get my free assessment"}
       </button>
-      <p className="text-center text-[15px] leading-snug text-[var(--white)]">30-minute call. We tell you what we&apos;d build first.</p>
+      <p className="text-center text-[15px] leading-snug text-[var(--white)]">
+        {then === "assessment" ? "Next: twenty questions, about four minutes. No call needed." : "30-minute call. We tell you what we'd build first."}
+      </p>
     </form>
   );
 }

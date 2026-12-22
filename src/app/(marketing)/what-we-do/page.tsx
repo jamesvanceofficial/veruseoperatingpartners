@@ -1,3 +1,4 @@
+import { THE_LINE } from "@/modules/marketing/positioning";
 import { Band, BandHeading, BookACall, CheckList, MethodSteps, PageHero, PlatformBand, SixLinesBand } from "@/modules/marketing/blocks";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
@@ -7,7 +8,7 @@ import { SystemInMotion } from "@/modules/marketing/motion/SystemInMotion";
 import { IDENTITY } from "@/modules/marketing/positioning";
 import { pageMetadata, ServiceJsonLd } from "@/modules/marketing/seo";
 const DESCRIPTION =
-  "VERUS is the operating partner that finds your biggest bottleneck, builds the software and systems that fix it, and stays on to run them every month.";
+  "VERUS is the operating partner for owner-run companies. We build the software and systems your company is missing, fix the biggest bottleneck first, and stay on to improve them every month while you run the business.";
 
 export const metadata = pageMetadata({ title: "What We Do: Software and Systems, Built and Run | VERUS", description: DESCRIPTION, path: "/what-we-do" });
 
@@ -64,8 +65,8 @@ export default function WhatWeDoPage() {
 
       <PageHero
         form
-        title="We fix how the company runs, and we stay."
-        lead="We put the work of the company into one system: sold, scheduled, done and billed in the same place. Then we run it with you every month."
+        title={THE_LINE}
+        lead="We put the work of the company into one system: sold, scheduled, done and billed in the same place. Then we stay on as your operating partner, improving it every month while you run the business."
         secondary={{ href: "#software-and-systems", label: "See what we build" }}
       />
 

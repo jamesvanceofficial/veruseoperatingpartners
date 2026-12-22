@@ -1,8 +1,8 @@
 import { CompassRose } from "@/shared/ui/CompassRose";
 import { LinkButton } from "@/shared/ui/LinkButton";
-import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "../links";
+import { BOOK_A_CALL_HREF, FREE_ASSESSMENT_LABEL, FREE_SCAN_HREF } from "../links";
 
-/** Full-bleed accent band: oversized dark text, large dark pill button (.mkt-accent re-scopes it) and the compass in black. `scan` adds the free scan as the second action. */
+/** Full-bleed accent band: oversized dark text, large dark pill button (.mkt-accent re-scopes it) and the compass in black. `scan` adds the free assessment as the second action. */
 export function CtaBand({ heading, line, scan = false }: { heading: string; line: string; scan?: boolean }) {
   return (
     <section className="mkt-accent relative overflow-hidden">
@@ -20,7 +20,7 @@ export function CtaBand({ heading, line, scan = false }: { heading: string; line
           </LinkButton>
           {scan ? (
             <LinkButton href={FREE_SCAN_HREF} variant="secondary" className="btn-lg">
-              Take the free scan
+              {FREE_ASSESSMENT_LABEL}
             </LinkButton>
           ) : null}
         </div>

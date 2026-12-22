@@ -55,7 +55,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <Stat label="Visitors" value={formatNumber(report.visitors)} tone="gold" hint={plural(report.views, "page view")} />
-            <Stat label="Leads" value={formatNumber(report.leads)} hint="Lead form, contact form, free scan and direct bookings" />
+            <Stat label="Leads" value={formatNumber(report.leads)} hint="Lead form, contact form, free assessment and direct bookings" />
             <Stat label="Calls Booked" value={formatNumber(report.callsBooked)} hint={report.callsCancelled ? `${formatNumber(report.callsCancelled)} since cancelled` : "None cancelled"} />
             <Stat label="Visitor to Lead" value={rate(report.leads, report.visitors)} hint={`${plural(report.leads, "lead")} from ${plural(report.visitors, "visitor")}`} />
             <Stat label="Lead to Booked Call" value={rate(report.leadsBooked, report.leads)} hint={`${formatNumber(report.leadsBooked)} of ${plural(report.leads, "lead")} booked`} />

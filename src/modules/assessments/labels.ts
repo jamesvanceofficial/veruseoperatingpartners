@@ -2,7 +2,7 @@ export const ASSESSMENT_TYPES = ["quick_scan", "full"] as const;
 export type AssessmentType = (typeof ASSESSMENT_TYPES)[number];
 
 export const ASSESSMENT_TYPE_LABELS: Record<AssessmentType, string> = {
-  quick_scan: "Quick Scan",
+  quick_scan: "Free Assessment",
   full: "Full Assessment",
 };
 

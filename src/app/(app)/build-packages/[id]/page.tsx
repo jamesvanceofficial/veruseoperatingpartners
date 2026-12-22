@@ -4,7 +4,7 @@ import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getSessionUser, getMyProfile } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getBuildPackageDetail, getBuildPackageDeletePreview } from "@/modules/buildPackages/data";
-import { BUILD_PACKAGE_STATUS_LABELS, BUILD_PACKAGE_STATUS_TONE, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_TONE } from "@/modules/buildPackages/labels";
+import { BUILD_PACKAGE_STATUS_LABELS, BUILD_PACKAGE_STATUS_TONE, PAYMENT_STATUS_LABELS } from "@/modules/buildPackages/labels";
 import { BuildPackagePhaseCard } from "@/modules/buildPackages/BuildPackagePhaseCard";
 import { BUILD_TIER_INFO, computeFirstBillingDate, STABILIZATION_PERIOD_DAYS } from "@/modules/assessments/buildTiers";
 import { ASSESSMENT_TYPE_LABELS } from "@/modules/assessments/labels";

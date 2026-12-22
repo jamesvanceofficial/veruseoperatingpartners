@@ -2,7 +2,8 @@
 
 import { trackAdEvent } from "@/modules/tracking/adTags";
 import { getVisitId } from "@/modules/tracking/visit";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { clearCarriedLead, parseCarriedLead, readCarriedLead } from "./carryLead";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select } from "@/shared/ui/FormField";
@@ -25,8 +26,14 @@ type ScanResultData = {
   notApplicableCount: number;
 };
 
+const noSubscribe = () => () => {};
+
 export function QuickScanWizard({ questions }: { questions: Question[] }) {
-  const [step, setStep] = useState<Step>("intake");
+  // Stage 52 — arriving from /start's hero form: their details are already on file, so skip straight to the questions.
+  const carriedRaw = useSyncExternalStore(noSubscribe, readCarriedLead, () => null);
+  const carried = useMemo(() => parseCarriedLead(carriedRaw), [carriedRaw]);
+  const [chosenStep, setStep] = useState<Step>("intake");
+  const step: Step = carried && chosenStep === "intake" ? "questions" : chosenStep;
   const [intake, setIntake] = useState<Intake>({ fullName: "", email: "", phone: "", companyName: "", industry: "", revenueRange: "" });
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [notApplicable, setNotApplicable] = useState<Set<string>>(new Set());
@@ -78,10 +85,11 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: intake.fullName,
-          email: intake.email,
-          phone: intake.phone,
-          company_name: intake.companyName,
+          leadToken: carried?.token,
+          full_name: carried?.fullName ?? intake.fullName,
+          email: carried?.email ?? intake.email,
+          phone: carried?.phone ?? intake.phone,
+          company_name: carried?.companyName ?? intake.companyName,
           industry: intake.industry,
           revenue_range: intake.revenueRange,
           visitId: getVisitId(),
@@ -106,7 +114,9 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
         categoryScores: payload.data.categoryScores ?? [],
         notApplicableCount: payload.data.notApplicableCount ?? 0,
       });
-      trackAdEvent("lead");
+      // A carried-over lead was already reported when the form was sent: report it once, not twice.
+      if (!carried) trackAdEvent("lead");
+      clearCarriedLead();
       setStep("result");
     } catch {
       setError("Something went wrong — check your connection and try again.");
@@ -159,7 +169,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
           </div>
         </Card>
         <Button type="submit" variant="primary" className="w-full px-6 py-3.5 text-[13.5px] sm:w-auto">
-          Start the Quick Scan
+          Start your free assessment
         </Button>
         <PrivacyNote />
       </form>
@@ -168,6 +178,14 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {carried ? (
+        <Card className="flex flex-col gap-1">
+          <p className="text-[13.5px] font-medium text-[var(--cream)]">
+            Free assessment for {carried.fullName}, {carried.companyName}.
+          </p>
+          <p className="text-[12.5px] text-[var(--muted)]">Your details came over from the form. Just answer the questions.</p>
+        </Card>
+      ) : null}
       <Card className="flex flex-col gap-2">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--navy)]">
           <div className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-150 ease-out" style={{ width: `${(answeredCount / questions.length) * 100}%` }} />

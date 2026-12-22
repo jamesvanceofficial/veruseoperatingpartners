@@ -702,42 +702,17 @@ export type QuickScanSubmissionResult = {
   notApplicableCount: number;
 };
 
-export async function submitQuickScan(admin: SupabaseClient, input: QuickScanInput): Promise<QuickScanSubmissionResult> {
-  const { data: org, error: orgError } = await admin
-    .from("organizations")
-    .insert({
-      name: input.companyName,
-      type: "prospect",
-      status: "active",
-      industry: input.industry || null,
-      source: "Website Quick Scan",
-      notes: input.revenueRange ? `Revenue range (self-reported via Quick Scan): ${input.revenueRange}` : null,
-    })
-    .select("id")
-    .single();
-  if (orgError) throw orgError;
-
-  const { error: contactError } = await admin.from("contacts").insert({
-    org_id: org.id,
-    full_name: input.fullName,
-    email: input.email || null,
-    phone: input.phone || null,
-    contact_role: "owner",
-    is_primary: true,
-  });
-  if (contactError) throw contactError;
-
-  const { data: opportunity, error: opportunityError } = await admin
-    .from("opportunities")
-    .insert({ org_id: org.id, name: `${input.companyName} — Quick Scan`, stage: "lead", source: "website scan" })
-    .select("id")
-    .single();
-  if (opportunityError) throw opportunityError;
-
+/**
+ * `existing` (Stage 52): the company, contact and opportunity a form just
+ * created for this person. The result attaches to them instead of creating
+ * a second set.
+ */
+export async function submitQuickScan(admin: SupabaseClient, input: QuickScanInput, existing?: { orgId: string; opportunityId: string | null }): Promise<QuickScanSubmissionResult> {
+  const { orgId, opportunityId } = existing ?? (await createScanRecords(admin, input));
   const assessmentId = await createAssessment(admin, {
-    orgId: org.id,
+    orgId,
     assessmentType: "quick_scan",
-    opportunityId: opportunity.id,
+    opportunityId: opportunityId ?? undefined,
     status: "in_progress",
   });
 
@@ -758,4 +733,38 @@ export async function submitQuickScan(admin: SupabaseClient, input: QuickScanInp
     categoryScores: report?.categoryScores ?? [],
     notApplicableCount: report?.notApplicableCount ?? 0,
   };
+}
+
+async function createScanRecords(admin: SupabaseClient, input: QuickScanInput): Promise<{ orgId: string; opportunityId: string }> {
+  const { data: org, error: orgError } = await admin
+    .from("organizations")
+    .insert({
+      name: input.companyName,
+      type: "prospect",
+      status: "active",
+      industry: input.industry || null,
+      source: "Website Free Assessment",
+      notes: input.revenueRange ? `Revenue range (self-reported via the free assessment): ${input.revenueRange}` : null,
+    })
+    .select("id")
+    .single();
+  if (orgError) throw orgError;
+
+  const { error: contactError } = await admin.from("contacts").insert({
+    org_id: org.id,
+    full_name: input.fullName,
+    email: input.email || null,
+    phone: input.phone || null,
+    contact_role: "owner",
+    is_primary: true,
+  });
+  if (contactError) throw contactError;
+
+  const { data: opportunity, error: opportunityError } = await admin
+    .from("opportunities")
+    .insert({ org_id: org.id, name: `${input.companyName} — Free Assessment`, stage: "lead", source: "website scan" })
+    .select("id")
+    .single();
+  if (opportunityError) throw opportunityError;
+  return { orgId: org.id, opportunityId: opportunity.id };
 }

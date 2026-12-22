@@ -158,7 +158,7 @@ export function ProposalDocument({ proposal, preparedByName }: { proposal: Propo
             <TextBlock text={proposal.verus_responsibilities_text} />
           </div>
           <div>
-            <p className="section-label mb-2">You're Responsible For</p>
+            <p className="section-label mb-2">You&apos;re Responsible For</p>
             <TextBlock text={proposal.client_responsibilities_text} />
           </div>
         </div>

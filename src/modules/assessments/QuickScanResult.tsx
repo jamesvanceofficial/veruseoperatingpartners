@@ -108,13 +108,13 @@ export function QuickScanResult({
       <div className="flex flex-col gap-3">
         <div className="px-0.5">
           <p className="section-label">Your Top 3 Bottlenecks</p>
-          <p className="mt-1 text-[12px] text-[var(--muted)]">Ranked by how much they're actually costing you, not just how low they scored.</p>
+          <p className="mt-1 text-[12px] text-[var(--muted)]">Ranked by how much they&apos;re actually costing you, not just how low they scored.</p>
         </div>
         <TopBottlenecks categoryScores={categoryScores} />
       </div>
 
       <Card className="flex flex-col gap-3">
-        <p className="section-label">What This Scan Doesn&apos;t Tell You</p>
+        <p className="section-label">What the Free Assessment Doesn&apos;t Tell You</p>
         <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
           This is 20 questions — 2 per category. Enough to spot a pattern, not enough to build a plan around. It doesn&apos;t show you:
         </p>

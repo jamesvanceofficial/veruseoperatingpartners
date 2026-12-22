@@ -46,8 +46,8 @@ export default function SystemsAndSupportPage() {
       <Band>
         <BandHeading title="How we build them" />
         <MethodSteps
-          find="We follow the work through the company and find where it waits on one person, usually you."
           build="We write the process with your people and build the system around it, starting with the step that costs you most."
+          fix="We follow the work through the company and find where it waits on one person, usually you."
           run="We keep the systems running, the documents current and new staff trained, every month."
         />
       </Band>

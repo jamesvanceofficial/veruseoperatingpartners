@@ -86,7 +86,7 @@ export default async function AssessmentDetailPage({ params }: { params: Promise
           assessmentId={id}
           initialToken={assessment.share_token}
           initialExpiresAt={assessment.share_token_expires_at}
-          initialActive={Boolean(assessment.share_token) && !assessment.share_token_revoked_at && (!assessment.share_token_expires_at || new Date(assessment.share_token_expires_at).getTime() > Date.now())}
+          initialActive={shareLinkActive(assessment)}
         />
       ) : null}
 
@@ -188,4 +188,9 @@ async function Runner({
       initialOperationalNeeds={operationalNeeds}
     />
   );
+}
+
+/** A share link works while it exists, isn't revoked and hasn't expired. Kept out of render: it reads the clock. */
+function shareLinkActive(r: { share_token: string | null; share_token_revoked_at: string | null; share_token_expires_at: string | null }): boolean {
+  return Boolean(r.share_token) && !r.share_token_revoked_at && (!r.share_token_expires_at || new Date(r.share_token_expires_at).getTime() > Date.now());
 }

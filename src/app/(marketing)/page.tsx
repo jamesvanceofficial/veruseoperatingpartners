@@ -1,3 +1,4 @@
+import { THE_LINE } from "@/modules/marketing/positioning";
 import Link from "next/link";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { BOOK_A_CALL_HREF, FREE_SCAN_HREF } from "@/modules/marketing/links";
@@ -51,7 +52,7 @@ const NEXT_STEPS = [
   },
   {
     n: 3,
-    title: "We build it and run it",
+    title: "We build it and fix it. You run it.",
     body: "Work starts within days, not quarters. Once live, a monthly plan keeps it maintained and growing.",
   },
 ];
@@ -108,9 +109,9 @@ export default function HomePage() {
         </ul>
       </Split>
 
-      {/* FIND IT / BUILD IT / RUN IT */}
+      {/* WE BUILD IT / WE FIX IT / YOU RUN IT */}
       <Band tone="light" id="how-it-works">
-        <BandHeading title="We find it, build it and run it." />
+        <BandHeading title={THE_LINE} />
         <MethodSteps />
       </Band>
 
@@ -214,7 +215,7 @@ export default function HomePage() {
                 Book a call
               </LinkButton>
               <LinkButton href={FREE_SCAN_HREF} variant="secondary">
-                Not ready? Take the free scan
+                Not ready? Get your free assessment
               </LinkButton>
             </div>
             <p className="text-[15px] text-[var(--muted)]">30 minutes. If it&apos;s not a fit, we&apos;ll tell you on the call.</p>
@@ -223,7 +224,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* FREE SCAN — dark */}
+      {/* FREE ASSESSMENT — dark */}
       <section id="free-scan">
         <div className="page-container grid grid-cols-1 items-center gap-12 py-20 sm:py-28 lg:grid-cols-2">
           <div className="flex flex-col gap-5">
@@ -233,7 +234,7 @@ export default function HomePage() {
             </p>
             <div>
               <LinkButton href={FREE_SCAN_HREF} variant="primary">
-                Take the free scan
+                Get your free assessment
               </LinkButton>
             </div>
           </div>

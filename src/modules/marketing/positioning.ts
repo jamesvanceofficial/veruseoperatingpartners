@@ -4,6 +4,12 @@
 // VERUS is the operating partner for owner-run companies. It is not a
 // software development shop, not coaching and not mentoring. Always say
 // "systems and processes", both. No prices on any public page.
+// Stage 52: the owner runs the business. VERUS builds it, fixes it, stays on
+// as the operating partner and runs the advertising, social media and
+// staffing; public copy never says VERUS runs the company.
+
+/** Stage 52 — the line from the ad. Reproduce exactly. */
+export const THE_LINE = "We build it. We fix it. You run it.";
 
 /** The mailing address: the footer and every automated email carry it. */
 export const SITE_ADDRESS = "PO Box 237, Cambridge City, IN 47327";
@@ -20,7 +26,7 @@ export const IDENTITY = {
     "Owner-run companies never get one.",
     "VERUS is that partner.",
   ],
-  notThis: "VERUS is not a software development shop, and it is not coaching or mentoring. We do the work, inside your company, and we stay.",
+  notThis: "VERUS is not a software development shop, and it is not coaching or mentoring. We do the work inside your company, then stay on as your operating partner while you run it.",
   whoWeServe: "Owner-run companies, roughly $1M–$25M in revenue, in any industry.",
   delivery: "Nationwide, delivered remotely.",
 } as const;
@@ -29,7 +35,7 @@ export const IDENTITY = {
 export const HERO = {
   label: "VERUS OPERATING PARTNERS",
   headline: "Your company should run on systems, not on you.",
-  subline: "We build the AI, systems and processes, then run your advertising, social media and staffing. One operating partner for all of it.",
+  subline: "We build it. We fix it. You run it. One operating partner for your AI, systems, advertising, social media and staffing.",
 } as const;
 
 export type MethodStep = { n: string; title: string; summary: string };
@@ -38,18 +44,18 @@ export type MethodStep = { n: string; title: string; summary: string };
 export const METHOD: MethodStep[] = [
   {
     n: "01",
-    title: "Find it",
-    summary: "We find the bottlenecks and learn what you want the company to become, before we fix anything.",
+    title: "We build it",
+    summary: "We build the AI, systems and processes your company is missing, alongside you and your people.",
   },
   {
     n: "02",
-    title: "Build it",
-    summary: "We build the fix alongside you and your people, step by step, biggest bottleneck first.",
+    title: "We fix it",
+    summary: "We find what is broken or slowing the company down and fix it, biggest bottleneck first.",
   },
   {
     n: "03",
-    title: "Run it",
-    summary: "We stay on every month, running what we built and improving it as the company changes.",
+    title: "You run it",
+    summary: "You run your business. We stay on as your operating partner, improving what we built and handling your advertising, social media and staffing each month.",
   },
 ];
 

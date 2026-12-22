@@ -10,8 +10,8 @@ import { CompassMark } from "@/shared/ui/CompassMark";
 import { OrganizationJsonLd, pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
-  title: "Free Business Scan: Find Your Bottleneck | VERUS",
-  description: "Twenty questions, about four minutes. Get a score out of 100 and the three bottlenecks holding your company back. Free, with no call required.",
+  title: "Free Business Assessment: Find Your Bottleneck | VERUS",
+  description: "Free Business Assessment: twenty questions, about four minutes. Get a score out of 100 and the three bottlenecks holding your company back. No call required.",
   path: "/scan",
 });
 
@@ -38,7 +38,7 @@ export default async function ScanPage() {
             <FadeUp>
               <span className="flex items-center gap-2.5">
                 <CompassMark className="h-6 w-6" />
-                <span className="section-eyebrow">Free Quick Scan</span>
+                <span className="section-eyebrow">Free Business Assessment</span>
               </span>
             </FadeUp>
             <FadeUp delayMs={60}>

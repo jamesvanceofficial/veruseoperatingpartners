@@ -29,7 +29,7 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
 
   const existingBuildPackage = proposal.assessment_id ? await getBuildPackageByAssessmentId(supabase, proposal.assessment_id) : null;
 
-  const isActive = Boolean(proposal.share_token) && !proposal.share_token_revoked_at && (!proposal.share_token_expires_at || new Date(proposal.share_token_expires_at).getTime() > Date.now());
+  const isActive = shareLinkActive(proposal);
 
   let deleteConfirmMessage = "";
   if (canEdit) {
@@ -98,4 +98,9 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
       ) : null}
     </div>
   );
+}
+
+/** A share link works while it exists, isn't revoked and hasn't expired. Kept out of render: it reads the clock. */
+function shareLinkActive(r: { share_token: string | null; share_token_revoked_at: string | null; share_token_expires_at: string | null }): boolean {
+  return Boolean(r.share_token) && !r.share_token_revoked_at && (!r.share_token_expires_at || new Date(r.share_token_expires_at).getTime() > Date.now());
 }

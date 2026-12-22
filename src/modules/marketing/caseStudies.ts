@@ -40,7 +40,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     path: "/case-studies/w2d-leadflow",
     client: "W2D LeadFlow",
     metaTitle: "W2D LeadFlow Case Study: Lead to Invoice | VERUS",
-    metaDescription: "Work was scheduled in one place, done in another and billed from memory. See the command center VERUS built to run it from the lead to the invoice.",
+    metaDescription: "Work was scheduled in one place, done in another and billed from memory. See the command center VERUS built to carry it from the lead to the invoice.",
     h1: "One command center, from lead to invoice.",
     lead: "Scheduling, field work and billing used to live in different places. W2D LeadFlow puts them on one screen.",
     summary: "Work was scheduled in one place, done in another and billed from memory. Now one command center carries it from the lead to the invoice.",

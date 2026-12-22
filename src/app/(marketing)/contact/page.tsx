@@ -46,7 +46,7 @@ export default function ContactPage() {
           <p className="text-[16px] text-[var(--muted)]">
             Not ready to talk?{" "}
             <Link href={FREE_SCAN_HREF} className="font-semibold text-[var(--white)] underline underline-offset-4">
-              Take the free scan
+              Get your free assessment
             </Link>
           </p>
         </div>

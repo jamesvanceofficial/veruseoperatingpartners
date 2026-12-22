@@ -1954,6 +1954,16 @@ that customers are told they are talking to AI; the virtual-assistant rules
 in `services.ts`; the medical privacy sentence, word for word; and the
 platform proof copy and notes (facts about existing systems).
 
+**The owner runs the business (Stage 52) — standing copy rule for every
+public page, email template and meta description.** Public copy never says
+or implies that VERUS runs the client's company or business: no "we run
+it", "stay(s) to run it", "stay on to run it", "run it with you", "build it
+and run it". VERUS builds it, fixes it, stays on as the operating partner,
+supports and improves what it built, and runs the client's advertising,
+social media and staffing each month. "Run it" stays where the client or a
+customer runs something (the VERUS Trading Bot study). The line is
+`THE_LINE` in `positioning.ts`: "We build it. We fix it. You run it."
+
 **Lead form, compass, video and photos up front (Stage 46)** — supersedes
 the Stage 41/42 hero and layout notes it conflicts with.
 
@@ -2116,6 +2126,27 @@ the holiday and its observed weekday) while
 `followup_*` and `missed_call`. Email about a call the person booked, and the
 first reply to a form they sent, always goes. A new marketing-type email must
 be added there.
+
+**The line and the free assessment (Stage 52)** — `METHOD` is now We build
+it / We fix it / You run it, and `HERO.subline` opens with the line.
+`MethodSteps` takes `build`/`fix`/`run`; a service page's own `build.find`
+copy fills the "We fix it" step. The short assessment at `/scan` is "the free
+assessment" everywhere a visitor, lead or COMPASS user reads it (buttons:
+`FREE_ASSESSMENT_LABEL`, "Get your free assessment"; the COMPASS label for
+`quick_scan` is "Free Assessment"); `/the-assessment` is always "the full
+Business Assessment". Database values (`quick_scan`, origin values,
+opportunity source `website scan`) and the `/scan` route are unchanged;
+`/free-assessment` is a permanent redirect to `/scan` in `next.config.ts`,
+and the sitemap keeps `/scan`, the real page. The hero `LeadForm`'s button is
+"Get my free assessment" everywhere. On `/start` only (`then="assessment"`),
+a successful submit stores the new lead's token and details in session
+storage (`assessments/carryLead.ts`, never the URL, since the page carries
+ad tags) and goes to `/scan`, which skips the intake step and posts
+`leadToken`; `/api/public/scan` then attaches the result to that lead's
+company and opportunity (`submitQuickScan(…, existing)`), creates no second
+lead, and sends the scan-result email once (its key is per lead). The ad
+Lead event fires once, on the form, not again when the assessment finishes.
+Leaving midway changes nothing: the lead exists and its follow-ups run.
 
 ## Migrations rule
 

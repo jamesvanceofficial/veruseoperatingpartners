@@ -2,16 +2,30 @@ import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { CATEGORY_BOTTLENECK_COPY } from "@/modules/assessments/bottleneckCopy";
 import { deliverEmail } from "@/modules/automation/email";
-import { captureLead, queueScanResult } from "@/modules/automation/leads";
+import { captureLead, getLeadByToken, getLeadPhone, queueScanResult, type Lead } from "@/modules/automation/leads";
 import { getQuestionsForType, submitQuickScan } from "@/modules/assessments/data";
 import { notifyQuickScanCompleted } from "@/modules/assessments/notify";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
+  const admin = createAdminClient();
 
-  const fullName = typeof body?.full_name === "string" ? body.full_name.trim() : "";
-  const companyName = typeof body?.company_name === "string" ? body.company_name.trim() : "";
-  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  // Stage 52 — sent from /start's hero form: the lead that form just created.
+  // The result attaches to it, and its details are the ones on file.
+  let known: Lead | null = null;
+  if (typeof body?.leadToken === "string") {
+    try {
+      const lead = await getLeadByToken(admin, body.leadToken);
+      if (lead?.origin === "contact_form" && lead.org_id) known = lead;
+    } catch (err) {
+      console.error("[automation] carried lead not read:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  const fullName = known?.full_name ?? (typeof body?.full_name === "string" ? body.full_name.trim() : "");
+  const companyName = known?.company_name ?? (typeof body?.company_name === "string" ? body.company_name.trim() : "");
+  const email = known?.email ?? (typeof body?.email === "string" ? body.email.trim() : "");
+  const phone = known ? ((await getLeadPhone(admin, known).catch(() => null)) ?? "") : typeof body?.phone === "string" ? body.phone.trim() : "";
   if (!fullName || !companyName) {
     return NextResponse.json({ error: "Name and company name are required." }, { status: 400 });
   }
@@ -29,7 +43,6 @@ export async function POST(request: Request) {
       notApplicable: a.not_applicable === true,
     }));
 
-  const admin = createAdminClient();
   const quickScanQuestions = await getQuestionsForType(admin, "quick_scan");
   const validIds = new Set(quickScanQuestions.map((q) => q.id));
 
@@ -46,12 +59,12 @@ export async function POST(request: Request) {
     const result = await submitQuickScan(admin, {
       fullName,
       email,
-      phone: typeof body?.phone === "string" ? body.phone.trim() : "",
+      phone,
       companyName,
       industry: typeof body?.industry === "string" ? body.industry.trim() : "",
       revenueRange: typeof body?.revenue_range === "string" ? body.revenue_range.trim() : "",
       answers,
-    });
+    }, known ? { orgId: known.org_id, opportunityId: known.opportunity_id } : undefined);
 
     const origin = new URL(request.url).origin;
     const topBottleneck = [...result.categoryScores].sort((a, b) => a.bottleneckRank - b.bottleneckRank)[0] ?? null;
@@ -59,7 +72,7 @@ export async function POST(request: Request) {
       companyName,
       fullName,
       email,
-      phone: typeof body?.phone === "string" ? body.phone.trim() : "",
+      phone,
       enterpriseScore: result.enterpriseScore,
       bandLabel: result.bandLabel,
       topBottleneckCategory: topBottleneck?.categoryName ?? null,
@@ -70,7 +83,8 @@ export async function POST(request: Request) {
     try {
       const { data: assessment, error } = await admin.from("assessments").select("org_id").eq("id", result.assessmentId).single();
       if (error) throw error;
-      const lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, visitId: body?.visitId, page: body?.page });
+      // A carried-over lead is not a new one: no second lead, no second set of follow-ups.
+      const lead = known ?? await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, visitId: body?.visitId, page: body?.page });
       const emailId = await queueScanResult(admin, lead, {
         score: Math.round(result.enterpriseScore),
         band: result.bandLabel,
@@ -85,7 +99,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ data: result });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Something went wrong submitting your scan.";
+    const message = err instanceof Error ? err.message : "Something went wrong submitting your assessment.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
