@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
-import { CATEGORY_BOTTLENECK_COPY } from "@/modules/assessments/bottleneckCopy";
+import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { deliverEmail } from "@/modules/automation/email";
 import { captureLead, getLeadByToken, getLeadPhone, queueScanResult, type Lead } from "@/modules/automation/leads";
 import { getQuestionsForType, submitQuickScan } from "@/modules/assessments/data";
@@ -79,25 +79,25 @@ export async function POST(request: Request) {
       assessmentUrl: `${origin}/business-assessments/${result.assessmentId}`,
     });
 
+    // Stage 53 — the lead's private booking link, for "Book your free results call".
+    let bookingToken: string | null = null;
     // Stage 50 — the lead record and the emailed result. The scan is already saved, so a problem here never reaches the visitor.
     try {
       const { data: assessment, error } = await admin.from("assessments").select("org_id").eq("id", result.assessmentId).single();
       if (error) throw error;
       // A carried-over lead is not a new one: no second lead, no second set of follow-ups.
       const lead = known ?? await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, visitId: body?.visitId, page: body?.page });
+      bookingToken = lead.booking_token;
       const emailId = await queueScanResult(admin, lead, {
         score: Math.round(result.enterpriseScore),
         band: result.bandLabel,
-        bottlenecks: [...result.categoryScores]
-          .sort((a, b) => a.bottleneckRank - b.bottleneckRank)
-          .slice(0, 3)
-          .map((c) => ({ name: c.categoryName, copy: CATEGORY_BOTTLENECK_COPY[c.categoryName] ?? "" })),
+        weakest: weakestAreas(result.categoryScores).map((c) => ({ name: c.categoryName, score: c.rawScore, fix: FIRST_FIX[c.categoryName] ?? "" })),
       });
       if (emailId) after(() => deliverEmail(admin, emailId));
     } catch (err) {
       console.error("[automation] scan lead not captured:", err instanceof Error ? err.message : err);
     }
-    return NextResponse.json({ data: result });
+    return NextResponse.json({ data: { ...result, bookingToken } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Something went wrong submitting your assessment.";
     return NextResponse.json({ error: message }, { status: 500 });

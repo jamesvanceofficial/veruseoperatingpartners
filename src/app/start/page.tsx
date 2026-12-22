@@ -76,7 +76,7 @@ export default function StartPage() {
       </div>
 
       <main className="flex-1">
-        <HomeHero secondary={SCAN} note="Get your free assessment today, so your business can get started working for you." then="assessment" />
+        <HomeHero secondary={SCAN} note="Get your free assessment today, so your business can get started working for you." />
 
         <PlatformBand linked={false} platform={w2d} title="See what we build." note="W2D LeadFlow runs from the first lead to the final invoice." />
 

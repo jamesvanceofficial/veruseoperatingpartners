@@ -40,6 +40,10 @@ export function applyAdTags(ids: AdTagIds, newPage: boolean): void {
       fbq.disablePushState = true;
       w.fbq = w._fbq = fbq;
       addScript("https://connect.facebook.net/en_US/fbevents.js");
+      // Stage 53 — no automatic events: Meta's automatic button-click event reports
+      // each clicked link's full address, which would carry a private link
+      // (/book/<token>, /call/<token>) out to Meta. Only the events sent here go.
+      fbq("set", "autoConfig", false, ids.metaPixelId);
       fbq("init", ids.metaPixelId);
       fbq("track", "PageView");
     }

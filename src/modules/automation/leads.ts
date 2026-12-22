@@ -114,7 +114,7 @@ async function queueFirstReply(admin: SupabaseClient, lead: Lead, kind: string, 
 export const queueInstantReply = (admin: SupabaseClient, lead: Lead) =>
   queueFirstReply(admin, lead, "instant_reply", instantReply({ name: lead.full_name, company: lead.company_name, bookUrl: bookUrl(lead) }));
 
-export const queueScanResult = (admin: SupabaseClient, lead: Lead, result: { score: number; band: string | null; bottlenecks: { name: string; copy: string }[] }) =>
+export const queueScanResult = (admin: SupabaseClient, lead: Lead, result: { score: number; band: string | null; weakest: { name: string; score: number; fix: string }[] }) =>
   queueFirstReply(admin, lead, "scan_result", scanResult({ name: lead.full_name, company: lead.company_name, bookUrl: bookUrl(lead), ...result }));
 
 export async function getLeadByToken(admin: SupabaseClient, token: string): Promise<Lead | null> {

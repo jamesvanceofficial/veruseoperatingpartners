@@ -27,18 +27,19 @@ export async function getBands(supabase: SupabaseClient): Promise<Band[]> {
   return (data as Band[]) ?? [];
 }
 
-/** Quick Scan gets the 2-per-category subset; Full gets every active question. Ordered by category, then question. */
+/**
+ * The free assessment (quick_scan) asks the Stage 53 `free` set; the full
+ * Business Assessment asks every active `main` question, exactly the 120 it
+ * always has. Ordered by category, then question.
+ */
 export async function getQuestionsForType(supabase: SupabaseClient, type: AssessmentType): Promise<Question[]> {
   const [categories, questionsResult] = await Promise.all([
     getCategories(supabase),
-    (() => {
-      let query = supabase
-        .from("assessment_questions")
-        .select("id, category_id, question_text, help_text, answer_options, sort_order, is_quick_scan, version, active")
-        .eq("active", true);
-      if (type === "quick_scan") query = query.eq("is_quick_scan", true);
-      return query;
-    })(),
+    supabase
+      .from("assessment_questions")
+      .select("id, category_id, question_text, help_text, answer_options, sort_order, is_quick_scan, version, active, struggle_reply")
+      .eq("active", true)
+      .eq("question_set", type === "quick_scan" ? "free" : "main"),
   ]);
   if (questionsResult.error) throw questionsResult.error;
 

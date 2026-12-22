@@ -72,6 +72,7 @@ async function QuickScanCompleted({ admin, assessmentId }: { admin: ReturnType<t
       bandDescription={report.bandDescription}
       categoryScores={report.categoryScores}
       notApplicableCount={report.notApplicableCount}
+      bookHref="/book"
     />
   );
 }

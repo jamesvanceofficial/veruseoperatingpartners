@@ -16,6 +16,8 @@ export type Question = {
   is_quick_scan: boolean;
   version: number;
   active: boolean;
+  /** Stage 53 — the line shown after a 0 or 1 answer in the free assessment. Null on the full Business Assessment's questions. */
+  struggle_reply: string | null;
 };
 
 export type Assessment = {

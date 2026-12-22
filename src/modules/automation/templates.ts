@@ -1,6 +1,7 @@
 // What every automated email says, and how it is laid out. No DB access.
 // Copy rules: plain and short, no prices, nothing promised that VERUS
 // doesn't control, and the client decides what gets built.
+import { RESULTS_CALL_LABEL, RESULTS_CALL_NOTE } from "@/modules/assessments/freeAssessment";
 import { SITE_ADDRESS } from "@/modules/marketing/positioning";
 import { formatCallTime, formatClock } from "./time";
 
@@ -46,18 +47,19 @@ export function instantReply(p: { name: string; company: string; bookUrl: string
   };
 }
 
-export function scanResult(p: { name: string; company: string; score: number; band: string | null; bottlenecks: { name: string; copy: string }[]; bookUrl: string }): EmailContent {
+/** Stage 53 — short: the score, the three weakest areas with what we'd fix first, and the results-call button. */
+export function scanResult(p: { name: string; company: string; score: number; band: string | null; weakest: { name: string; score: number; fix: string }[]; bookUrl: string }): EmailContent {
   const company = safeText(p.company);
   return {
     subject: `Your free assessment result: ${p.score} out of 100`,
     body: [
       greeting(p.name),
       `Thank you for taking the free assessment. ${company ?? "Your company"} scored ${p.score} out of 100${p.band ? `. That puts you in the ${p.band} band` : ""}.`,
-      "Your top three bottlenecks:",
-      p.bottlenecks.map((b) => (b.copy ? `${b.name}. ${b.copy}` : b.name)),
-      "On a 30-minute call we'll go through them, and I'll tell you what we'd build first.",
+      "Your three weakest areas, and what we would fix first:",
+      p.weakest.map((w) => `${w.name} (${w.score.toFixed(1)} out of 10). ${w.fix}`),
+      RESULTS_CALL_NOTE,
     ],
-    button: { label: PICK, url: p.bookUrl },
+    button: { label: RESULTS_CALL_LABEL, url: p.bookUrl },
     after: [REPLY],
   };
 }

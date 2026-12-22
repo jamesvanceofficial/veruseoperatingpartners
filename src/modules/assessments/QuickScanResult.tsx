@@ -1,10 +1,11 @@
 import { Card } from "@/shared/ui/Card";
 import { Badge } from "@/shared/ui/Badge";
-import { LinkButton } from "@/shared/ui/LinkButton";
+import { buttonClassName } from "@/shared/ui/buttonStyles";
+import { THE_LINE } from "@/modules/marketing/positioning";
 import { cn } from "@/shared/ui/cn";
 import { ScoreGauge } from "./ScoreGauge";
 import { categoryScoreTone } from "./scoreTone";
-import { CATEGORY_BOTTLENECK_COPY } from "./bottleneckCopy";
+import { FIRST_FIX, RESULTS_CALL_LABEL, RESULTS_CALL_NOTE, weakestAreas } from "./freeAssessment";
 import type { CategoryScoreDetail } from "./types";
 
 const TONE_BAR: Record<"green" | "yellow" | "red", string> = {
@@ -41,18 +42,17 @@ function CategoryBars({ categoryScores }: { categoryScores: CategoryScoreDetail[
   );
 }
 
-function TopBottlenecks({ categoryScores }: { categoryScores: CategoryScoreDetail[] }) {
-  const top3 = [...categoryScores].sort((a, b) => a.bottleneckRank - b.bottleneckRank).slice(0, 3);
+function WeakestAreas({ categoryScores }: { categoryScores: CategoryScoreDetail[] }) {
   return (
     <div className="flex flex-col gap-3">
-      {top3.map((c, i) => (
+      {weakestAreas(categoryScores).map((c, i) => (
         <Card key={c.categoryId} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-tabular text-[13px] text-[var(--gold-light)]">#{i + 1}</span>
-            <span className="text-[14px] font-semibold text-[var(--cream)]">{c.categoryName}</span>
+            <span className="font-tabular text-[13px] text-[var(--gold-light)]">{i + 1}</span>
+            <span className="text-[15px] font-semibold text-[var(--cream)]">{c.categoryName}</span>
             <Badge tone={categoryScoreTone(c.rawScore)}>{c.rawScore.toFixed(1)} / 10</Badge>
           </div>
-          <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">{CATEGORY_BOTTLENECK_COPY[c.categoryName] ?? ""}</p>
+          <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{FIRST_FIX[c.categoryName] ?? ""}</p>
         </Card>
       ))}
     </div>
@@ -60,12 +60,13 @@ function TopBottlenecks({ categoryScores }: { categoryScores: CategoryScoreDetai
 }
 
 /**
- * Quick Scan's result — the free scan's entire pitch is this page. Shown
- * on /scan right after submit, and on /assessment/[token] and inside
- * COMPASS for a completed quick_scan assessment. Every surface passes the
- * same AssessmentReport-shaped data (categoryScores, bandLabel,
- * bandDescription), so this component never has to know which one called
- * it.
+ * The free assessment's result (Stage 53 order): score and band, the three
+ * weakest areas with what VERUS would fix first, the line and the
+ * results-call button, then every category. Shown on /scan right after
+ * submit, on /assessment/[token] and inside COMPASS for a completed
+ * quick_scan assessment; only callers that pass `bookHref` get the button
+ * (COMPASS doesn't). The button is a plain link, a full page load, so the
+ * ad tags on /scan never see a private booking link.
  */
 export function QuickScanResult({
   score,
@@ -73,12 +74,14 @@ export function QuickScanResult({
   bandDescription,
   categoryScores,
   notApplicableCount = 0,
+  bookHref,
 }: {
   score: number;
   bandLabel: string | null;
   bandDescription: string | null;
   categoryScores: CategoryScoreDetail[];
   notApplicableCount?: number;
+  bookHref?: string;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -97,46 +100,27 @@ export function QuickScanResult({
         </p>
       ) : null}
 
+      <div className="flex flex-col gap-3">
+        <p className="section-label px-0.5">Your three weakest areas</p>
+        <WeakestAreas categoryScores={categoryScores} />
+      </div>
+
+      {bookHref ? (
+        <Card strong className="flex flex-col items-center gap-4 px-6 py-9 text-center">
+          <p className="text-[22px] font-semibold leading-tight text-[var(--cream)] sm:text-[26px]">{THE_LINE}</p>
+          <a href={bookHref} className={buttonClassName({ variant: "primary", className: "btn-lg w-full max-w-sm px-8 py-4 text-[16px]" })}>
+            {RESULTS_CALL_LABEL}
+          </a>
+          <p className="text-[12.5px] text-[var(--muted)]">{RESULTS_CALL_NOTE}</p>
+        </Card>
+      ) : null}
+
       <Card className="flex flex-col gap-4">
         <div>
           <p className="section-label">All Ten Categories</p>
           <p className="mt-1 text-[12px] text-[var(--muted)]">Every category, scored out of 10. The weakest ones are colored to stand out.</p>
         </div>
         <CategoryBars categoryScores={categoryScores} />
-      </Card>
-
-      <div className="flex flex-col gap-3">
-        <div className="px-0.5">
-          <p className="section-label">Your Top 3 Bottlenecks</p>
-          <p className="mt-1 text-[12px] text-[var(--muted)]">Ranked by how much they&apos;re actually costing you, not just how low they scored.</p>
-        </div>
-        <TopBottlenecks categoryScores={categoryScores} />
-      </div>
-
-      <Card className="flex flex-col gap-3">
-        <p className="section-label">What the Free Assessment Doesn&apos;t Tell You</p>
-        <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
-          This is 20 questions — 2 per category. Enough to spot a pattern, not enough to build a plan around. It doesn&apos;t show you:
-        </p>
-        <ul className="flex flex-col gap-1.5 text-[12.5px] leading-relaxed text-[var(--muted)]">
-          <li>— Every question in every category: the complete picture, not a sample</li>
-          <li>— Your exact numbers, not just a band</li>
-          <li>— How you compare to other businesses like yours</li>
-          <li>— A build plan ranked by what will move the needle first</li>
-        </ul>
-        <p className="text-[12.5px] font-medium text-[var(--cream)]">That&apos;s what the Full Business Assessment covers.</p>
-      </Card>
-
-      <Card strong className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-        <span className="section-label">Next Step</span>
-        <p className="text-[19px] font-semibold text-[var(--cream)]">Want the full picture?</p>
-        <p className="max-w-md text-[13px] leading-relaxed text-[var(--muted)]">
-          A 20-minute call with VERUS. We&apos;ll walk through your results, tell you honestly whether a Full Business Assessment is the
-          right next step, and what it would actually cover for a business like yours.
-        </p>
-        <LinkButton href="/" variant="primary" className="mt-1 px-8 py-3 text-[13.5px]">
-          Talk to VERUS
-        </LinkButton>
       </Card>
     </div>
   );

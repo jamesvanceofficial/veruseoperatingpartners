@@ -31,11 +31,11 @@ function check(name: Field, value: string): string | undefined {
  * The short hero form. Posts to the existing /api/public/contact with the
  * field names it already accepts ("What is slowing your company down?" is
  * its biggestProblem), so a lead lands in the CRM exactly like one from the
- * full form on /contact. With `then="assessment"` (/start only) it goes
- * straight into the free assessment with the details carried over, instead
- * of the thank-you page.
+ * full form on /contact. Stage 53: on every page it goes straight into the
+ * free assessment with the details carried over (the thank-you page is only
+ * the fallback when session storage is blocked).
  */
-export function LeadForm({ then }: { then?: "assessment" } = {}) {
+export function LeadForm() {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -79,7 +79,7 @@ export function LeadForm({ then }: { then?: "assessment" } = {}) {
         const payload = await res.json().catch(() => null);
         rememberLead(payload);
         trackAdEvent("lead");
-        if (then === "assessment" && carryToAssessment(payload, { fullName: value("fullName"), companyName: value("companyName"), email: value("email"), phone: value("phone") })) {
+        if (carryToAssessment(payload, { fullName: value("fullName"), companyName: value("companyName"), email: value("email"), phone: value("phone") })) {
           router.push("/scan");
           return;
         }
@@ -139,7 +139,7 @@ export function LeadForm({ then }: { then?: "assessment" } = {}) {
         {sending ? "Sending..." : "Get my free assessment"}
       </button>
       <p className="text-center text-[15px] leading-snug text-[var(--white)]">
-        {then === "assessment" ? "Next: twenty questions, about four minutes. No call needed." : "30-minute call. We tell you what we'd build first."}
+        Next: twenty questions, about four minutes. No call needed.
       </p>
     </form>
   );

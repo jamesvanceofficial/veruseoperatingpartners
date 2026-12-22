@@ -1,9 +1,9 @@
+import { connection } from "next/server";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getQuestionsForType } from "@/modules/assessments/data";
 import { QuickScanWizard } from "@/modules/assessments/QuickScanWizard";
 import { SiteTracker } from "@/modules/tracking/SiteTracker";
-import { PhotoSection } from "@/modules/marketing/PhotoSection";
 import { FadeUp } from "@/modules/marketing/animation/FadeUp";
 import { StatBand } from "@/modules/marketing/StatBand";
 import { CompassMark } from "@/shared/ui/CompassMark";
@@ -18,6 +18,8 @@ export const metadata = pageMetadata({
 // Public, unauthenticated — reads go through the admin client since RLS
 // on assessment_questions/categories is scoped `to authenticated` only.
 export default async function ScanPage() {
+  // Stage 53 — read the questions per request, not baked in at build time, so a new question set never needs a rebuild to show up.
+  await connection();
   const admin = createAdminClient();
   const questions = await getQuestionsForType(admin, "quick_scan");
 
@@ -25,14 +27,31 @@ export default async function ScanPage() {
     <div className="mkt flex min-h-screen flex-col">
       <OrganizationJsonLd />
       <SiteTracker />
-      <header className="flex items-center justify-between px-8 py-6">
+      <header className="relative z-10 flex items-center justify-between px-8 py-6">
         <BrandMark size="md" />
         <a href="/login" className="text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]">
           Client / Team Login
         </a>
       </header>
 
-      <PhotoSection src="/images/photography/checklist.webp" className="flex flex-1 flex-col justify-center">
+      {/* Stage 53 — the office at night, behind every screen of the free assessment (start, questions, result). Fixed, so a long result page never stretches it. */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/images/backgrounds/office-night-1280.webp" />
+          <img
+            src="/images/backgrounds/office-night-2560.webp"
+            alt="A dark executive office at night overlooking the city"
+            width={2560}
+            height={1440}
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[48%_50%]"
+          />
+        </picture>
+        <div className="absolute inset-0 bg-black/55" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.35),rgba(0,0,0,0.75))]" />
+      </div>
+
+      <section className="relative z-10 flex flex-1 flex-col justify-center">
         <div className="page-container flex flex-col gap-10 py-10">
           <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 text-center">
             <FadeUp>
@@ -72,7 +91,7 @@ export default async function ScanPage() {
             </div>
           </FadeUp>
         </div>
-      </PhotoSection>
+      </section>
     </div>
   );
 }

@@ -2148,6 +2148,38 @@ lead, and sends the scan-result email once (its key is per lead). The ad
 Lead event fires once, on the form, not again when the assessment finishes.
 Leaving midway changes nothing: the lead exists and its follow-ups run.
 
+**Free assessment questions, replies, results call (Stage 53)** —
+supersedes Stage 52 where it says only /start goes into the assessment:
+every hero `LeadForm` now does (the thank-you page is only the fallback when
+session storage is blocked), and its line reads "Next: twenty questions,
+about four minutes. No call needed." *Questions*: migration `0065` added
+`assessment_questions.question_set` ('main' | 'free', every existing row
+'main') and `struggle_reply`, plus 20 new 'free' rows (two per category,
+version 2). `getQuestionsForType()` gives quick_scan the 'free' rows and full
+the active 'main' rows, so the full Business Assessment is still exactly its
+120 questions; the old `is_quick_scan` 'main' subset is no longer asked
+anywhere but stays, untouched. Completed free assessments keep their own
+answer snapshots; carry-forward into a full assessment skips the new
+questions because they aren't in the full set. Never edit or delete
+question rows: add a new set instead. *Wizard* (`QuickScanWizard.tsx`): one
+question per screen, "Question N of 20", a 0/1 answer shows the question's
+`struggle_reply`, a 2/3 answer `STRENGTH_REPLY`; it moves on after 2 s or at
+the next tap or key, Back steps back, and after the last reply the answers
+go in. *Result* (`QuickScanResult.tsx`): score and band, "Your three weakest
+areas" (`weakestAreas()`, lowest score, ties to the heavier category) with
+`FIRST_FIX` lines, then `THE_LINE` and "Book your free results call" (a
+plain link to `/book/<the lead's booking token>`, so the booking attaches to
+the same lead and the ad tags never see the token), then all ten
+categories. COMPASS shows the result without the button; the share link's
+button goes to plain `/book`. The result email uses the same lines and
+button (`assessments/freeAssessment.ts` is the one source). *Background*:
+`/scan` only, `public/images/backgrounds/office-night-{2560,1280}.webp`,
+fixed behind every screen under a dark overlay. *Meta automatic events are
+off* (`autoConfig` false in `adTags.ts`): its automatic button-click event
+sent every clicked link's full address, so a click on the results-call
+button (or the "Reschedule or cancel" link after booking on `/book`) sent
+the private token to Meta. Only PageView, Lead and Schedule are sent.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2641,6 +2673,8 @@ other table below is still staff-write-only, no exceptions.
   `call_bookings.answer_token`/`answer_used_at`,
   `automated_emails.not_before` and
   `automation_settings.block_federal_holidays`.
+- `assessment_questions.question_set`/`struggle_reply` (Stage 53, migration
+  `0065`) — see "Free assessment questions, replies, results call" above.
 - Storage bucket `brand` (public) — the one working Settings feature this
   stage: brand logo upload, staff-only write.
 

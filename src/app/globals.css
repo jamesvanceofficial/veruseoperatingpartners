@@ -1493,3 +1493,15 @@ body:has(.mkt) {
     padding-bottom: 84px;
   }
 }
+
+/* Stage 53 — the free assessment: each new question and reply fades in (off under reduced motion via motion-safe:). */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

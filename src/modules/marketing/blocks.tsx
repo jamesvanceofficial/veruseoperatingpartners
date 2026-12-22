@@ -50,7 +50,6 @@ export function PageHero({
   form = false,
   visual,
   secondary,
-  then,
 }: {
   crumb?: { href: string; label: string };
   /** Only HomeHero sets this: the label above the headline, with the headline sized to fill its column. */
@@ -60,9 +59,8 @@ export function PageHero({
   form?: boolean;
   visual?: React.ReactNode;
   secondary?: { href: string; label: string };
-  then?: "assessment";
 }) {
-  const side = form ? <LeadForm then={then} /> : (visual ?? null);
+  const side = form ? <LeadForm /> : (visual ?? null);
   return (
     <section className="relative overflow-hidden">
       <HeroCompass place={label ? "wide" : form ? "center" : side ? "mid" : "right"} />
@@ -105,8 +103,8 @@ export function PageHero({
 }
 
 /** The opening of Home and /start. The line breaks are fixed (four lines under 768px, three from there up) because `.hero-headline` sizes the type so the longest line fills the column. New words need new breaks and new sizes. */
-/** `note` is one extra line under the sub-line; `then="assessment"` sends the form straight into the free assessment (/start). */
-export function HomeHero({ secondary, note, then }: { secondary: { href: string; label: string }; note?: string; then?: "assessment" }) {
+/** `note` is one extra line under the sub-line (/start). */
+export function HomeHero({ secondary, note }: { secondary: { href: string; label: string }; note?: string }) {
   return (
     <PageHero
       form
@@ -131,7 +129,6 @@ export function HomeHero({ secondary, note, then }: { secondary: { href: string;
         )
       }
       secondary={secondary}
-      then={then}
     />
   );
 }
