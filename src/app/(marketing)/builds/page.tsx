@@ -74,7 +74,7 @@ export default function BuildsPage() {
         </Link>
       </Split>
 
-      <SixLinesBand title="What a build can draw on." photo="ai-front-desk" />
+      <SixLinesBand title="What a build can draw on." photo="six-lines-hub" />
 
       <CtaBand heading="Find out what we'd build first." line="One call. You describe what's breaking, and we tell you where we'd start." />
     </div>

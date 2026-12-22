@@ -1,9 +1,9 @@
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { Band, BookACall, CheckList, FormBand, PageHero, Points, Split } from "./blocks";
-import { CASE_STUDIES, type CaseStudy } from "./caseStudies";
+import { CASE_STUDIES, type CaseShot, type CaseStudy } from "./caseStudies";
+import { BrowserShot } from "./home/BrowserShot";
 import { PlatformShot } from "./home/PlatformShot";
 import { PLATFORMS } from "./home/platforms";
-import { Photo } from "./Photo";
 
 /** The one layout behind every case study: the four parts in order, then the lead form. */
 export function CaseStudyView({ study }: { study: CaseStudy }) {
@@ -14,19 +14,19 @@ export function CaseStudyView({ study }: { study: CaseStudy }) {
         crumb={{ href: "/case-studies", label: "Case studies" }}
         title={study.h1}
         lead={study.lead}
-        visual={study.photos.hero ? <Photo name={study.photos.hero} priority /> : undefined}
+        visual={study.shots.hero ? <Shot shot={study.shots.hero} priority /> : undefined}
         secondary={{ href: "#see-it-working", label: "See it working" }}
       />
 
-      <Split tone="light" photo={study.photos.problem} title="The problem">
+      <Split tone="light" photo={study.shots.problem ? undefined : study.photos.problem} visual={study.shots.problem ? <Shot shot={study.shots.problem} /> : undefined} title="The problem">
         <Points items={study.problem} />
       </Split>
 
-      <Split photo={study.photos.built} title="What we built" lead={study.builtIntro} flip cta>
+      <Split photo={study.shots.built ? undefined : study.photos.built} visual={study.shots.built ? <Shot shot={study.shots.built} /> : undefined} title="What we built" lead={study.builtIntro} flip cta>
         <CheckList items={study.built} />
       </Split>
 
-      <Split tone="raised" photo={study.photos.run} title={study.staffed ? "What we run and staff" : "How it runs day to day"}>
+      <Split tone="raised" photo={study.shots.run ? undefined : study.photos.run} visual={study.shots.run ? <Shot shot={study.shots.run} /> : undefined} title={study.staffed ? "What we run and staff" : "How it runs day to day"}>
         <Points items={study.run} />
       </Split>
 
@@ -56,4 +56,9 @@ export function CaseStudyView({ study }: { study: CaseStudy }) {
       />
     </div>
   );
+}
+
+/** A real screen from the platform, at its own shape: never cropped by the layout. */
+function Shot({ shot, priority }: { shot: CaseShot; priority?: boolean }) {
+  return <BrowserShot src={shot.file} alt={shot.alt} label={shot.label} width={shot.width} height={shot.height} priority={priority} />;
 }

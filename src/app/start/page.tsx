@@ -94,7 +94,7 @@ export default function StartPage() {
           <MethodSteps />
         </Band>
 
-        <SixLinesBand linked={false} photo="one-system" />
+        <SixLinesBand linked={false} photo="six-lines-hub" />
 
         <MidCta />
 

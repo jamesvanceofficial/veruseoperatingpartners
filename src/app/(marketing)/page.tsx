@@ -39,7 +39,7 @@ const HOW_WE_HELP: { title: string; body: string; photo: PhotoKey }[] = [
   {
     title: "My people are doing robot work.",
     body: "We automate the repeatable parts and document the rest, so a new hire is useful in a week.",
-    photo: "follow-up-sequence",
+    photo: "manual-entry",
   },
 ];
 

@@ -31,8 +31,27 @@ export type CaseStudy = {
   /** The public website, only for a platform anyone can open without a login. */
   liveUrl?: string;
   /** Kinds of work, never the client, and never a person: every slot here sits beside a real client's story. No photo repeats within a page; an empty slot had no honest match. */
-  photos: { hero?: PhotoKey; problem?: PhotoKey; built?: PhotoKey; run?: PhotoKey };
+  photos: { problem?: PhotoKey; built?: PhotoKey; run?: PhotoKey };
+  /**
+   * Stage 57: real material only — a region of this platform's own screenshot
+   * (public/images/platforms) or a frame of its own masked recording, cut to
+   * public/images/platforms/shots/. Never a generated image. Names and dollar
+   * figures are blurred. A shot wins over a photo in the same slot; the hero
+   * takes only a shot. An empty slot needs a real screenshot from the owner.
+   */
+  shots: { hero?: CaseShot; problem?: CaseShot; built?: CaseShot; run?: CaseShot };
 };
+
+/** A cut of a platform's real screen, shown in the browser frame at its own shape. */
+export type CaseShot = { file: string; alt: string; label: string; width: number; height: number };
+
+const shot = (file: string, width: number, height: number, label: string, alt: string): CaseShot => ({
+  file: `/images/platforms/shots/${file}.webp`,
+  alt,
+  label,
+  width,
+  height,
+});
 
 export const CASE_STUDIES: CaseStudy[] = [
   {
@@ -60,6 +79,11 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     run: ["Pipeline, schedule and open tickets sit on one screen.", "Every job carries its own cost and profit as it happens."],
     photos: { problem: "paperwork-handled" },
+    shots: {
+      hero: shot("w2d-leadflow-pipeline", 1280, 560, "W2D LeadFlow · Sales pipeline", "W2D LeadFlow sales pipeline with columns for new, contacted, won and lost deals"),
+      built: shot("w2d-leadflow-jobs", 1280, 640, "W2D LeadFlow · Jobs", "W2D LeadFlow jobs list with multi-day jobs, assigned technicians, scheduled start times and status"),
+      run: shot("w2d-leadflow-command", 1048, 345, "W2D LeadFlow · Command center", "W2D LeadFlow command center showing open tickets, jobs scheduled this week, jobs in progress and today's schedule"),
+    },
   },
   {
     slug: "rbl-safety",
@@ -97,7 +121,10 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Pay and billing come from one record, so they can't disagree.",
     ],
     staffed: true,
-    photos: { hero: "after-hours-call", problem: "paperwork-handled" },
+    photos: { problem: "paperwork-handled" },
+    shots: {
+      hero: shot("rbl-safety-dashboard", 800, 560, "RBL Safety · Dashboard", "RBL Safety platform dashboard with its menu of dispatch, jobs, approvals, training and team tools beside activity totals and the pipeline overview"),
+    },
   },
   {
     slug: "etrax",
@@ -122,7 +149,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Fee reconciliation and claims",
     ],
     run: ["The owner wakes to a written brief.", "A short list of decisions is waiting on a yes.", "Nothing moves money until somebody approves it."],
-    photos: { hero: "office-night" },
+    photos: {},
+    shots: {
+      hero: shot("etrax-today", 800, 485, "etrax · Today", "etrax Today screen with the agent's morning brief and the list of checks it handled automatically overnight"),
+      run: shot("etrax-approvals", 715, 345, "etrax · Waiting for your OK", "etrax panel reading that nothing here runs until someone presses Approve, beside the time of the last overnight run"),
+    },
   },
   {
     slug: "verus-trading",
@@ -140,6 +171,10 @@ export const CASE_STUDIES: CaseStudy[] = [
     built: ["A scanner", "An analyzer", "Backtesting", "Defined setups and strategies", "A track record that grades every call the system makes"],
     run: ["Every call is scored and kept, win or lose.", "Performance becomes a record instead of a story."],
     photos: {},
+    shots: {
+      hero: shot("verus-trading-dashboard", 1240, 360, "VERUS Trading · Dashboard", "VERUS Trading dashboard with tabs for the analyzer, scanner, track record, setups, strategies and backtest"),
+      run: shot("verus-trading-scorecard", 885, 160, "VERUS Trading · Call scorecard", "VERUS Trading call scorecard: every call graded, with the win rate, the average result and a running total call by call"),
+    },
   },
   {
     slug: "verus-trading-bot",
@@ -155,6 +190,11 @@ export const CASE_STUDIES: CaseStudy[] = [
     run: ["It sells and renews without a phone call.", "Subscribers pay monthly whether or not anyone worked that day."],
     liveUrl: "https://verustradingbot.com",
     photos: {},
+    shots: {
+      hero: shot("verus-trading-bot-controls", 1280, 700, "VERUS Trading Bot · Product site", "VERUS Trading Bot product site with the free-trial sign-up, the app's arm and stop controls and its stop-all button"),
+      built: shot("verus-trading-bot-community", 1280, 670, "VERUS Trading Bot · Members' community", "VERUS Trading Bot page for its members-only community: academy, daily recap and setup help"),
+      run: shot("verus-trading-bot-plans", 1280, 800, "VERUS Trading Bot · Plans", "VERUS Trading Bot plans page with monthly, six-month and yearly billing and three plans, prices hidden"),
+    },
   },
   {
     slug: "radiant-moments",
@@ -186,7 +226,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       "A team member can run the follow-up and closing, so it no longer depends on the owner handling every inquiry.",
     ],
     liveUrl: "https://myradiantmoments.com",
-    photos: { hero: "appointment-confirmed", built: "follow-up-sequence" },
+    photos: { built: "follow-up-sequence" },
+    shots: {
+      hero: shot("radiant-moments-360", 1280, 800, "Radiant Moments · 360 photo booth", "Radiant Moments page for its 360 photo booth, with buttons to get a free quote and view packages"),
+      run: shot("radiant-moments-booking", 1280, 800, "Radiant Moments · Book your experience", "Radiant Moments booking form, step one of five: event type, date, start time, duration and guest count"),
+    },
   },
 ];
 

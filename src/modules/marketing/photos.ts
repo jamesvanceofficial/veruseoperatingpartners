@@ -1,10 +1,11 @@
 import type { ServicePagePath } from "./servicePages";
 
-// Stage 56 — every image on the public site. Site imagery is generated for
+// Stage 56/57 — every image on the public site. Site imagery is generated for
 // VERUS to illustrate the text beside it. It shows no real person, client or
 // workplace, and no alt text, caption or copy may say or imply that it does.
 // Real proof is only the product videos, the platform screenshots and the
-// facts in home/platforms.ts and caseStudies.ts. New images are supplied by
+// facts in home/platforms.ts and caseStudies.ts. Case studies show only real
+// platform screens (caseStudies.ts `shots`), never these, in the hero. New images are supplied by
 // the owner; do not add stock photos.
 //
 // Each is self-hosted as public/images/photography/<key>-{640,1200}.webp at
@@ -34,6 +35,20 @@ export const PHOTOS = {
   "partner-meeting": { alt: "A business owner meeting two advisers at a screen of rising charts", focus: "40% 50%" },
   "owner-in-control": { alt: "A business owner watching his numbers on a screen while his team works", focus: "45% 50%" },
   "owner-leaving": { alt: "A business owner leaving the office at sunset while the team keeps working", focus: "55% 50%" },
+  "missed-calls": { alt: "A phone showing a stack of missed calls beside an unattended desk phone" },
+  "leads-waiting": { alt: "A laptop showing customer inquiries that have waited days without a reply" },
+  "schedule-chaos": { alt: "A scheduling whiteboard covered in crossed-out jobs and sticky notes beside a ringing phone" },
+  "ad-spend-unknown": { alt: "A laptop showing ad spend rising while leads stay flat" },
+  "quiet-profile": { alt: "A phone showing a business profile with almost no posts", focus: "35% 50%" },
+  "quiet-storefront": { alt: "A well-kept shop front at dusk on an empty street" },
+  "no-show": { alt: "An empty client chair beside a calendar showing a missed appointment" },
+  "inbox-overload": { alt: "A screen showing an overflowing inbox beside a stack of unopened mail" },
+  "manual-entry": { alt: "A worker copying rows from a spreadsheet into a form by hand", focus: "45% 50%" },
+  "ad-testing": { alt: "A screen comparing four ad versions with the best one highlighted" },
+  "post-approval": { alt: "A laptop showing a drafted social post waiting for approval", focus: "40% 50%" },
+  "six-lines-hub": { alt: "A wall screen showing six services feeding into one central system", focus: "50% 45%" },
+  "assistant-team": { alt: "A video call with four remote assistants wearing headsets", focus: "45% 50%" },
+  "ai-office-assistant": { alt: "A screen where an inbox, a calendar and a to-do list are being handled automatically" },
   "office-night": {
     alt: "A dark executive office at night overlooking the city",
     focus: "48% 50%",
@@ -60,7 +75,7 @@ export const CARD_PHOTOS: Record<string, PhotoKey> = {
   "/ai/ai-office-staff": "paperwork-handled",
   "/ai/ai-dispatch-and-scheduling": "dispatch-map",
   "/ai/ai-customer-assistants": "customer-chat",
-  "/ai/ai-office-assistant": "paperwork-handled",
+  "/ai/ai-office-assistant": "ai-office-assistant",
   "/ai/ai-appointment-setter": "after-hours-call",
   "/ai/ai-medical-scheduling": "clinic-schedule",
   "/ai/ai-reminders-and-notifications": "reminder",
@@ -85,19 +100,19 @@ type PagePhotos = { problem?: PhotoKey; steps?: PhotoKey; connects: PhotoKey; fa
  * count too, which is why every FAQ here is the office at night.
  */
 export const PAGE_PHOTOS: Record<ServicePagePath, PagePhotos> = {
-  "/ai/ai-agents": { problem: "owner-night", connects: "ai-front-desk", faq: "office-night" },
-  "/ai/ai-office-staff": { problem: "paperwork-handled", connects: "one-system", faq: "office-night" },
-  "/ai/ai-dispatch-and-scheduling": { problem: "owner-night", connects: "dispatch-map", faq: "office-night" },
-  "/ai/ai-customer-assistants": { problem: "after-hours-call", connects: "one-system", faq: "office-night" },
-  "/ai/ai-office-assistant": { problem: "owner-night", steps: "ai-front-desk", connects: "one-system", faq: "office-night" },
-  "/ai/ai-appointment-setter": { problem: "owner-night", steps: "after-hours-call", connects: "one-system", faq: "office-night" },
-  "/ai/ai-medical-scheduling": { problem: "clinic-schedule", steps: "ai-front-desk", connects: "one-system", faq: "office-night" },
-  "/ai/ai-reminders-and-notifications": { steps: "reminder", connects: "one-system", faq: "office-night" },
-  "/ai/ai-lead-follow-up": { problem: "owner-night", steps: "follow-up-sequence", connects: "one-system", faq: "office-night" },
-  "/ai/ai-advertising-automation": { problem: "owner-night", connects: "one-system", faq: "office-night" },
-  "/ai/ai-social-media-automation": { problem: "owner-night", connects: "one-system", faq: "office-night" },
-  "/services/advertising": { problem: "follow-up-sequence", connects: "one-system", faq: "office-night" },
-  "/services/social-media": { problem: "owner-night", connects: "one-system", faq: "office-night" },
-  "/services/seo": { connects: "found-in-search", faq: "office-night" },
-  "/services/virtual-assistants": { problem: "owner-night", connects: "one-system", faq: "office-night" },
+  "/ai/ai-agents": { problem: "manual-entry", connects: "ai-front-desk", faq: "office-night" },
+  "/ai/ai-office-staff": { problem: "paperwork-handled", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-dispatch-and-scheduling": { problem: "schedule-chaos", connects: "dispatch-map", faq: "office-night" },
+  "/ai/ai-customer-assistants": { problem: "after-hours-call", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-office-assistant": { problem: "inbox-overload", steps: "ai-office-assistant", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-appointment-setter": { problem: "missed-calls", steps: "after-hours-call", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-medical-scheduling": { problem: "clinic-schedule", steps: "ai-front-desk", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-reminders-and-notifications": { problem: "no-show", steps: "reminder", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-lead-follow-up": { problem: "leads-waiting", steps: "follow-up-sequence", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-advertising-automation": { problem: "ad-spend-unknown", steps: "ad-testing", connects: "six-lines-hub", faq: "office-night" },
+  "/ai/ai-social-media-automation": { problem: "quiet-profile", steps: "post-approval", connects: "six-lines-hub", faq: "office-night" },
+  "/services/advertising": { problem: "ad-spend-unknown", connects: "six-lines-hub", faq: "office-night" },
+  "/services/social-media": { problem: "quiet-profile", connects: "six-lines-hub", faq: "office-night" },
+  "/services/seo": { problem: "quiet-storefront", connects: "found-in-search", faq: "office-night" },
+  "/services/virtual-assistants": { problem: "inbox-overload", connects: "six-lines-hub", faq: "office-night" },
 };

@@ -55,7 +55,7 @@ export default function CaseStudiesPage() {
         <BookACall />
       </Band>
 
-      <SixLinesBand tone="dark" title="The same six lines, in your company." photo="ai-front-desk" />
+      <SixLinesBand tone="dark" title="The same six lines, in your company." photo="six-lines-hub" />
 
       <CtaBand heading="Yours would start with one call." line="Tell us what's breaking. We'll tell you what we'd build first." />
     </div>

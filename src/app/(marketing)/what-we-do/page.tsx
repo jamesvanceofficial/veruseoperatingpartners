@@ -114,7 +114,7 @@ export default function WhatWeDoPage() {
         <MethodSteps photos={["ai-front-desk", "owner-chaos", "owner-in-control"]} />
       </Band>
 
-      <SixLinesBand title="Software and systems are one line of six." photo="virtual-assistant" />
+      <SixLinesBand title="Software and systems are one line of six." photo="six-lines-hub" />
 
       <CtaBand heading="Tell us what keeps breaking." line="One call. We'll tell you what we'd fix first." />
     </div>

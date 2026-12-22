@@ -53,7 +53,7 @@ export default function ServicesPage() {
 
       <Split tone="raised" photo="paperwork-handled" title="Help in the office." items={staffing.map((a) => ({ title: a.title, body: describeArea(a) }))} flip cta />
 
-      <Split tone="light" title={WHY_THROUGH_VERUS.title} lead={WHY_THROUGH_VERUS.summary} items={WHY_THROUGH_VERUS.points.map((p) => ({ title: p.title, body: p.description }))} cta />
+      <Split tone="light" photo="six-lines-hub" title={WHY_THROUGH_VERUS.title} lead={WHY_THROUGH_VERUS.summary} items={WHY_THROUGH_VERUS.points.map((p) => ({ title: p.title, body: p.description }))} cta />
 
       <Band>
         <BandHeading title="How every line of work starts" />

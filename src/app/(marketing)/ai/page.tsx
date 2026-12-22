@@ -78,7 +78,7 @@ export default function AiPage() {
         <BookACall />
       </Band>
 
-      <SixLinesBand title="AI is one of six things we do." photo="follow-the-steps" />
+      <SixLinesBand title="AI is one of six things we do." photo="six-lines-hub" />
 
       <CtaBand heading="Find out what AI should take first." line="One call. Tell us where the hours go." />
     </div>

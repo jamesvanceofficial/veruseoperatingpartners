@@ -145,6 +145,7 @@ export function BookACall({ className }: { className?: string }) {
 /** A photograph on one side; a heading and its short points (or anything else) on the other. `flip` puts the photo on the right. With no photo, the text stands alone. */
 export function Split({
   photo,
+  visual,
   title,
   lead,
   items,
@@ -155,6 +156,8 @@ export function Split({
   children,
 }: {
   photo?: PhotoKey;
+  /** In place of `photo`: any other visual, e.g. a real screenshot. */
+  visual?: React.ReactNode;
   title: string;
   lead?: string;
   items?: readonly { title: string; body?: string }[];
@@ -165,9 +168,13 @@ export function Split({
   children?: React.ReactNode;
 }) {
   return (
-    <Band tone={tone} id={id} className={photo ? "lg:grid lg:grid-cols-2 lg:items-center lg:gap-16" : undefined}>
-      {photo ? <Photo name={photo} className={cn("lg:aspect-auto lg:h-full lg:min-h-[420px]", flip && "lg:order-last")} /> : null}
-      <div className={cn("flex flex-col gap-8", !photo && "max-w-[880px]")}>
+    <Band tone={tone} id={id} className={photo || visual ? "lg:grid lg:grid-cols-2 lg:items-center lg:gap-16" : undefined}>
+      {visual ? (
+        <div className={cn(flip && "lg:order-last")}>{visual}</div>
+      ) : photo ? (
+        <Photo name={photo} className={cn("lg:aspect-auto lg:h-full lg:min-h-[420px]", flip && "lg:order-last")} />
+      ) : null}
+      <div className={cn("flex flex-col gap-8", !photo && !visual && "max-w-[880px]")}>
         <BandHeading title={title} lead={lead} className="sm:text-[46px]" />
         {items ? (
           <ul className="flex flex-col">
@@ -321,7 +328,7 @@ export function SixLinesBand({
   tone = "light",
   title = "One partner, six lines of business.",
   linked = true,
-  photo = "one-system",
+  photo = "six-lines-hub",
 }: {
   tone?: Tone;
   title?: string;

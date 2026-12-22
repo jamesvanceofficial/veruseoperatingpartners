@@ -2200,6 +2200,21 @@ case-study hero all lay out without one) until the owner supplies one.
 Known exceptions forced by the card mapping: `/ai` shows both office cards
 with `paperwork-handled`, and the medical card shows `clinic-schedule`
 wherever it is a related card.
+
+**Empty slots filled, repeats ended (Stage 57)** — supersedes Stage 56
+where they conflict. Fourteen more owner-supplied images in `photos.ts`
+(problem shots per AI/service page, `six-lines-hub` on every six-lines band
+and most "What it connects to" slots, `assistant-team`, `ai-office-assistant`
+and others). `owner-night` is only on Home and /start. `clinic-schedule` may
+appear wherever the AI medical scheduling card appears, and nowhere else.
+*Case studies use only real platform material*: `caseStudies.ts` `shots`
+are regions of the platform's own screenshot or frames of its own masked
+recording, cut into `public/images/platforms/shots/` (names and dollar
+figures blurred) and shown in the browser frame at their own shape
+(`Split visual`). Every study's hero is a shot; a shot wins over a photo in
+the same slot. Generated images never go in a case-study hero. An empty slot
+waits for a real screenshot from the owner — never fill it with a generated
+image.
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under

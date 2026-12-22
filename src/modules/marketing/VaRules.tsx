@@ -9,7 +9,7 @@ export function VaRules() {
   return (
     <>
       <Split tone="accent" photo="virtual-assistant" title="The rules, stated plainly." items={VA_RULES} cta />
-      <Split tone="light" title="Roles we place" items={others.map((o) => ({ title: o.title, body: describeArea(o) }))}>
+      <Split tone="light" photo="assistant-team" title="Roles we place" items={others.map((o) => ({ title: o.title, body: describeArea(o) }))}>
         <Tags items={roles} />
       </Split>
     </>
