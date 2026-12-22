@@ -54,7 +54,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <Split tone="light" photo="office-call" title="After you press submit" items={NEXT_STEPS} />
+      <Split tone="light" photo="partner-meeting" title="After you press submit" items={NEXT_STEPS} />
 
       <SixLinesBand tone="dark" title="What we can take on." />
     </div>

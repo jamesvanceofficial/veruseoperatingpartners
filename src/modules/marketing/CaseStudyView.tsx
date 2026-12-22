@@ -14,7 +14,7 @@ export function CaseStudyView({ study }: { study: CaseStudy }) {
         crumb={{ href: "/case-studies", label: "Case studies" }}
         title={study.h1}
         lead={study.lead}
-        visual={<Photo name={study.photos.hero} priority />}
+        visual={study.photos.hero ? <Photo name={study.photos.hero} priority /> : undefined}
         secondary={{ href: "#see-it-working", label: "See it working" }}
       />
 

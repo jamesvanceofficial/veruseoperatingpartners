@@ -85,7 +85,7 @@ export default function StartPage() {
           <SystemInMotion scenario="home" />
         </Band>
 
-        <Split tone="light" photo="office-call" title="When everything runs through you." items={RECOGNITION} cta />
+        <Split tone="light" photo="owner-night" title="When everything runs through you." items={RECOGNITION} cta />
 
         <OperatingPartnerBand />
 
@@ -94,7 +94,7 @@ export default function StartPage() {
           <MethodSteps />
         </Band>
 
-        <SixLinesBand linked={false} photo="site-crew" />
+        <SixLinesBand linked={false} photo="one-system" />
 
         <MidCta />
 
@@ -111,14 +111,14 @@ export default function StartPage() {
           </div>
         </Band>
 
-        <Split tone="raised" photo="team-laptops" title="Not ready to talk? Start with the free assessment." flip>
+        <Split tone="raised" photo="follow-the-steps" title="Not ready to talk? Start with the free assessment." flip>
           <CheckList items={SCAN_FACTS} />
           <LinkButton href={SCAN.href} variant="secondary" className="btn-lg self-start">
             {SCAN.label}
           </LinkButton>
         </Split>
 
-        <FaqBand items={START_FAQ} photo="office-desk" />
+        <FaqBand items={START_FAQ} photo="office-night" />
 
         <CtaBand heading="Find out what's holding the company back." line="One call with an operating partner. About 30 minutes." />
       </main>

@@ -41,7 +41,7 @@ export default function ServicesPage() {
 
       <MidCta />
 
-      <Split photo="team-laptops" title="Marketing and people, on top of the system." lead="Marketing starts whenever you like. Assistants are placed after a build, and you manage them day to day.">
+      <Split photo="social-calendar" title="Marketing and people, on top of the system." lead="Marketing starts whenever you like. Assistants are placed after a build, and you manage them day to day.">
         <LinkList
           cols={1}
           items={SERVICE_ROUTES.map((r) => {
@@ -51,9 +51,9 @@ export default function ServicesPage() {
         />
       </Split>
 
-      <Split tone="raised" photo="office-review" title="Help in the office." items={staffing.map((a) => ({ title: a.title, body: describeArea(a) }))} flip cta />
+      <Split tone="raised" photo="paperwork-handled" title="Help in the office." items={staffing.map((a) => ({ title: a.title, body: describeArea(a) }))} flip cta />
 
-      <Split tone="light" photo="site-crew" title={WHY_THROUGH_VERUS.title} lead={WHY_THROUGH_VERUS.summary} items={WHY_THROUGH_VERUS.points.map((p) => ({ title: p.title, body: p.description }))} cta />
+      <Split tone="light" title={WHY_THROUGH_VERUS.title} lead={WHY_THROUGH_VERUS.summary} items={WHY_THROUGH_VERUS.points.map((p) => ({ title: p.title, body: p.description }))} cta />
 
       <Band>
         <BandHeading title="How every line of work starts" />
@@ -61,7 +61,7 @@ export default function ServicesPage() {
         <BookACall />
       </Band>
 
-      <Split tone="raised" photo="office-pair" title="When each one can start" lead={SERVICES_PRICING_NOTE} items={SERVICE_TIMING.map((t) => ({ title: `${t.services}: ${t.label.toLowerCase()}`, body: t.description }))} flip />
+      <Split tone="raised" photo="appointment-confirmed" title="When each one can start" lead={SERVICES_PRICING_NOTE} items={SERVICE_TIMING.map((t) => ({ title: `${t.services}: ${t.label.toLowerCase()}`, body: t.description }))} flip />
 
       <CtaBand heading="Not sure which one you need?" line="That is what the call is for. Tell us what's breaking and we'll tell you where we'd start." />
     </div>

@@ -15,43 +15,43 @@ export const metadata = pageMetadata({ title: "What We Do: Software and Systems,
 const BUILD_CATEGORIES: { title: string; photo: PhotoKey; description: string; includes: string[] }[] = [
   {
     title: "Websites",
-    photo: "shop-checkout",
+    photo: "found-in-search",
     description: "A site built to generate and convert leads, not just describe the business.",
     includes: ["Fast and built for phones first", "A lead lands in the system, where someone sees it"],
   },
   {
     title: "Custom software",
-    photo: "engineer-laptop",
+    photo: "dispatch-map",
     description: "The system that runs the day: CRM, scheduling, tracking, billing, whatever the company needs.",
     includes: ["Built for the bottleneck we found", "One record instead of scattered spreadsheets", "Run by the team, not just the owner"],
   },
   {
     title: "Written processes",
-    photo: "drawing-plans",
+    photo: "follow-the-steps",
     description: "Step-by-step processes anyone on the team can follow, built into the systems they describe.",
     includes: ["Written from how the work really happens", "Clear enough for a new hire to follow"],
   },
   {
     title: "Dashboards",
-    photo: "two-screens",
+    photo: "one-system",
     description: "A clear view of what is happening in the company today.",
     includes: ["The numbers that predict trouble", "Pulled from the real records", "Checked in thirty seconds"],
   },
   {
     title: "Automations",
-    photo: "parcel-warehouse",
+    photo: "follow-up-sequence",
     description: "Repetitive work handled by the system instead of a person.",
     includes: ["Aimed at the tasks your people named", "Built to fail safely and visibly"],
   },
   {
     title: "Documentation",
-    photo: "paperwork",
+    photo: "paperwork-handled",
     description: "Everything written down, so the company doesn't depend on one person's memory.",
     includes: ["Pricing, process and who does what", "Organized so people can find it"],
   },
   {
     title: "Run every month",
-    photo: "meeting-room",
+    photo: "owner-leaving",
     description: "We stay on, keeping what we built running and current as the company changes.",
     includes: ["Hosting, uptime, security and backups handled", "Monthly hours for changes and new automations", "A regular system review"],
   },
@@ -88,7 +88,7 @@ export default function WhatWeDoPage() {
           </div>
           <BookACall />
         </div>
-        <Photo name="office-pair" />
+        <Photo name="partner-meeting" />
       </Band>
 
       <Band tone="light" id="software-and-systems">
@@ -111,10 +111,10 @@ export default function WhatWeDoPage() {
 
       <Band>
         <BandHeading title="How we work with you" />
-        <MethodSteps />
+        <MethodSteps photos={["ai-front-desk", "owner-chaos", "owner-in-control"]} />
       </Band>
 
-      <SixLinesBand title="Software and systems are one line of six." />
+      <SixLinesBand title="Software and systems are one line of six." photo="virtual-assistant" />
 
       <CtaBand heading="Tell us what keeps breaking." line="One call. We'll tell you what we'd fix first." />
     </div>

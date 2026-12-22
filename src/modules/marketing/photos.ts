@@ -1,97 +1,103 @@
 import type { ServicePagePath } from "./servicePages";
 
-// Stage 46 — every photograph on the public site. Real people and real
-// workplaces, from Unsplash (images.unsplash.com/photo-<id>, the free
-// Unsplash licence, same source as Stage 27), self-hosted as
-// public/images/photography/<key>-{640,1200}.webp. They show the kind of
-// work a section is about; none of them is a VERUS client, and no alt text
-// or caption may say or imply that one is. `id` records the source (null:
-// a Stage 27 file whose id was not recorded then).
+// Stage 56 — every image on the public site. Site imagery is generated for
+// VERUS to illustrate the text beside it. It shows no real person, client or
+// workplace, and no alt text, caption or copy may say or imply that it does.
+// Real proof is only the product videos, the platform screenshots and the
+// facts in home/platforms.ts and caseStudies.ts. New images are supplied by
+// the owner; do not add stock photos.
+//
+// Each is self-hosted as public/images/photography/<key>-{640,1200}.webp at
+// 16:9; `focus` is the object-position that keeps the subject in frame when
+// a slot crops it to another shape. `files` overrides the two paths (the
+// office at night reuses the Stage 53 background files).
+type PhotoEntry = { alt: string; focus?: string; files?: { small: [string, number]; large: [string, number] } };
+
 export const PHOTOS = {
-  "open-office": { id: "1497215728101-856f4ea42174", alt: "A bright open-plan office with people working at their desks" },
-  "meeting-room": { id: "1542744173-8e7e53415bb0", alt: "A team in a meeting room looking at a screen together" },
-  "team-laptops": { id: "1522071820081-009f0129c71c", alt: "A group of colleagues working on laptops around one table" },
-  "planning-wall": { id: "1552664730-d307ca884978", alt: "A woman arranging notes on a wall while her team looks on" },
-  "drawing-plans": { id: "1503387762-592deb58ef4e", alt: "A man marking up building plans at a wooden table" },
-  "site-crew": { id: "1504307651254-35680f356dfd", alt: "A construction crew in orange vests laying steel on a site" },
-  electrician: { id: "1621905251189-08b45d6a269e", alt: "An electrician in a hard hat testing a panel" },
-  cleaner: { id: "1581578731548-c64695cc6952", alt: "A cleaner in gloves working on a window" },
-  "engineer-laptop": { id: "1581091226825-a6a2a5aee158", alt: "An engineer checking a laptop among machinery" },
-  "dentist-patient": { id: "1606811841689-23dfddce3e95", alt: "A dentist showing a patient an X-ray on a screen" },
-  "dental-room": { id: "1629909613654-28e377c37b09", alt: "A clean, empty dental treatment room" },
-  "doctor-patient": { id: "1631217868264-e5b90bb7e133", alt: "A doctor talking with a patient in an exam room" },
-  "doctor-phone": { id: "1576091160399-112ba8d25d1d", alt: "A doctor in a white coat using a phone" },
-  "doctor-laptop": { id: "1576091160550-2173dba999ef", alt: "Hands typing on a laptop beside a stethoscope" },
-  "practice-staff": { id: "1538108149393-fbbd81895907", alt: "Medical staff walking down a bright corridor" },
-  "parcel-warehouse": { id: "1586528116311-ad8dd3c8310d", alt: "A busy warehouse floor stacked with parcels" },
-  welder: { id: "1504328345606-18bbc8c9d7d1", alt: "A welder at work with sparks flying" },
-  "truck-yard": { id: "1565793298595-6a879b1d9492", alt: "Trucks lined up in a freight yard, seen from above" },
-  "truck-road": { id: "1519003722824-194d4455a60c", alt: "A freight truck on a mountain road" },
-  "office-pair": { id: "1551836022-d5d88e9218df", alt: "Two women talking over a laptop at a meeting table" },
-  "office-review": { id: "1551836022-4c4c79ecde51", alt: "Two colleagues looking at a tablet together" },
-  "cafe-counter": { id: "1556740738-b6a63e27c4df", alt: "A customer paying at a cafe counter" },
-  "shop-checkout": { id: "1556742049-0cfed4f6a45d", alt: "A shop owner serving a customer at the checkout" },
-  "counter-service": { id: "1556745753-b2904692b3cd", alt: "A woman behind a counter smiling at a customer" },
-  "phone-and-laptop": { id: "1423666639041-f56000c27a9a", alt: "Someone checking a phone beside an open laptop" },
-  "desk-notes": { id: "1454165804606-c3d57bc86b40", alt: "Two people working through notes beside their laptops" },
-  paperwork: { id: "1554224155-6726b3ff858f", alt: "Invoices, forms and a calculator spread on a table" },
-  "office-call": { id: "1525182008055-f88b95ff7980", alt: "A man on the phone at his office desk" },
-  "team-tablet": { id: "1543269865-cbf427effbad", alt: "Four colleagues gathered around a tablet" },
-  "desk-help": { id: "1531482615713-2afd69097998", alt: "A woman helping a colleague at his screen" },
-  "woman-laptop": { id: "1485217988980-11786ced9454", alt: "A woman smiling at her laptop in a cafe" },
-  "two-screens": { id: "1542744094-3a31f272c490", alt: "A man working at a desk with two screens" },
-  kitchen: { id: "1600565193348-f74bd3c7ccdf", alt: "A chef at the stove in a working kitchen" },
-  workshop: { id: "1590496793929-36417d3117de", alt: "A craftsman finishing a tool in a workshop" },
-  // The Stage 27 set, cut to the same two sizes.
-  "construction-workers": { id: "1541888946425-d81bb19240f5", alt: "A row of construction workers looking over a building site" },
-  handshake: { id: null, alt: "Two people shaking hands in an office" },
-  "office-desk": { id: null, alt: "A man smiling at his laptop in an office" },
-  "service-van": { id: null, alt: "A road crew worker directing traffic beside a service truck" },
-  "warehouse-interior": { id: "1553413077-190dd305871c", alt: "A long warehouse aisle with full shelves" },
-  "whiteboard-discussion": { id: null, alt: "Two colleagues working through a plan at a whiteboard" },
-} as const;
+  "ai-front-desk": { alt: "A screen answering a customer, filling a calendar and taking a call at an empty front desk" },
+  "one-system": { alt: "A woman at one wide screen showing a pipeline, a schedule and paid invoices", focus: "42% 50%" },
+  "follow-the-steps": { alt: "A worker ticking off a checklist on a tablet while the owner's office sits empty", focus: "40% 50%" },
+  "ads-to-leads": { alt: "A video ad on a phone with new leads arriving on a laptop behind it" },
+  "found-in-search": { alt: "A phone showing a business at the top of a local search, outside its storefront", focus: "40% 50%" },
+  "virtual-assistant": { alt: "An assistant on a headset working in a business system, with the owner on a video call", focus: "55% 50%" },
+  "after-hours-call": { alt: "A desk phone answering a call by itself in a dark office while a booking appears on screen" },
+  "appointment-confirmed": { alt: "A phone showing a confirmed appointment", focus: "60% 50%" },
+  "clinic-schedule": { alt: "A receptionist greeting a patient beside a full appointment schedule", focus: "45% 50%" },
+  reminder: { alt: "A phone on a table showing an appointment reminder", focus: "60% 50%" },
+  "follow-up-sequence": { alt: "A laptop showing follow-up messages leading to a booked appointment", focus: "45% 50%" },
+  "dispatch-map": { alt: "A dispatch screen with routes on a map and jobs assigned, with service vans outside", focus: "60% 50%" },
+  "paperwork-handled": { alt: "A stack of paper forms beside a screen where the same documents are processed" },
+  "customer-chat": { alt: "A customer chatting with a business assistant on her phone outside a shop", focus: "50% 40%" },
+  "social-calendar": { alt: "A content calendar of scheduled posts with one published on a phone", focus: "40% 50%" },
+  "owner-night": { alt: "A business owner alone at a cluttered desk late at night" },
+  "owner-chaos": { alt: "A business owner on the phone while two employees wait with paperwork" },
+  "partner-meeting": { alt: "A business owner meeting two advisers at a screen of rising charts", focus: "40% 50%" },
+  "owner-in-control": { alt: "A business owner watching his numbers on a screen while his team works", focus: "45% 50%" },
+  "owner-leaving": { alt: "A business owner leaving the office at sunset while the team keeps working", focus: "55% 50%" },
+  "office-night": {
+    alt: "A dark executive office at night overlooking the city",
+    focus: "48% 50%",
+    files: { small: ["/images/backgrounds/office-night-1280.webp", 1280], large: ["/images/backgrounds/office-night-2560.webp", 2560] },
+  },
+} as const satisfies Record<string, PhotoEntry>;
 
 export type PhotoKey = keyof typeof PHOTOS;
 
+export function photoEntry(key: PhotoKey): PhotoEntry {
+  return PHOTOS[key];
+}
+
 /** The photo on a card that links to a page. */
 export const CARD_PHOTOS: Record<string, PhotoKey> = {
-  "/ai": "two-screens",
-  "/what-we-do": "engineer-laptop",
-  "/systems-and-support": "meeting-room",
-  "/ai/ai-agents": "two-screens",
-  "/ai/ai-office-staff": "paperwork",
-  "/ai/ai-dispatch-and-scheduling": "truck-yard",
-  "/ai/ai-customer-assistants": "counter-service",
-  "/ai/ai-office-assistant": "open-office",
-  "/ai/ai-appointment-setter": "office-call",
-  "/ai/ai-medical-scheduling": "doctor-patient",
-  "/ai/ai-reminders-and-notifications": "phone-and-laptop",
-  "/ai/ai-lead-follow-up": "desk-notes",
-  "/ai/ai-advertising-automation": "team-laptops",
-  "/ai/ai-social-media-automation": "kitchen",
-  "/services/advertising": "planning-wall",
-  "/services/social-media": "workshop",
-  "/services/seo": "cafe-counter",
-  "/services/virtual-assistants": "woman-laptop",
+  "/ai": "ai-front-desk",
+  "/what-we-do": "one-system",
+  "/systems-and-support": "follow-the-steps",
+  "/services/advertising": "ads-to-leads",
+  "/services/social-media": "social-calendar",
+  "/services/seo": "found-in-search",
+  "/services/virtual-assistants": "virtual-assistant",
+  "/ai/ai-agents": "ai-front-desk",
+  "/ai/ai-office-staff": "paperwork-handled",
+  "/ai/ai-dispatch-and-scheduling": "dispatch-map",
+  "/ai/ai-customer-assistants": "customer-chat",
+  "/ai/ai-office-assistant": "paperwork-handled",
+  "/ai/ai-appointment-setter": "after-hours-call",
+  "/ai/ai-medical-scheduling": "clinic-schedule",
+  "/ai/ai-reminders-and-notifications": "reminder",
+  "/ai/ai-lead-follow-up": "follow-up-sequence",
+  "/ai/ai-advertising-automation": "ads-to-leads",
+  "/ai/ai-social-media-automation": "social-calendar",
 };
 
-type PagePhotos = { problem: PhotoKey; steps?: PhotoKey; connects: PhotoKey; faq: PhotoKey };
+/** The six-lines cards (Home, Services) differ from CARD_PHOTOS in one place: "Social media and SEO" shows being found in search. */
+export const SIX_LINE_CARD_PHOTOS: Record<string, PhotoKey> = { ...CARD_PHOTOS, "/services/social-media": "found-in-search" };
 
-/** The photos down each AI and service page. No photo repeats within a page, its related cards included. */
+/** We build it / We fix it / You run it. */
+export const METHOD_PHOTOS: readonly [PhotoKey, PhotoKey, PhotoKey] = ["partner-meeting", "owner-chaos", "owner-in-control"];
+
+// A slot with no photo had none of the approved images that honestly shows
+// what its text says: it stays empty until the owner supplies one.
+type PagePhotos = { problem?: PhotoKey; steps?: PhotoKey; connects: PhotoKey; faq: PhotoKey };
+
+/**
+ * The photos down each AI and service page. No photo repeats within a page:
+ * the method photos (METHOD_PHOTOS) and the related cards (CARD_PHOTOS)
+ * count too, which is why every FAQ here is the office at night.
+ */
 export const PAGE_PHOTOS: Record<ServicePagePath, PagePhotos> = {
-  "/ai/ai-agents": { problem: "warehouse-interior", connects: "open-office", faq: "office-pair" },
-  "/ai/ai-office-staff": { problem: "paperwork", connects: "desk-notes", faq: "office-pair" },
-  "/ai/ai-dispatch-and-scheduling": { problem: "truck-road", connects: "electrician", faq: "site-crew" },
-  "/ai/ai-customer-assistants": { problem: "shop-checkout", connects: "phone-and-laptop", faq: "cafe-counter" },
-  "/ai/ai-office-assistant": { problem: "open-office", steps: "desk-notes", connects: "drawing-plans", faq: "office-pair" },
-  "/ai/ai-appointment-setter": { problem: "office-call", steps: "electrician", connects: "cleaner", faq: "office-pair" },
-  "/ai/ai-medical-scheduling": { problem: "dentist-patient", steps: "doctor-phone", connects: "doctor-laptop", faq: "practice-staff" },
-  "/ai/ai-reminders-and-notifications": { problem: "dental-room", steps: "phone-and-laptop", connects: "truck-road", faq: "cleaner" },
-  "/ai/ai-lead-follow-up": { problem: "desk-notes", steps: "drawing-plans", connects: "shop-checkout", faq: "office-pair" },
-  "/ai/ai-advertising-automation": { problem: "team-laptops", steps: "two-screens", connects: "shop-checkout", faq: "cafe-counter" },
-  "/ai/ai-social-media-automation": { problem: "kitchen", steps: "site-crew", connects: "welder", faq: "woman-laptop" },
-  "/services/advertising": { problem: "shop-checkout", connects: "desk-notes", faq: "office-pair" },
-  "/services/social-media": { problem: "welder", connects: "cleaner", faq: "electrician" },
-  "/services/seo": { problem: "electrician", connects: "shop-checkout", faq: "cleaner" },
-  "/services/virtual-assistants": { problem: "open-office", connects: "office-call", faq: "office-pair" },
+  "/ai/ai-agents": { problem: "owner-night", connects: "ai-front-desk", faq: "office-night" },
+  "/ai/ai-office-staff": { problem: "paperwork-handled", connects: "one-system", faq: "office-night" },
+  "/ai/ai-dispatch-and-scheduling": { problem: "owner-night", connects: "dispatch-map", faq: "office-night" },
+  "/ai/ai-customer-assistants": { problem: "after-hours-call", connects: "one-system", faq: "office-night" },
+  "/ai/ai-office-assistant": { problem: "owner-night", steps: "ai-front-desk", connects: "one-system", faq: "office-night" },
+  "/ai/ai-appointment-setter": { problem: "owner-night", steps: "after-hours-call", connects: "one-system", faq: "office-night" },
+  "/ai/ai-medical-scheduling": { problem: "clinic-schedule", steps: "ai-front-desk", connects: "one-system", faq: "office-night" },
+  "/ai/ai-reminders-and-notifications": { steps: "reminder", connects: "one-system", faq: "office-night" },
+  "/ai/ai-lead-follow-up": { problem: "owner-night", steps: "follow-up-sequence", connects: "one-system", faq: "office-night" },
+  "/ai/ai-advertising-automation": { problem: "owner-night", connects: "one-system", faq: "office-night" },
+  "/ai/ai-social-media-automation": { problem: "owner-night", connects: "one-system", faq: "office-night" },
+  "/services/advertising": { problem: "follow-up-sequence", connects: "one-system", faq: "office-night" },
+  "/services/social-media": { problem: "owner-night", connects: "one-system", faq: "office-night" },
+  "/services/seo": { connects: "found-in-search", faq: "office-night" },
+  "/services/virtual-assistants": { problem: "owner-night", connects: "one-system", faq: "office-night" },
 };

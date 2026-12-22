@@ -60,7 +60,7 @@ export default function AiPage() {
         </div>
       </Band>
 
-      <Split tone="light" photo="office-review" title="AI you can check." items={PRINCIPLES} flip cta />
+      <Split tone="light" photo="one-system" title="AI you can check." items={PRINCIPLES} flip cta />
 
       <Band tone="raised">
         <BandHeading title="How we put AI to work" />
@@ -78,7 +78,7 @@ export default function AiPage() {
         <BookACall />
       </Band>
 
-      <SixLinesBand title="AI is one of six things we do." />
+      <SixLinesBand title="AI is one of six things we do." photo="follow-the-steps" />
 
       <CtaBand heading="Find out what AI should take first." line="One call. Tell us where the hours go." />
     </div>

@@ -190,9 +190,9 @@ export default async function TheAssessmentPage() {
       </section>
 
       {/* OBJECTIONS — honest, brief answers to what actually stops an owner from booking */}
-      <FaqBand items={OBJECTIONS} photo="office-pair" title="What owners ask before booking" />
+      <FaqBand items={OBJECTIONS} photo="partner-meeting" title="What owners ask before booking" />
 
-      <Split photo="office-desk" title="Not ready for the full Business Assessment? Start with the free assessment." lead="A shorter, no-cost version that still gives you a real score in minutes." flip>
+      <Split photo="office-night" title="Not ready for the full Business Assessment? Start with the free assessment." lead="A shorter, no-cost version that still gives you a real score in minutes." flip>
         <LinkButton href="/scan" variant="primary" className="btn-lg self-start">
           Get your free assessment
         </LinkButton>

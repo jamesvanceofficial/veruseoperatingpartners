@@ -30,8 +30,8 @@ export type CaseStudy = {
   staffed?: true;
   /** The public website, only for a platform anyone can open without a login. */
   liveUrl?: string;
-  /** Kinds of work, never the client. No photo repeats within a page. */
-  photos: { hero: PhotoKey; problem: PhotoKey; built: PhotoKey; run: PhotoKey };
+  /** Kinds of work, never the client, and never a person: every slot here sits beside a real client's story. No photo repeats within a page; an empty slot had no honest match. */
+  photos: { hero?: PhotoKey; problem?: PhotoKey; built?: PhotoKey; run?: PhotoKey };
 };
 
 export const CASE_STUDIES: CaseStudy[] = [
@@ -59,7 +59,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Invoicing that applies the rate card itself",
     ],
     run: ["Pipeline, schedule and open tickets sit on one screen.", "Every job carries its own cost and profit as it happens."],
-    photos: { hero: "engineer-laptop", problem: "paperwork", built: "electrician", run: "team-tablet" },
+    photos: { problem: "paperwork-handled" },
   },
   {
     slug: "rbl-safety",
@@ -97,7 +97,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Pay and billing come from one record, so they can't disagree.",
     ],
     staffed: true,
-    photos: { hero: "two-screens", problem: "office-call", built: "service-van", run: "desk-help" },
+    photos: { hero: "after-hours-call", problem: "paperwork-handled" },
   },
   {
     slug: "etrax",
@@ -122,7 +122,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Fee reconciliation and claims",
     ],
     run: ["The owner wakes to a written brief.", "A short list of decisions is waiting on a yes.", "Nothing moves money until somebody approves it."],
-    photos: { hero: "parcel-warehouse", problem: "shop-checkout", built: "warehouse-interior", run: "desk-notes" },
+    photos: { hero: "office-night" },
   },
   {
     slug: "verus-trading",
@@ -139,7 +139,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     built: ["A scanner", "An analyzer", "Backtesting", "Defined setups and strategies", "A track record that grades every call the system makes"],
     run: ["Every call is scored and kept, win or lose.", "Performance becomes a record instead of a story."],
-    photos: { hero: "office-review", problem: "meeting-room", built: "two-screens", run: "whiteboard-discussion" },
+    photos: {},
   },
   {
     slug: "verus-trading-bot",
@@ -154,7 +154,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     built: ["A product site", "Pricing and checkout", "Licensing", "Member accounts", "Signed agreements", "A referral program", "A members' community"],
     run: ["It sells and renews without a phone call.", "Subscribers pay monthly whether or not anyone worked that day."],
     liveUrl: "https://verustradingbot.com",
-    photos: { hero: "woman-laptop", problem: "phone-and-laptop", built: "team-laptops", run: "open-office" },
+    photos: {},
   },
   {
     slug: "radiant-moments",
@@ -186,7 +186,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "A team member can run the follow-up and closing, so it no longer depends on the owner handling every inquiry.",
     ],
     liveUrl: "https://myradiantmoments.com",
-    photos: { hero: "counter-service", problem: "office-pair", built: "planning-wall", run: "office-desk" },
+    photos: { hero: "appointment-confirmed", built: "follow-up-sequence" },
   },
 ];
 

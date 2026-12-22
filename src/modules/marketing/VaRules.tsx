@@ -8,8 +8,8 @@ export function VaRules() {
   const others = ["personal-assistants", "administration"].map(area);
   return (
     <>
-      <Split tone="accent" photo="woman-laptop" title="The rules, stated plainly." items={VA_RULES} cta />
-      <Split tone="light" photo="team-laptops" title="Roles we place" items={others.map((o) => ({ title: o.title, body: describeArea(o) }))} flip>
+      <Split tone="accent" photo="virtual-assistant" title="The rules, stated plainly." items={VA_RULES} cta />
+      <Split tone="light" title="Roles we place" items={others.map((o) => ({ title: o.title, body: describeArea(o) }))}>
         <Tags items={roles} />
       </Split>
     </>

@@ -20,7 +20,7 @@ const AFTER = [
   { title: "Supported after handover", body: `The first ${STABILIZATION_PERIOD_DAYS} days after handover are part of the build. Then it moves to a monthly plan, and we keep supporting and improving it.` },
 ];
 
-const TIER_PHOTOS: Record<string, PhotoKey> = { foundation: "electrician", growth: "open-office", enterprise: "parcel-warehouse" };
+const TIER_PHOTOS: Record<string, PhotoKey> = { foundation: "one-system", growth: "follow-the-steps", enterprise: "dispatch-map" };
 
 export default function BuildsPage() {
   return (
@@ -68,13 +68,13 @@ export default function BuildsPage() {
         <MethodSteps />
       </Band>
 
-      <Split tone="raised" photo="site-crew" title="What you can count on" items={AFTER} cta>
+      <Split tone="raised" photo="owner-leaving" title="What you can count on" items={AFTER} cta>
         <Link href="/systems-and-support" className="self-start py-1 text-[17px] font-semibold underline underline-offset-4">
           See what we support every month
         </Link>
       </Split>
 
-      <SixLinesBand title="What a build can draw on." />
+      <SixLinesBand title="What a build can draw on." photo="ai-front-desk" />
 
       <CtaBand heading="Find out what we'd build first." line="One call. You describe what's breaking, and we tell you where we'd start." />
     </div>

@@ -4,7 +4,6 @@ import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { hasVideo } from "@/modules/marketing/home/PlatformShot";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
-import { Photo } from "@/modules/marketing/Photo";
 import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
@@ -19,7 +18,6 @@ export default function CaseStudiesPage() {
       <PageHero
         title="Six platforms, and the problem behind each."
         lead="What was going wrong, what we built, how it runs day to day, and the real system working."
-        visual={<Photo name="planning-wall" priority />}
         secondary={{ href: "#studies", label: "See all six" }}
       />
 
@@ -57,7 +55,7 @@ export default function CaseStudiesPage() {
         <BookACall />
       </Band>
 
-      <SixLinesBand tone="dark" title="The same six lines, in your company." />
+      <SixLinesBand tone="dark" title="The same six lines, in your company." photo="ai-front-desk" />
 
       <CtaBand heading="Yours would start with one call." line="Tell us what's breaking. We'll tell you what we'd build first." />
     </div>

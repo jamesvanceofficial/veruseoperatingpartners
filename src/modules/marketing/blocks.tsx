@@ -6,7 +6,7 @@ import { FaqJsonLd } from "./seo";
 import { HeroCompass } from "./HeroCompass";
 import { LeadForm } from "./LeadForm";
 import { Photo } from "./Photo";
-import { CARD_PHOTOS, type PhotoKey } from "./photos";
+import { CARD_PHOTOS, METHOD_PHOTOS, SIX_LINE_CARD_PHOTOS, type PhotoKey } from "./photos";
 import { hasVideo, PlatformShot } from "./home/PlatformShot";
 import type { Platform } from "./home/platforms";
 import { caseStudyPath } from "./caseStudies";
@@ -142,7 +142,7 @@ export function BookACall({ className }: { className?: string }) {
   );
 }
 
-/** A photograph on one side; a heading and its short points (or anything else) on the other. `flip` puts the photo on the right. */
+/** A photograph on one side; a heading and its short points (or anything else) on the other. `flip` puts the photo on the right. With no photo, the text stands alone. */
 export function Split({
   photo,
   title,
@@ -154,7 +154,7 @@ export function Split({
   cta = false,
   children,
 }: {
-  photo: PhotoKey;
+  photo?: PhotoKey;
   title: string;
   lead?: string;
   items?: readonly { title: string; body?: string }[];
@@ -165,9 +165,9 @@ export function Split({
   children?: React.ReactNode;
 }) {
   return (
-    <Band tone={tone} id={id} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
-      <Photo name={photo} className={cn("lg:aspect-auto lg:h-full lg:min-h-[420px]", flip && "lg:order-last")} />
-      <div className="flex flex-col gap-8">
+    <Band tone={tone} id={id} className={photo ? "lg:grid lg:grid-cols-2 lg:items-center lg:gap-16" : undefined}>
+      {photo ? <Photo name={photo} className={cn("lg:aspect-auto lg:h-full lg:min-h-[420px]", flip && "lg:order-last")} /> : null}
+      <div className={cn("flex flex-col gap-8", !photo && "max-w-[880px]")}>
         <BandHeading title={title} lead={lead} className="sm:text-[46px]" />
         {items ? (
           <ul className="flex flex-col">
@@ -187,7 +187,7 @@ export function Split({
 }
 
 /** What an operating partner is: the three locked lines beside a photo. */
-export function OperatingPartnerBand({ photo = "office-pair", title = "What an operating partner is" }: { photo?: PhotoKey; title?: string }) {
+export function OperatingPartnerBand({ photo = "owner-leaving", title = "What an operating partner is" }: { photo?: PhotoKey; title?: string }) {
   return (
     <Band tone="accent" className="lg:grid lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
       <div className="flex flex-col gap-6">
@@ -221,16 +221,14 @@ export function Columns({ items, cols = 3 }: { items: readonly { title: string; 
   );
 }
 
-const METHOD_PHOTOS: PhotoKey[] = ["whiteboard-discussion", "desk-help", "team-tablet"];
-
-/** We build it / We fix it / You run it, each with its photo, and page-specific copy where given. */
-export function MethodSteps({ build, fix, run }: { build?: string; fix?: string; run?: string }) {
+/** We build it / We fix it / You run it, each with its photo, and page-specific copy where given. `photos` replaces METHOD_PHOTOS where a page already shows one of them. */
+export function MethodSteps({ build, fix, run, photos = METHOD_PHOTOS }: { build?: string; fix?: string; run?: string; photos?: readonly [PhotoKey, PhotoKey, PhotoKey] }) {
   const bodies = [build, fix, run];
   return (
     <ol className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
       {METHOD.map((m, i) => (
         <li key={m.n} className="flex flex-col gap-4">
-          <Photo name={METHOD_PHOTOS[i]} sizes="(min-width: 768px) 400px, 100vw" className="aspect-[3/2]" />
+          <Photo name={photos[i]} sizes="(min-width: 768px) 400px, 100vw" className="aspect-[3/2]" />
           <h3 className="pt-1 text-[32px] leading-none sm:text-[40px]">{m.title}</h3>
           <p className="max-w-[46ch] text-[17px] leading-relaxed text-[var(--muted)]">{bodies[i] ?? m.summary}</p>
         </li>
@@ -280,8 +278,8 @@ export function LinkList({ items, cols = 2 }: { cols?: 1 | 2; items: readonly { 
 }
 
 /** One card that is entirely a link, with the photo its page has in CARD_PHOTOS. */
-export function LinkCard({ href, title, body, linkLabel, featured }: { href: string; title: string; body: string; linkLabel?: string; featured?: boolean }) {
-  const photo = CARD_PHOTOS[href];
+export function LinkCard({ href, title, body, linkLabel, featured, photos = CARD_PHOTOS }: { href: string; title: string; body: string; linkLabel?: string; featured?: boolean; photos?: Record<string, PhotoKey> }) {
+  const photo = photos[href];
   return (
     <Link
       href={href}
@@ -311,7 +309,7 @@ export function SixLineCards() {
     <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {SIX_LINES.map((l, i) => (
         <li key={l.title}>
-          <LinkCard href={l.href} title={l.title} body={l.short} linkLabel={l.linkLabel} featured={i === 0} />
+          <LinkCard href={l.href} title={l.title} body={l.short} linkLabel={l.linkLabel} featured={i === 0} photos={SIX_LINE_CARD_PHOTOS} />
         </li>
       ))}
     </ul>
@@ -323,7 +321,7 @@ export function SixLinesBand({
   tone = "light",
   title = "One partner, six lines of business.",
   linked = true,
-  photo = "handshake",
+  photo = "one-system",
 }: {
   tone?: Tone;
   title?: string;

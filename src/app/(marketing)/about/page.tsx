@@ -3,7 +3,6 @@ import { OperatorDiagram } from "@/modules/marketing/AboutIcons";
 import { CtaBand } from "@/modules/marketing/home/CtaBand";
 import { DiagramHero } from "@/modules/marketing/DiagramHero";
 import { IDENTITY } from "@/modules/marketing/positioning";
-import { Photo } from "@/modules/marketing/Photo";
 import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
@@ -50,7 +49,6 @@ export default function AboutPage() {
       <Band tone="light" className="lg:grid lg:grid-cols-[1fr_1.7fr] lg:items-start lg:gap-16">
         <div className="flex flex-col gap-8">
           <BandHeading title="An operator's background." className="sm:text-[46px]" />
-          <Photo name="construction-workers" />
         </div>
         {/* The approved bio, word for word; only the line breaks are ours. */}
         <div className="flex flex-col gap-7">
@@ -67,7 +65,7 @@ export default function AboutPage() {
         </div>
       </Band>
 
-      <Split photo="truck-yard" title="Experience across" flip>
+      <Split title="Experience across">
         <Tags items={SECTORS} />
         <h2 className="pt-4 text-[30px] leading-tight sm:text-[38px]">Core capabilities</h2>
         <Tags items={CAPABILITIES} />

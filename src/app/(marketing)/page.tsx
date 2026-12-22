@@ -24,22 +24,22 @@ const HOW_WE_HELP: { title: string; body: string; photo: PhotoKey }[] = [
   {
     title: "Everything goes through me.",
     body: "We move those decisions into a system with rules, so the business runs when you're not in it.",
-    photo: "office-call",
+    photo: "owner-night",
   },
   {
     title: "I don't trust my own numbers.",
     body: "We put jobs, payroll and billing on one record, so cost, profit and what's owed stop being opinions.",
-    photo: "paperwork",
+    photo: "paperwork-handled",
   },
   {
     title: "We grew and it broke.",
     body: "What worked at ten people collapses at forty. We rebuild the operating layer underneath.",
-    photo: "construction-workers",
+    photo: "dispatch-map",
   },
   {
     title: "My people are doing robot work.",
     body: "We automate the repeatable parts and document the rest, so a new hire is useful in a week.",
-    photo: "desk-notes",
+    photo: "follow-up-sequence",
   },
 ];
 
@@ -94,7 +94,7 @@ export default function HomePage() {
       </Band>
 
       {/* The short version of the /ai section */}
-      <Split tone="raised" id="ai-jobs" photo="open-office" title="What AI can take off your plate" cta>
+      <Split tone="raised" id="ai-jobs" photo="after-hours-call" title="What AI can take off your plate" cta>
         <ul className="flex flex-col">
           {[...AI_USE_CASE_PAGES.map((p) => ({ href: p.path, title: p.name })), { href: "/ai", title: "All the AI we build" }].map((l) => (
             <li key={l.href} className="border-t border-[var(--hairline-strong)]">
@@ -187,7 +187,7 @@ export default function HomePage() {
       {/* WHAT HAPPENS NEXT — light */}
       <section id="next-steps" className="mkt-light">
         <div className="page-container grid grid-cols-1 gap-12 py-20 sm:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <Photo name="handshake" className="lg:aspect-auto lg:h-full lg:min-h-[420px]" />
+          <Photo name="appointment-confirmed" className="lg:aspect-auto lg:h-full lg:min-h-[420px]" />
           <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4">
             <h2 className="text-[36px] leading-[1.02] sm:text-[52px]">What happens next.</h2>

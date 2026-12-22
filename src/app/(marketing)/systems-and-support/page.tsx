@@ -41,7 +41,7 @@ export default function SystemsAndSupportPage() {
         visual={<SystemInMotion scenario="processes" />}
       />
 
-      <Split tone="light" photo="drawing-plans" title="How the work gets done, out of your head." items={WHAT_CHANGES} cta />
+      <Split tone="light" photo="follow-the-steps" title="How the work gets done, out of your head." items={WHAT_CHANGES} cta />
 
       <Band>
         <BandHeading title="How we build them" />
@@ -61,7 +61,7 @@ export default function SystemsAndSupportPage() {
             />
             <BookACall />
           </div>
-          <Photo name="desk-notes" />
+          <Photo name="owner-leaving" />
         </div>
         <div className="flex flex-col gap-5">
           {SUPPORT_TIERS.filter((t) => t !== "custom").map((tier) => {

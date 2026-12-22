@@ -46,7 +46,7 @@ export function ServicePageView({ page, hub, extra }: { page: ServicePage; hub: 
         <Band className="lg:grid lg:grid-cols-[1fr_1.25fr] lg:items-start lg:gap-16">
           <div className="flex flex-col gap-8">
             <BandHeading title={page.steps.title} className="sm:text-[46px]" />
-            <Photo name={photos.steps!} />
+            {photos.steps ? <Photo name={photos.steps} /> : null}
             <BookACall />
           </div>
           <StepList items={page.steps.items} />

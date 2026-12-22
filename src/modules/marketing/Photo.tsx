@@ -1,7 +1,7 @@
 import { cn } from "@/shared/ui/cn";
-import { PHOTOS, type PhotoKey } from "./photos";
+import { photoEntry, type PhotoKey } from "./photos";
 
-/** A photograph from photos.ts: 4:3 source, cropped to the slot, lazy unless `priority`. `sizes` should match the slot's real width. */
+/** An image from photos.ts: 16:9 source, cropped to the slot around its focus, lazy unless `priority`. `sizes` should match the slot's real width. */
 export function Photo({
   name,
   className,
@@ -16,18 +16,20 @@ export function Photo({
   /** On a card whose title already says what it is. */
   decorative?: boolean;
 }) {
-  const src = `/images/photography/${name}`;
+  const entry = photoEntry(name);
+  const [small, large] = entry.files ? [entry.files.small, entry.files.large] : ([[`/images/photography/${name}-640.webp`, 640], [`/images/photography/${name}-1200.webp`, 1200]] as const);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`${src}-1200.webp`}
-      srcSet={`${src}-640.webp 640w, ${src}-1200.webp 1200w`}
+      src={large[0]}
+      srcSet={`${small[0]} ${small[1]}w, ${large[0]} ${large[1]}w`}
       sizes={sizes}
       width={1200}
-      height={900}
-      alt={decorative ? "" : PHOTOS[name].alt}
+      height={675}
+      alt={decorative ? "" : entry.alt}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
+      style={entry.focus ? { objectPosition: entry.focus } : undefined}
       className={cn("block aspect-[4/3] w-full rounded-[20px] object-cover", className)}
     />
   );

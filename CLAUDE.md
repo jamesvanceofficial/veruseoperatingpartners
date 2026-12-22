@@ -1986,11 +1986,7 @@ carries the same compass in black.
 1440x900) between them. `BookACall` is the inline button, `MidCta` the
 mid-page band, `CtaBand` the closing one.
 
-*Photos*: every photo is an entry in `photos.ts` (Unsplash id and alt text)
-with `<key>-640.webp` and `<key>-1200.webp`, rendered by `Photo.tsx`.
-`PAGE_PHOTOS` and `CARD_PHOTOS` assign them; no photo repeats within a page.
-They show a kind of work, never a VERUS client: don't caption one as if it
-did. A new section needs a photo or a moving visual: use `Split`.
+*Photos*: superseded by Stage 56 (site imagery) below.
 
 *Video*: Home's "See it running" shows the three recordings under the hero.
 `PlatformBand` shows one platform beside a short note; a detail page whose
@@ -2180,6 +2176,30 @@ sent every clicked link's full address, so a click on the results-call
 button (or the "Reschedule or cancel" link after booking on `/book`) sent
 the private token to Meta. Only PageView, Lead and Schedule are sent.
 
+
+**Site imagery (Stage 56) — standing rule.** Site imagery is generated for
+VERUS to illustrate the text beside it. It shows no real person, client or
+workplace, and no alt text, caption or copy may say or imply that it does.
+Real proof is only the product videos, the platform screenshots and the
+facts in `platforms.ts` / `caseStudies.ts`. New images are supplied by the
+owner; never add stock photos. Every image is an entry in `photos.ts` (key,
+alt text, optional `focus` object-position) with `<key>-640.webp` and
+`<key>-1200.webp` (16:9) in `public/images/photography/`; `office-night`
+reuses the Stage 53 files under `public/images/backgrounds/` via `files`.
+`PhotoKey` is the strict key list, so a missing image fails the build.
+`CARD_PHOTOS` (cards that link to a page), `SIX_LINE_CARD_PHOTOS` (the
+six-lines cards on Home and /services: Social media and SEO shows
+`found-in-search`), `METHOD_PHOTOS` (We build it / We fix it / You run it;
+`MethodSteps photos` overrides it on one page) and `PAGE_PHOTOS` (AI and
+service pages) assign them; page-level props cover the rest. Rules: no image
+repeats on a page, cards and method photos included; `clinic-schedule`
+only for the medical page; never a person beside a real client's story,
+so case-study slots use only images with no person in them. A slot with no
+honest match has no photo (`Split`, the service-page steps band and the
+case-study hero all lay out without one) until the owner supplies one.
+Known exceptions forced by the card mapping: `/ai` shows both office cards
+with `paperwork-handled`, and the medical card shows `clinic-schedule`
+wherever it is a related card.
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
