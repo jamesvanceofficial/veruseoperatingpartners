@@ -26,22 +26,22 @@ export default async function OrganizationLayout({
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/organizations" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/organizations" className="back-link">
             ← Organizations
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{org.name}</h1>
-          <div className="mt-1.5 flex items-center gap-2">
-            <Badge tone="gold">{ORG_TYPE_LABELS[org.type]}</Badge>
+          <h1 className="page-title">{org.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge tone="accent">{ORG_TYPE_LABELS[org.type]}</Badge>
             <Badge tone={org.status === "active" ? "green" : "neutral"}>{ORG_STATUS_LABELS[org.status]}</Badge>
           </div>
         </div>
         {canEdit ? <LinkButton href={`/organizations/${id}/edit`}>Edit organization</LinkButton> : null}
       </div>
 
-      <OrganizationTabs orgId={id} />
+      <OrganizationTabs orgId={id} staff={canEdit} />
 
       {children}
     </div>

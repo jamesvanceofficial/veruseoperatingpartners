@@ -33,7 +33,7 @@ export function GenerateProjectsButton({ buildPackageId }: { buildPackageId: str
       <Button type="button" variant="primary" loading={loading} onClick={handleClick}>
         Generate Projects
       </Button>
-      {error ? <p className="text-[11.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
     </div>
   );
 }

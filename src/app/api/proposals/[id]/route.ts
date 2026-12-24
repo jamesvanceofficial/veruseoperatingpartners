@@ -4,6 +4,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull } from "@/shared/format";
 import { updateProposal, deleteProposal } from "@/modules/proposals/data";
 import { PROPOSAL_STATUSES, PAYMENT_TERMS } from "@/modules/proposals/types";
+import { amount, day, firstProblem, text } from "@/shared/validate";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -11,6 +12,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    companyName: text("Company name"),
+    proposalDate: day("Proposal date", { required: true }),
+    buildPrice: amount("Build price"),
+    firstYearValue: amount("Combined first-year value"),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   const patch: Parameters<typeof updateProposal>[2] = {};
   if (body?.companyName !== undefined) patch.companyName = String(body.companyName).trim();

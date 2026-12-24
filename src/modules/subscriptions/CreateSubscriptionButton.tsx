@@ -34,10 +34,10 @@ export function CreateSubscriptionButton({ buildPackageId }: { buildPackageId: s
 
   return (
     <div className="flex flex-col gap-2">
-      <Button type="button" variant="primary" loading={loading} onClick={handleClick} className="self-start px-5 py-2 text-[13px]">
+      <Button type="button" variant="primary" loading={loading} onClick={handleClick} className="self-start px-5 py-2 text-[14px]">
         Create Subscription
       </Button>
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
     </div>
   );
 }

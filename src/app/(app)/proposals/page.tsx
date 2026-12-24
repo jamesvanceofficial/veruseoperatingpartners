@@ -3,6 +3,7 @@ import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
+import { requireStaffPage } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { listOrgOptions } from "@/modules/organizations/data";
 import { listProposals } from "@/modules/proposals/data";
@@ -16,6 +17,7 @@ export default async function ProposalsPage({
 }: {
   searchParams: Promise<{ org?: string; status?: string }>;
 }) {
+  await requireStaffPage();
   const params = await searchParams;
 
   let rows: ProposalListRow[] = [];
@@ -57,7 +59,7 @@ export default async function ProposalsPage({
             Filter
           </Button>
           {hasFilters ? (
-            <Link href="/proposals" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href="/proposals" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
             </Link>
           ) : null}
@@ -77,6 +79,8 @@ export default async function ProposalsPage({
               ? "Try a different filter or clear it."
               : "Generate one from a completed Full Assessment's report."
           }
+          actionLabel={!hasFilters ? "Open the assessments" : undefined}
+          actionHref="/business-assessments?type=full"
         />
       ) : (
         <ProposalListTable rows={rows} />

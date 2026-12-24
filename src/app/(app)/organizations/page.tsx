@@ -40,26 +40,29 @@ export default async function OrganizationsPage({
     {
       key: "name",
       header: "Name",
+      sort: (row) => row.name,
       render: (row) => (
-        <Link href={`/organizations/${row.id}`} className="font-medium text-[var(--cream)] hover:text-[var(--gold-light)]">
+        <Link href={`/organizations/${row.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent-text)]">
           {row.name}
         </Link>
       ),
     },
-    { key: "type", header: "Type", render: (row) => <Badge tone="gold">{ORG_TYPE_LABELS[row.type]}</Badge> },
-    { key: "industry", header: "Industry", render: (row) => row.industry ?? "—" },
-    { key: "ownerName", header: "Owner", render: (row) => row.ownerName ?? "—" },
+    { key: "type", header: "Type", sort: (row) => ORG_TYPE_LABELS[row.type], render: (row) => <Badge tone="accent">{ORG_TYPE_LABELS[row.type]}</Badge> },
+    { key: "industry", header: "Industry", sort: (row) => row.industry, render: (row) => row.industry ?? "—" },
+    { key: "ownerName", header: "Owner", sort: (row) => row.ownerName, render: (row) => row.ownerName ?? "—" },
     {
       key: "latestScore",
       header: "Enterprise Score",
+      sort: (row) => row.latestScore,
       render: (row) => (row.latestScore !== null ? `${row.latestScore} · ${row.latestBand ?? "—"}` : "—"),
     },
     {
       key: "healthStatus",
       header: "Client Health",
+      sort: (row) => row.healthStatus,
       render: (row) => (row.healthStatus ? <Badge tone={row.healthStatus}>{HEALTH_LABELS[row.healthStatus]}</Badge> : "—"),
     },
-    { key: "mrr", header: "MRR", align: "right", render: (row) => formatCurrency(row.mrr) },
+    { key: "mrr", header: "MRR", align: "right", sort: (row) => row.mrr, render: (row) => formatCurrency(row.mrr) },
   ];
 
   return (
@@ -87,7 +90,7 @@ export default async function OrganizationsPage({
             Filter
           </Button>
           {hasFilters ? (
-            <Link href="/organizations" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href="/organizations" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
             </Link>
           ) : null}
@@ -108,6 +111,8 @@ export default async function OrganizationsPage({
         <EmptyState
           title={hasFilters ? "No organizations match your filters" : "No organizations yet"}
           description={hasFilters ? "Try a different search or clear your filters." : "Add the first company VERUS is working with."}
+          actionLabel={!hasFilters && canCreate ? "Add a company" : undefined}
+          actionHref="/organizations/new"
         />
       ) : (
         <Table columns={columns} rows={rows} />

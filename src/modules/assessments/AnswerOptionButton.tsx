@@ -30,19 +30,19 @@ export function AnswerOptionButton({
       className={cn(
         "flex items-center gap-2.5 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-left text-[12.5px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
         selected
-          ? "border-[var(--gold)] bg-[color-mix(in_srgb,var(--gold)_20%,var(--navy))] font-medium text-[var(--cream)] hover:bg-[color-mix(in_srgb,var(--gold)_26%,var(--navy))]"
-          : "border-[var(--hairline)] bg-[var(--navy)] text-[var(--muted)] opacity-70 hover:border-[var(--hairline-strong)] hover:bg-[color-mix(in_srgb,var(--cream)_4%,var(--navy))] hover:opacity-100"
+          ? "border-[var(--mark)] bg-[color-mix(in_srgb,var(--mark)_20%,var(--ground))] font-medium text-[var(--text)] hover:bg-[color-mix(in_srgb,var(--mark)_26%,var(--ground))]"
+          : "border-[var(--hairline)] bg-[var(--ground)] text-[var(--muted)] opacity-70 hover:border-[var(--hairline-strong)] hover:bg-[color-mix(in_srgb,var(--text)_4%,var(--ground))] hover:opacity-100"
       )}
     >
       <span
         className={cn(
           "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
-          selected ? "border-[var(--gold)] bg-[var(--gold)]" : "border-[var(--hairline-strong)] bg-transparent"
+          selected ? "border-[var(--mark)] bg-[var(--mark)]" : "border-[var(--hairline-strong)] bg-transparent"
         )}
       >
         {selected ? (
           <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" aria-hidden="true">
-            <path d="M2.5 6.3L5 8.8L9.5 3.3" stroke="var(--black)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2.5 6.3L5 8.8L9.5 3.3" stroke="var(--ground)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         ) : null}
       </span>

@@ -51,18 +51,18 @@ export function TicketReplyForm({ ticketId, canLeaveInternalNotes }: { ticketId:
       />
       <div className="flex items-center justify-between gap-3">
         {canLeaveInternalNotes ? (
-          <label className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
+          <label className="flex items-center gap-2 text-[14px] text-[var(--muted)]">
             <input type="checkbox" checked={isInternal} onChange={(e) => setIsInternal(e.target.checked)} />
             Internal note (staff only)
           </label>
         ) : (
           <span />
         )}
-        <Button type="submit" variant={isInternal ? "secondary" : "primary"} loading={submitting} className="px-5 py-2 text-[13px]">
+        <Button type="submit" variant={isInternal ? "secondary" : "primary"} loading={submitting} className="px-5 py-2 text-[14px]">
           {isInternal ? "Add Internal Note" : "Send Reply"}
         </Button>
       </div>
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
     </form>
   );
 }

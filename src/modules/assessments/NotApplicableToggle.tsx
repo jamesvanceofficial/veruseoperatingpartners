@@ -16,10 +16,10 @@ export function NotApplicableToggle({ selected, disabled, onSelect }: { selected
       disabled={disabled}
       aria-pressed={selected}
       className={cn(
-        "self-start rounded-[var(--radius-sm)] border px-2.5 py-1 text-[11px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
+        "self-start rounded-[var(--radius-sm)] border px-2.5 py-1 min-h-10 text-[13px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
         selected
-          ? "border-[var(--hairline-strong)] bg-[color-mix(in_srgb,var(--cream)_10%,var(--navy))] text-[var(--cream)]"
-          : "border-[var(--hairline)] text-[var(--muted)] opacity-70 hover:border-[var(--hairline-strong)] hover:text-[var(--cream)] hover:opacity-100"
+          ? "border-[var(--hairline-strong)] bg-[color-mix(in_srgb,var(--text)_10%,var(--ground))] text-[var(--text)]"
+          : "border-[var(--hairline)] text-[var(--muted)] opacity-70 hover:border-[var(--hairline-strong)] hover:text-[var(--text)] hover:opacity-100"
       )}
     >
       {selected ? "✓ Not applicable" : "Not applicable to my business"}

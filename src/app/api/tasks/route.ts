@@ -5,12 +5,15 @@ import { emptyToNull } from "@/shared/format";
 import { createTask } from "@/modules/tasks/data";
 import { TASK_STATUSES } from "@/modules/tasks/labels";
 import { PRIORITIES } from "@/modules/projects/labels";
+import { day, firstProblem } from "@/shared/validate";
 
 export async function POST(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, { dueDate: day("Due date") });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   if (!title) return NextResponse.json({ error: "Task title is required." }, { status: 400 });
 

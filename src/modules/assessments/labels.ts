@@ -15,7 +15,7 @@ export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
   completed: "Completed",
 };
 
-export const ASSESSMENT_STATUS_TONE: Record<AssessmentStatus, "neutral" | "gold" | "green" | "yellow" | "red"> = {
+export const ASSESSMENT_STATUS_TONE: Record<AssessmentStatus, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   draft: "neutral",
   in_progress: "yellow",
   completed: "green",

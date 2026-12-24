@@ -28,7 +28,7 @@ function ScopeList({ title, items, tone }: { title: string; items: string[]; ton
       <p className="section-label">{title}</p>
       <ul className="flex flex-col gap-1">
         {items.map((item) => (
-          <li key={item} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-[var(--muted)]">
+          <li key={item} className="flex items-start gap-2 text-[14px] leading-relaxed text-[var(--muted)]">
             <span className={tone === "green" ? "text-[var(--green)]" : "text-[var(--red)]"}>{tone === "green" ? "✓" : "✕"}</span>
             <span>{item}</span>
           </li>
@@ -145,17 +145,17 @@ export function BuildRecommendationPanel({
       <Card strong className="flex flex-col gap-1">
         <p className="section-label">First-Year Value</p>
         {!showPricing ? (
-          <p className="text-[13px] italic text-[var(--muted)]">{PRICING_HIDDEN_MESSAGE}</p>
+          <p className="text-[14px] italic text-[var(--muted)]">{PRICING_HIDDEN_MESSAGE}</p>
         ) : firstYearValue !== null ? (
           <>
-            <p className="font-tabular text-[24px] font-semibold text-[var(--gold-light)]">{formatCurrency(firstYearValue)}</p>
-            <p className="text-[11.5px] text-[var(--muted)]">
+            <p className="font-tabular text-[24px] font-semibold text-[var(--accent-text)]">{formatCurrency(firstYearValue)}</p>
+            <p className="text-[12.5px] text-[var(--muted)]">
               {buildInfo.priceLabel} build + {formatCurrency((supportInfo.price ?? 0) * 9)} subscription (9 billed months, after the{" "}
               {STABILIZATION_PERIOD_DAYS}-day included period)
             </p>
           </>
         ) : (
-          <p className="text-[13px] text-[var(--muted)]">Quoted once the Custom scope is finalized.</p>
+          <p className="text-[14px] text-[var(--muted)]">Quoted once the Custom scope is finalized.</p>
         )}
       </Card>
 
@@ -163,8 +163,8 @@ export function BuildRecommendationPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="section-label">Build Recommendation</p>
-            <p className="mt-1 text-[19px] font-semibold text-[var(--gold-light)]">
-              {buildInfo.label} <span className="text-[15px] font-normal text-[var(--cream)]">· {showPricing ? buildInfo.priceLabel : PRICING_HIDDEN_INLINE}</span>
+            <p className="mt-1 text-[19px] font-semibold text-[var(--accent-text)]">
+              {buildInfo.label} <span className="text-[15px] font-normal text-[var(--text)]">· {showPricing ? buildInfo.priceLabel : PRICING_HIDDEN_INLINE}</span>
             </p>
           </div>
           {buildSelectDirty ? (
@@ -172,17 +172,17 @@ export function BuildRecommendationPanel({
           ) : buildTierOverride ? (
             <Badge tone="yellow">Overridden</Badge>
           ) : (
-            <Badge tone="gold">Recommended</Badge>
+            <Badge tone="accent">Recommended</Badge>
           )}
         </div>
 
         {buildSelectDirty ? (
-          <p className="text-[11.5px] text-[var(--yellow)]">
+          <p className="text-[12.5px] text-[var(--yellow)]">
             Previewing {BUILD_TIER_INFO[displayedBuildTier].label} — not saved yet. Recommended: {BUILD_TIER_INFO[recommendedBuildTier].label} (
             {BUILD_TIER_INFO[recommendedBuildTier].priceLabel}).
           </p>
         ) : buildTierOverride ? (
-          <p className="text-[11.5px] text-[var(--muted)]">
+          <p className="text-[12.5px] text-[var(--muted)]">
             {showPricing ? (
               <>
                 Recommended: {BUILD_TIER_INFO[recommendedBuildTier].label} ({BUILD_TIER_INFO[recommendedBuildTier].priceLabel}) — overridden to{" "}
@@ -198,7 +198,7 @@ export function BuildRecommendationPanel({
           </p>
         ) : null}
 
-        <p className="text-[13px] leading-relaxed text-[var(--cream)]">{redactPriceMentions(buildReasoning ?? "", showPricing)}</p>
+        <p className="text-[14px] leading-relaxed text-[var(--text)]">{redactPriceMentions(buildReasoning ?? "", showPricing)}</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ScopeList title="Included in scope" items={effectiveScope.included.map((t) => redactPriceMentions(t, showPricing))} tone="green" />
@@ -207,7 +207,7 @@ export function BuildRecommendationPanel({
 
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-4">
-            <span className="text-[11.5px] text-[var(--muted)]">Override tier:</span>
+            <span className="text-[12.5px] text-[var(--muted)]">Override tier:</span>
             <Select value={buildSelect} onChange={(e) => setBuildSelect(e.target.value as BuildTier)}>
               {BUILD_TIERS.map((t) => (
                 <option key={t} value={t}>
@@ -232,9 +232,9 @@ export function BuildRecommendationPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="section-label">{SUPPORT_SUBSCRIPTION_NAME}</p>
-            <p className="mt-1 text-[11.5px] text-[var(--muted)]">Included with every build — what keeps running once it&apos;s handed off, not a separate purchase.</p>
-            <p className="mt-2 text-[17px] font-semibold text-[var(--gold-light)]">
-              {supportInfo.label} <span className="text-[13px] font-normal text-[var(--cream)]">· {showPricing ? supportInfo.priceLabel : PRICING_HIDDEN_INLINE}</span>
+            <p className="mt-1 text-[12.5px] text-[var(--muted)]">Included with every build — what keeps running once it&apos;s handed off, not a separate purchase.</p>
+            <p className="mt-2 text-[17px] font-semibold text-[var(--accent-text)]">
+              {supportInfo.label} <span className="text-[14px] font-normal text-[var(--text)]">· {showPricing ? supportInfo.priceLabel : PRICING_HIDDEN_INLINE}</span>
             </p>
           </div>
           {supportSelectDirty ? (
@@ -242,30 +242,30 @@ export function BuildRecommendationPanel({
           ) : supportTierOverride ? (
             <Badge tone="yellow">Overridden</Badge>
           ) : (
-            <Badge tone="gold">Default tier</Badge>
+            <Badge tone="accent">Default tier</Badge>
           )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 border-y border-[var(--hairline)] py-3 sm:grid-cols-2">
           <div>
             <p className="section-label">Covered in the build price</p>
-            <p className="text-[13px] text-[var(--cream)]">First {STABILIZATION_PERIOD_DAYS} days — the stabilization period</p>
+            <p className="text-[14px] text-[var(--text)]">First {STABILIZATION_PERIOD_DAYS} days — the stabilization period</p>
           </div>
           <div>
             <p className="section-label">First billing</p>
-            <p className="text-[13px] text-[var(--cream)]">
+            <p className="text-[14px] text-[var(--text)]">
               {firstBillingDate ? formatDate(firstBillingDate) : `${STABILIZATION_PERIOD_DAYS} days after build handover`}
             </p>
           </div>
         </div>
 
         {supportSelectDirty ? (
-          <p className="text-[11.5px] text-[var(--yellow)]">
+          <p className="text-[12.5px] text-[var(--yellow)]">
             Previewing {SUPPORT_TIER_INFO[displayedSupportTier].label} — not saved yet. Recommended: {SUPPORT_TIER_INFO[recommendedSupportTier].label} (
             {SUPPORT_TIER_INFO[recommendedSupportTier].priceLabel}).
           </p>
         ) : supportTierOverride ? (
-          <p className="text-[11.5px] text-[var(--muted)]">
+          <p className="text-[12.5px] text-[var(--muted)]">
             {showPricing ? (
               <>
                 Recommended: {SUPPORT_TIER_INFO[recommendedSupportTier].label} ({SUPPORT_TIER_INFO[recommendedSupportTier].priceLabel}) — overridden
@@ -281,28 +281,28 @@ export function BuildRecommendationPanel({
           </p>
         ) : null}
 
-        <p className="text-[13px] leading-relaxed text-[var(--cream)]">{redactPriceMentions(supportReasoning ?? "", showPricing)}</p>
+        <p className="text-[14px] leading-relaxed text-[var(--text)]">{redactPriceMentions(supportReasoning ?? "", showPricing)}</p>
 
         <div className="grid grid-cols-2 gap-3 border-y border-[var(--hairline)] py-3 sm:grid-cols-4">
           <div>
             <p className="section-label">Included seats</p>
-            <p className="text-[13px] text-[var(--cream)]">
+            <p className="text-[14px] text-[var(--text)]">
               {supportInfo.includedSeats !== null ? supportInfo.includedSeats : "Unlimited"}
             </p>
           </div>
           <div>
             <p className="section-label">Extra seat rate</p>
-            <p className="text-[13px] text-[var(--cream)]">
+            <p className="text-[14px] text-[var(--text)]">
               {supportInfo.extraSeatRate === null ? "—" : showPricing ? `$${supportInfo.extraSeatRate}/mo` : PRICING_HIDDEN_INLINE}
             </p>
           </div>
           <div>
             <p className="section-label">Included hours/mo</p>
-            <p className="text-[13px] text-[var(--cream)]">{supportInfo.includedHoursPerMonth !== null ? supportInfo.includedHoursPerMonth : "—"}</p>
+            <p className="text-[14px] text-[var(--text)]">{supportInfo.includedHoursPerMonth !== null ? supportInfo.includedHoursPerMonth : "—"}</p>
           </div>
           <div>
             <p className="section-label">Response time</p>
-            <p className="text-[13px] text-[var(--cream)]">{supportInfo.responseTime}</p>
+            <p className="text-[14px] text-[var(--text)]">{supportInfo.responseTime}</p>
           </div>
         </div>
 
@@ -315,7 +315,7 @@ export function BuildRecommendationPanel({
 
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-4">
-            <span className="text-[11.5px] text-[var(--muted)]">Override tier:</span>
+            <span className="text-[12.5px] text-[var(--muted)]">Override tier:</span>
             <Select value={supportSelect} onChange={(e) => setSupportSelect(e.target.value as SupportTier)}>
               {SUPPORT_TIERS.map((t) => (
                 <option key={t} value={t}>
@@ -336,7 +336,7 @@ export function BuildRecommendationPanel({
         ) : null}
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
     </div>
   );
 }

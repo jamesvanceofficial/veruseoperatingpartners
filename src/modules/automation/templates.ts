@@ -9,6 +9,8 @@ export type EmailContent = {
   subject: string;
   /** Paragraphs; an array is a numbered list. */
   body: (string | string[])[];
+  /** Label and value lines, for the notices VERUS sends itself. */
+  facts?: [string, string][];
   button?: { label: string; url: string };
   /** Two or more equal choices, one under the other. */
   choices?: { label: string; url: string }[];
@@ -188,15 +190,16 @@ const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,
 
 /** Builds the HTML and text versions, plus the copy kept in COMPASS (which carries no working links). stopUrl is set for visitors only. */
 export function renderEmail(c: EmailContent, stopUrl: string | null): { html: string; text: string; log: string } {
-  const p = (s: string) => `<p style="margin:0 0 16px">${esc(s)}</p>`;
+  const p = (s: string) => `<p style="margin:0 0 16px">${esc(s).replace(/\n/g, "<br>")}</p>`;
   const sign = stopUrl ? `<p style="margin:24px 0 0">James Vance<br>VERUS Operating Partners</p>` : "";
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.subject)}</title></head>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(c.subject)}</title></head>
 <body style="margin:0;background:#f4f4f0;padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#08090b;padding:18px 28px;${FONT};font-size:15px;font-weight:700;letter-spacing:2px;color:#ffffff">VERUS <span style="color:#c4f43b">&#9670;</span></td></tr>
+<tr><td style="background:#08090b;padding:18px 28px;${FONT};font-size:15px;font-weight:700;letter-spacing:2px;color:#ffffff"><img src="https://verusoperatingpartners.com/icon" width="28" height="28" alt="" style="vertical-align:middle;border:0;margin-right:10px"><span style="vertical-align:middle">VERUS</span></td></tr>
 <tr><td style="padding:28px;${FONT};font-size:16px;line-height:1.55;color:#08090b">
 ${c.body.map((b) => (Array.isArray(b) ? `<ol style="margin:0 0 16px;padding-left:22px">${b.map((li) => `<li style="margin:0 0 8px">${esc(li)}</li>`).join("")}</ol>` : p(b))).join("\n")}
+${c.facts?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-top:1px solid #e3e3de">${c.facts.map(([k, v]) => `<tr><td valign="top" style="padding:9px 14px 9px 0;border-bottom:1px solid #e3e3de;${FONT};font-size:14px;color:#5a5c63;width:38%">${esc(k)}</td><td valign="top" style="padding:9px 0;border-bottom:1px solid #e3e3de;${FONT};font-size:15px;color:#08090b">${esc(v).replace(/\n/g, "<br>")}</td></tr>`).join("")}</table>` : ""}
 ${c.button ? `<p style="margin:8px 0 24px"><a href="${esc(c.button.url)}" style="display:inline-block;background:#c4f43b;color:#08090b;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px">${esc(c.button.label)}</a></p>` : ""}
 ${(c.choices ?? []).map((b) => `<p style="margin:8px 0 12px"><a href="${esc(b.url)}" style="display:block;background:#c4f43b;color:#08090b;font-weight:700;text-align:center;text-decoration:none;padding:16px 26px;border-radius:999px">${esc(b.label)}</a></p>`).join("\n")}
 ${c.links?.length ? `<p style="margin:0 0 16px">${c.links.map((l) => `<a href="${esc(l.url)}" style="color:#08090b;font-weight:600">${esc(l.label)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</p>` : ""}
@@ -208,6 +211,7 @@ ${stopUrl ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FON
   const lines = (withLinks: boolean) =>
     [
       ...c.body.map((b) => (Array.isArray(b) ? b.map((li, i) => `${i + 1}. ${li}`).join("\n") : b)),
+      ...(c.facts?.length ? [c.facts.map(([k, v]) => `${k}: ${v}`).join("\n")] : []),
       ...(c.button ? [withLinks ? `${c.button.label}: ${c.button.url}` : `[${c.button.label}]`] : []),
       ...(c.choices ?? []).map((b) => (withLinks ? `${b.label}: ${b.url}` : `[${b.label}]`)),
       ...(c.links?.length ? [c.links.map((l) => (withLinks ? `${l.label}: ${l.url}` : `[${l.label}]`)).join("\n")] : []),

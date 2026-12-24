@@ -255,7 +255,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
   if (submitting || !current) {
     return (
       <Card strong className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <p role="status" className="text-[19px] font-semibold text-[var(--cream)]">{error ? "That didn't go through." : "Working out your score..."}</p>
+        <p role="status" className="text-[19px] font-semibold text-[var(--text)]">{error ? "That didn't go through." : "Working out your score..."}</p>
         {error ? (
           <>
             <p className="text-[13px] text-[var(--red)]">{error}</p>
@@ -282,21 +282,21 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
       <Card strong className="flex flex-col gap-5 p-5 sm:p-7">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] font-semibold text-[var(--cream)]">
+            <span className="text-[13px] font-semibold text-[var(--text)]">
               Question {index + 1} of {questions.length}
             </span>
             {index > 0 ? (
-              <button type="button" onClick={back} className="min-h-11 px-2 text-[14px] font-medium text-[var(--muted)] underline-offset-4 hover:text-[var(--cream)] hover:underline">
+              <button type="button" onClick={back} className="min-h-11 px-2 text-[14px] font-medium text-[var(--muted)] underline-offset-4 hover:text-[var(--text)] hover:underline">
                 &larr; Back
               </button>
             ) : null}
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--navy)]" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index + (reply ? 1 : 0)} aria-label="Progress">
-            <div className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-200 ease-out motion-reduce:transition-none" style={{ width: `${((index + (reply ? 1 : 0)) / questions.length) * 100}%` }} />
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ground)]" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index + (reply ? 1 : 0)} aria-label="Progress">
+            <div className="h-full rounded-full bg-[var(--mark)] transition-[width] duration-200 ease-out motion-reduce:transition-none" style={{ width: `${((index + (reply ? 1 : 0)) / questions.length) * 100}%` }} />
           </div>
         </div>
 
-        <h2 ref={questionHeading} tabIndex={-1} key={current.id} className="text-[21px] font-semibold leading-snug text-[var(--cream)] outline-none motion-safe:animate-[fade-in_200ms_ease-out] sm:text-[24px]">
+        <h2 ref={questionHeading} tabIndex={-1} key={current.id} className="text-[21px] font-semibold leading-snug text-[var(--text)] outline-none motion-safe:animate-[fade-in_200ms_ease-out] sm:text-[24px]">
           {current.question_text}
         </h2>
 
@@ -311,8 +311,8 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
               className={cn(
                 "min-h-[56px] w-full rounded-[14px] border px-4 py-3 text-left text-[16px] leading-snug transition-colors motion-reduce:transition-none",
                 chosen === opt.value
-                  ? "border-[var(--gold)] bg-[color-mix(in_srgb,var(--gold)_14%,transparent)] text-[var(--cream)]"
-                  : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--cream)] hover:border-[var(--gold)]",
+                  ? "border-[var(--mark)] bg-[color-mix(in_srgb,var(--mark)_14%,transparent)] text-[var(--text)]"
+                  : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--mark)]",
                 reply && chosen !== opt.value && "opacity-50"
               )}
             >
@@ -326,13 +326,13 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
             <p
               className={cn(
                 "rounded-[14px] border-l-4 px-4 py-3 text-[15px] leading-snug motion-safe:animate-[fade-in_200ms_ease-out]",
-                reply.strength ? "border-[var(--green)] text-[var(--cream)]" : "border-[var(--gold)] text-[var(--cream)]"
+                reply.strength ? "border-[var(--green)] text-[var(--text)]" : "border-[var(--mark)] text-[var(--text)]"
               )}
             >
               {reply.text}
             </p>
           ) : (
-            <button type="button" onClick={(e) => skipQuestion(e, current)} className="min-h-11 text-[13px] text-[var(--muted)] underline-offset-4 hover:text-[var(--cream)] hover:underline">
+            <button type="button" onClick={(e) => skipQuestion(e, current)} className="min-h-11 text-[13px] text-[var(--muted)] underline-offset-4 hover:text-[var(--text)] hover:underline">
               Doesn&apos;t apply to my business
             </button>
           )}

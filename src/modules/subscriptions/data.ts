@@ -3,6 +3,7 @@ import { SUPPORT_TIER_INFO, DEFAULT_SUPPORT_TIER_FOR_BUILD, computeFirstBillingD
 import { getAddOnCatalog, VA_ASSIGNMENT_FEE, VA_ROLES } from "./addOnCatalog";
 import { computeMRR, computeMRRByCategory, computeNewMRRThisMonth } from "./mrr";
 import type { Subscription, SubscriptionLineItem, SubscriptionListRow, SubscriptionDetail, SubscriptionStatus, LineItemType, RevenueCategory } from "./types";
+import { ownerToday } from "@/shared/ownerTime";
 
 async function resolveEffectiveSupportTierForBuildPackage(
   supabase: SupabaseClient,
@@ -285,7 +286,7 @@ export async function addCatalogLineItem(admin: SupabaseClient, subscriptionId: 
   if (!entry) throw new Error("Unknown add-on.");
   if (entry.monthlyPrice === null) throw new Error("This add-on's price depends on a support tier — set one on the subscription first.");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = ownerToday();
   return createLineItem(admin, subscriptionId, {
     itemType: entry.itemType,
     description: entry.description,
@@ -302,7 +303,7 @@ export async function addVaPlacement(admin: SupabaseClient, subscriptionId: stri
   const role = VA_ROLES.find((r) => r.name === roleName);
   if (!role) throw new Error("Unknown VA role.");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = ownerToday();
   const assignmentFee = await createLineItem(admin, subscriptionId, {
     itemType: "addon",
     description: `VA Assignment Fee — ${role.name}`,

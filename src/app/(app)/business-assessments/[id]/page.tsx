@@ -46,21 +46,21 @@ export default async function AssessmentDetailPage({ params }: { params: Promise
   const existingProposal = canEdit && isCompletedFull ? await getProposalByAssessmentId(supabase, id) : null;
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/business-assessments" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/business-assessments" className="back-link">
             ← Business Assessments
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{ASSESSMENT_TYPE_LABELS[assessment.assessment_type]}</h1>
-          <div className="mt-1.5 flex items-center gap-2">
+          <h1 className="page-title">{ASSESSMENT_TYPE_LABELS[assessment.assessment_type]}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={ASSESSMENT_STATUS_TONE[assessment.status]}>{ASSESSMENT_STATUS_LABELS[assessment.status]}</Badge>
-            <Link href={`/organizations/${assessment.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href={`/organizations/${assessment.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               {orgName}
             </Link>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isCompletedFull ? (
             <LinkButton href={`/business-assessments/${id}/report`} variant="primary" target="_blank">
               Client report ↗
@@ -98,7 +98,7 @@ export default async function AssessmentDetailPage({ params }: { params: Promise
         )
       ) : !canEdit ? (
         <Card>
-          <p className="text-[12.5px] text-[var(--muted)]">This assessment hasn&apos;t been completed yet.</p>
+          <p className="text-[14px] text-[var(--muted)]">This assessment hasn&apos;t been completed yet.</p>
         </Card>
       ) : (
         <Runner supabase={supabase} assessmentId={id} assessmentType={assessment.assessment_type} />

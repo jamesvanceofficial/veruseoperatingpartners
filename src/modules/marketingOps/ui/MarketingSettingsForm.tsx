@@ -59,8 +59,8 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
     <form id="marketing" onSubmit={save}>
       <Card className="flex flex-col gap-5">
         <div className="max-w-2xl">
-          <h2 className="text-[13.5px] font-semibold text-[var(--cream)]">Marketing</h2>
-          <p className="text-[12px] text-[var(--muted)]">Connects your Facebook ad figures to the Marketing screens. COMPASS only reads them: it can&apos;t create, change, pause or delete an ad.</p>
+          <h2 className="text-[17px] font-semibold text-[var(--text)]">Marketing</h2>
+          <p className="text-[13px] text-[var(--muted)]">Connects your Facebook ad figures to the Marketing screens. COMPASS only reads them: it can&apos;t create, change, pause or delete an ad.</p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="Meta ad account ID" htmlFor="meta_ad_account_id" hint={settings.meta_account_name ? `Connected account: ${settings.meta_account_name}` : undefined}>
@@ -71,12 +71,12 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
               Meta access key
             </label>
             <Input id="meta_access_key" type="password" autoComplete="new-password" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder={settings.meta_key_saved_at ? "Saved. Paste a new key to replace it" : "Paste the key here"} />
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-[13px] text-[var(--muted)]">
               {settings.meta_key_saved_at ? <>A key was saved <LocalTime value={settings.meta_key_saved_at} />. It is never shown again.</> : "Needs the ads_read permission. Once saved, it is never shown again."}
             </p>
           </div>
         </div>
-        <p className={`text-[12px] ${lastError ? "text-[var(--red)]" : "text-[var(--muted)]"}`}>
+        <p className={`text-[13px] ${lastError ? "text-[var(--red)]" : "text-[var(--muted)]"}`}>
           {lastError ? `The last sync failed. ${lastError}` : lastSync ? <>Last synced: <LocalTime value={lastSync} />. Syncs every hour.</> : "Not synced yet."}
         </p>
 
@@ -84,18 +84,18 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
           <legend className="section-label mb-1.5">Campaigns that belong to VERUS Operating Partners</legend>
           {campaigns.length ? (
             <>
-              <p className="mb-1 text-[11.5px] text-[var(--muted)]">Ticked to start with: campaigns with an ad that leads to verusoperatingpartners.com, or a name that starts with VOP. Unticked campaigns are left out everywhere.</p>
+              <p className="mb-1 text-[13px] text-[var(--muted)]">Ticked to start with: campaigns with an ad that leads to verusoperatingpartners.com, or a name that starts with VOP. Unticked campaigns are left out everywhere.</p>
               <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
                 {campaigns.map((c) => (
-                  <label key={`${c.id}:${c.included}`} className="flex min-h-9 cursor-pointer items-center gap-2 text-[12.5px] text-[var(--cream)]">
-                    <input type="checkbox" name="campaigns" value={c.id} defaultChecked={c.included} className="h-4 w-4 shrink-0 accent-[var(--gold)]" />
+                  <label key={`${c.id}:${c.included}`} className="flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-[var(--text)]">
+                    <input type="checkbox" name="campaigns" value={c.id} defaultChecked={c.included} className="h-4 w-4 shrink-0 accent-[var(--mark)]" />
                     {c.name} <span className="text-[var(--muted)]">{statusText(c.status)}</span>
                   </label>
                 ))}
               </div>
             </>
           ) : (
-            <p className="text-[12.5px] text-[var(--muted)]">Your campaigns appear here to tick after the first sync.</p>
+            <p className="text-[13px] text-[var(--muted)]">Your campaigns appear here to tick after the first sync.</p>
           )}
         </fieldset>
 
@@ -115,7 +115,7 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
           <Button type="button" onClick={test} loading={busy === "test"} disabled={busy !== null || !settings.meta_key_saved_at}>
             Test connection
           </Button>
-          <p role="status" className={`text-[12.5px] ${message?.ok ? "text-[var(--green)]" : "text-[var(--red)]"}`}>
+          <p role="status" className={`text-[13px] ${message?.ok ? "text-[var(--green)]" : "text-[var(--red)]"}`}>
             {message?.text}
           </p>
         </div>

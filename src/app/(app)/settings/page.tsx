@@ -1,5 +1,5 @@
 import { PageShell } from "@/shared/ui/PageShell";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { AutomationSettingsForm } from "@/modules/automation/AutomationSettingsForm";
@@ -13,6 +13,7 @@ import { MarketingSettingsForm } from "@/modules/marketingOps/ui/MarketingSettin
 import { BrandLogoUpload } from "@/modules/settings/BrandLogoUpload";
 
 export default async function SettingsPage() {
+  await requireStaffPage();
   const user = await getSessionUser();
   const profileResult = user ? await getMyProfile(user.id) : { status: "not_configured" as const };
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);

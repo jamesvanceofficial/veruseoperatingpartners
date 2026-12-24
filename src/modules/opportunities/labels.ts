@@ -26,13 +26,13 @@ export const STAGE_LABELS: Record<PipelineStage, string> = {
 };
 
 /** Won/active stages read green, dead reads red, parked reads yellow, everything still in motion reads gold. */
-export const STAGE_TONE: Record<PipelineStage, "neutral" | "gold" | "green" | "yellow" | "red"> = {
-  lead: "gold",
-  discovery_scheduled: "gold",
-  discovery_completed: "gold",
-  assessment_proposed: "gold",
+export const STAGE_TONE: Record<PipelineStage, "neutral" | "accent" | "green" | "yellow" | "red"> = {
+  lead: "accent",
+  discovery_scheduled: "accent",
+  discovery_completed: "accent",
+  assessment_proposed: "accent",
   assessment_sold: "green",
-  build_package_proposed: "gold",
+  build_package_proposed: "accent",
   build_package_sold: "green",
   support_subscription_active: "green",
   lost: "red",

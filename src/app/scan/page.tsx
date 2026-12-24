@@ -28,8 +28,8 @@ export default async function ScanPage() {
       <OrganizationJsonLd />
       <SiteTracker />
       <header className="relative z-10 flex items-center justify-between px-8 py-6">
-        <BrandMark size="md" />
-        <a href="/login" className="text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]">
+        <BrandMark size="md" nameOnly />
+        <a href="/login" className="text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]">
           Client / Team Login
         </a>
       </header>
@@ -61,7 +61,7 @@ export default async function ScanPage() {
               </span>
             </FadeUp>
             <FadeUp delayMs={60}>
-              <h1 className="text-[26px] font-semibold leading-tight text-[var(--cream)] sm:text-[32px]">
+              <h1 className="text-[26px] font-semibold leading-tight text-[var(--text)] sm:text-[32px]">
                 Where does your business actually stand?
               </h1>
             </FadeUp>

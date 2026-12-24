@@ -15,7 +15,7 @@ function FormSection({ index, title, children }: { index: string; title: string;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className="font-tabular text-[11px] font-semibold text-[var(--gold-light)]">{index}</span>
+        <span className="font-tabular text-[11px] font-semibold text-[var(--accent-text)]">{index}</span>
         <p className="section-label">{title}</p>
         <div className="h-px flex-1 bg-[var(--hairline)]" />
       </div>

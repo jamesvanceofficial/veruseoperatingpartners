@@ -7,7 +7,7 @@ export const STATUS_LABELS: Record<ProposalStatus, string> = {
   declined: "Declined",
 };
 
-export const STATUS_TONE: Record<ProposalStatus, "neutral" | "gold" | "green" | "yellow" | "red"> = {
+export const STATUS_TONE: Record<ProposalStatus, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   draft: "neutral",
   sent: "yellow",
   accepted: "green",

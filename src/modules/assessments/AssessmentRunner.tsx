@@ -247,10 +247,10 @@ export function AssessmentRunner({
       {carriedCount > 0 ? (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[12.5px] font-medium text-[var(--cream)]">
+            <p className="text-[14px] font-medium text-[var(--text)]">
               {carriedCount} answer{carriedCount === 1 ? "" : "s"} carried forward from the free assessment completed {formatDate(carriedDate)}.
             </p>
-            <p className="text-[11.5px] text-[var(--muted)]">Marked below — still fully editable.</p>
+            <p className="text-[12.5px] text-[var(--muted)]">Marked below — still fully editable.</p>
           </div>
           {clearCarriedForwardUrl ? (
             <Button type="button" variant="ghost" loading={clearing} onClick={handleClearCarriedForward}>
@@ -266,12 +266,12 @@ export function AssessmentRunner({
       <Card className="flex flex-col gap-2 lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <span className="section-label">Progress</span>
-          <span className="font-tabular text-[13px] font-semibold text-[var(--gold-light)]">{answeredCount > 0 ? `${enterpriseScore} · provisional` : "—"}</span>
+          <span className="font-tabular text-[14px] font-semibold text-[var(--accent-text)]">{answeredCount > 0 ? `${enterpriseScore} · provisional` : "—"}</span>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--navy)]">
-          <div className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-150 ease-out" style={{ width: `${totalCount > 0 ? (answeredCount / totalCount) * 100 : 0}%` }} />
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ground)]">
+          <div className="h-full rounded-full bg-[var(--mark)] transition-[width] duration-150 ease-out" style={{ width: `${totalCount > 0 ? (answeredCount / totalCount) * 100 : 0}%` }} />
         </div>
-        <span className="text-[11px] text-[var(--muted)]">
+        <span className="text-[12.5px] text-[var(--muted)]">
           {answeredCount} of {totalCount} answered
         </span>
       </Card>
@@ -280,8 +280,8 @@ export function AssessmentRunner({
         <div className="hidden flex-col gap-4 lg:sticky lg:top-8 lg:flex lg:self-start">
           <Card className="flex flex-col gap-1.5">
             <span className="section-label">Provisional Score</span>
-            <span className="font-tabular text-[28px] font-semibold leading-none text-[var(--gold-light)]">{answeredCount > 0 ? enterpriseScore : "—"}</span>
-            <span className="text-[11px] text-[var(--muted)]">
+            <span className="font-tabular text-[28px] font-semibold leading-none text-[var(--accent-text)]">{answeredCount > 0 ? enterpriseScore : "—"}</span>
+            <span className="text-[12.5px] text-[var(--muted)]">
               {answeredCount === 0
                 ? "Answer a few questions to see a provisional score"
                 : halfway
@@ -292,10 +292,10 @@ export function AssessmentRunner({
 
           <Card className="flex flex-col gap-2">
             <span className="section-label">Progress</span>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--navy)]">
-              <div className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-150 ease-out" style={{ width: `${totalCount > 0 ? (answeredCount / totalCount) * 100 : 0}%` }} />
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ground)]">
+              <div className="h-full rounded-full bg-[var(--mark)] transition-[width] duration-150 ease-out" style={{ width: `${totalCount > 0 ? (answeredCount / totalCount) * 100 : 0}%` }} />
             </div>
-            <span className="text-[11px] text-[var(--muted)]">
+            <span className="text-[12.5px] text-[var(--muted)]">
               {answeredCount} of {totalCount} answered
             </span>
           </Card>
@@ -304,7 +304,7 @@ export function AssessmentRunner({
             <button
               type="button"
               onClick={() => setProfileStep(true)}
-              className="self-start text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]"
+              className="self-start text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
             >
               Edit business profile
             </button>
@@ -320,12 +320,12 @@ export function AssessmentRunner({
                   type="button"
                   onClick={() => setSectionIndex(i)}
                   className={cn(
-                    "row-hover-lift flex items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[12px] transition-colors",
-                    i === sectionIndex ? "text-[var(--gold-light)]" : "text-[var(--muted)]"
+                    "row-hover-lift flex items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[14px] transition-colors",
+                    i === sectionIndex ? "text-[var(--accent-text)]" : "text-[var(--muted)]"
                   )}
                 >
                   <span>{s.category.name}</span>
-                  <span className={cn("font-tabular text-[10.5px]", done && "text-[var(--green)]")}>
+                  <span className={cn("font-tabular text-[12.5px]", done && "text-[var(--green)]")}>
                     {sectionAnswered}/{s.questions.length}
                   </span>
                 </button>
@@ -335,7 +335,7 @@ export function AssessmentRunner({
         </div>
 
         <div className="flex flex-col gap-4">
-          {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+          {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
           {activeSection ? (
             <Card className="flex flex-col gap-6">
@@ -343,15 +343,15 @@ export function AssessmentRunner({
                 <span className="section-label">
                   Section {sectionIndex + 1} of {sections.length}
                 </span>
-                <h2 className="mt-1 text-[17px] font-semibold text-[var(--cream)]">{activeSection.category.name}</h2>
+                <h2 className="mt-1 text-[17px] font-semibold text-[var(--text)]">{activeSection.category.name}</h2>
               </div>
 
               <div className="flex flex-col gap-6">
                 {activeSection.questions.map((q) => (
                   <div key={q.id} className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[13.5px] font-medium text-[var(--cream)]">{q.question_text}</p>
-                      {carriedIds.has(q.id) ? <Badge tone="gold">Carried from your free assessment · {formatDate(carriedForward[q.id])}</Badge> : null}
+                      <p className="text-[14px] font-medium text-[var(--text)]">{q.question_text}</p>
+                      {carriedIds.has(q.id) ? <Badge tone="accent">Carried from your free assessment · {formatDate(carriedForward[q.id])}</Badge> : null}
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {q.answer_options
@@ -400,7 +400,7 @@ export function AssessmentRunner({
             <Button type="button" variant="primary" loading={submitting} disabled={!complete} onClick={handleSubmit} className="w-full py-3.5 sm:w-auto">
               Submit assessment
             </Button>
-            {!complete ? <span className="text-[11.5px] text-[var(--muted)]">Answer every question to submit.</span> : null}
+            {!complete ? <span className="text-[12.5px] text-[var(--muted)]">Answer every question to submit.</span> : null}
           </div>
         </div>
       </div>

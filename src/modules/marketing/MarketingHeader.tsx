@@ -3,19 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LinkButton } from "@/shared/ui/LinkButton";
-import { CompassMark } from "@/shared/ui/CompassMark";
+import { VerusWordmark } from "@/shared/ui/VerusWordmark";
 import { cn } from "@/shared/ui/cn";
 import { BOOK_A_CALL_HREF, NAV_LINKS } from "./links";
-
-/** The brand mark: the existing compass rose (re-tinted to the accent by the .mkt theme) beside the wordmark. */
-export function VerusWordmark({ className }: { className?: string }) {
-  return (
-    <span className={cn("flex items-center gap-2.5", className)}>
-      <CompassMark className="h-7 w-7" />
-      <span className="text-[15px] font-bold tracking-[0.14em] text-[var(--white)]">VERUS</span>
-    </span>
-  );
-}
 
 export function MarketingHeader() {
   const [open, setOpen] = useState(false);

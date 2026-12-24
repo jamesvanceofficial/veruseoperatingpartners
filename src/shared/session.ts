@@ -1,5 +1,7 @@
+import { cache } from "react";
+import { notFound } from "next/navigation";
 import { createClient as createServerSupabase } from "./supabase/server";
-import type { Profile } from "./roles";
+import { isVerusStaff, type Profile } from "./roles";
 
 export type SessionUser = { id: string; email: string | null };
 
@@ -44,4 +46,17 @@ export async function getMyProfile(userId: string): Promise<ProfileResult> {
   }
   if (!data) return { status: "not_found" };
   return { status: "ok", profile: data as Profile };
+}
+
+/** Who is looking at this page, asked once per request however many parts of the page need to know. */
+export const getViewer = cache(async (): Promise<{ staff: boolean; profile: Profile | null }> => {
+  const user = await getSessionUser();
+  const result = user ? await getMyProfile(user.id) : null;
+  const profile = result?.status === "ok" ? result.profile : null;
+  return { staff: isVerusStaff(profile?.role), profile };
+});
+
+/** First line of every VERUS-staff-only screen: anyone else gets "not found". Hiding the menu entry is not the check; this is. */
+export async function requireStaffPage(): Promise<void> {
+  if (!(await getViewer()).staff) notFound();
 }

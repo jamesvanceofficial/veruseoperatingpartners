@@ -1,10 +1,12 @@
-import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageShell } from "@/shared/ui/PageShell";
+import { requireStaffPage } from "@/shared/session";
 
-export default function KpisPage() {
+export default async function KpisPage() {
+  await requireStaffPage();
   return (
-    <PageShell title="KPIs" subtitle="Performance metrics VERUS tracks across the business.">
-      <EmptyState title="No KPIs yet" description="Business and client performance metrics will surface here." actionLabel="Add a KPI" />
+    <PageShell title="KPIs" subtitle="The numbers VERUS and its clients are measured by.">
+      <EmptyState title="Not built yet" description="A place to define each KPI, record its value every week or month, and see the trend per company." actionLabel="Back to the dashboard" actionHref="/dashboard" />
     </PageShell>
   );
 }

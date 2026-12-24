@@ -154,7 +154,7 @@ export function OrganizationForm({
         </FormField>
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" loading={submitting}>

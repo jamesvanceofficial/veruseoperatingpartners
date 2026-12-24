@@ -1,40 +1,30 @@
-import { cn } from "./cn";
+import { Fragment } from "react";
+import { SortableTable, type SortValue } from "./SortableTable";
 
 export type TableColumn<T> = {
   key: string;
   header: React.ReactNode;
   align?: "left" | "right";
   render?: (row: T) => React.ReactNode;
+  /** What clicking the header sorts by. Leave it out for a column that has no order (a control, a link). */
+  sort?: (row: T) => SortValue;
 };
 
-export function Table<T extends { id: string }>({ columns, rows }: { columns: TableColumn<T>[]; rows: T[] }) {
+/**
+ * Every list in COMPASS. Works from a Server Component: the cells and their
+ * sort values are worked out here, and only the finished pieces go to the
+ * browser, where the header sorts them.
+ */
+export function Table<T extends { id: string }>({ columns, rows, label }: { columns: TableColumn<T>[]; rows: T[]; label?: string }) {
   return (
-    <div className="glass-panel overflow-hidden">
-      <table className="w-full border-collapse text-[12.5px]">
-        <thead>
-          <tr className="border-b border-[var(--hairline)]">
-            {columns.map((c) => (
-              <th
-                key={c.key}
-                className={cn("section-label px-5 py-3", c.align === "right" ? "text-right" : "text-left")}
-              >
-                {c.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className="row-hover-lift border-b border-[var(--hairline)] last:border-0">
-              {columns.map((c) => (
-                <td key={c.key} className={cn("px-5 py-3", c.align === "right" ? "text-right font-tabular" : "text-left")}>
-                  {c.render ? c.render(row) : String((row as Record<string, unknown>)[c.key] ?? "")}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SortableTable
+      label={label}
+      columns={columns.map((c) => ({ key: c.key, header: c.header, align: c.align, sortable: Boolean(c.sort) || !c.render }))}
+      rows={rows.map((row) => ({
+        id: row.id,
+        cells: columns.map((c) => <Fragment key={c.key}>{c.render ? c.render(row) : String((row as Record<string, unknown>)[c.key] ?? "")}</Fragment>),
+        sort: columns.map((c) => (c.sort ? c.sort(row) : c.render ? null : ((row as Record<string, unknown>)[c.key] as SortValue))),
+      }))}
+    />
   );
 }

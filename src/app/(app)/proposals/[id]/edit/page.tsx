@@ -1,12 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { PageShell } from "@/shared/ui/PageShell";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getProposalDetail } from "@/modules/proposals/data";
 import { ProposalForm } from "@/modules/proposals/ProposalForm";
 
 export default async function EditProposalPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
 
   const user = await getSessionUser();

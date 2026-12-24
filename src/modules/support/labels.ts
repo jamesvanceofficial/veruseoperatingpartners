@@ -8,8 +8,8 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
   closed: "Closed",
 };
 
-export const STATUS_TONE: Record<TicketStatus, "neutral" | "gold" | "green" | "yellow" | "red"> = {
-  new: "gold",
+export const STATUS_TONE: Record<TicketStatus, "neutral" | "accent" | "green" | "yellow" | "red"> = {
+  new: "accent",
   open: "yellow",
   waiting_on_client: "neutral",
   resolved: "green",
@@ -23,9 +23,9 @@ export const PRIORITY_LABELS: Record<TicketPriority, string> = {
   urgent: "Urgent",
 };
 
-export const PRIORITY_TONE: Record<TicketPriority, "neutral" | "gold" | "green" | "yellow" | "red"> = {
+export const PRIORITY_TONE: Record<TicketPriority, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   low: "neutral",
-  medium: "gold",
+  medium: "accent",
   high: "yellow",
   urgent: "red",
 };

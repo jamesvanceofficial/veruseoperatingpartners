@@ -9,6 +9,7 @@ import { SUBSCRIPTION_STATUSES } from "./types";
 import { STATUS_LABELS } from "./labels";
 import { SUPPORT_TIERS, SUPPORT_TIER_INFO } from "@/modules/assessments/buildTiers";
 import type { Subscription } from "./types";
+import { ownerToday } from "@/shared/ownerTime";
 
 export function SubscriptionForm({ subscription, orgOptions, defaultOrgId }: { subscription?: Subscription; orgOptions?: { id: string; name: string }[]; defaultOrgId?: string }) {
   const router = useRouter();
@@ -101,7 +102,7 @@ export function SubscriptionForm({ subscription, orgOptions, defaultOrgId }: { s
             <Input id="seats" name="seats" type="number" min={0} defaultValue={subscription?.seats ?? undefined} />
           </FormField>
           <FormField label="Start date" htmlFor="startDate">
-            <Input id="startDate" name="startDate" type="date" required defaultValue={subscription?.start_date ?? new Date().toISOString().slice(0, 10)} />
+            <Input id="startDate" name="startDate" type="date" required defaultValue={subscription?.start_date ?? ownerToday()} />
           </FormField>
           <FormField label="Renewal date" htmlFor="renewalDate">
             <Input id="renewalDate" name="renewalDate" type="date" defaultValue={subscription?.renewal_date ?? undefined} />
@@ -116,7 +117,7 @@ export function SubscriptionForm({ subscription, orgOptions, defaultOrgId }: { s
         </FormField>
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <Button type="submit" variant="primary" loading={submitting} className="self-start px-6 py-3 text-[14px]">
         {isEdit ? "Save Changes" : "Create Subscription"}

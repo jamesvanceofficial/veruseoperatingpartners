@@ -17,8 +17,8 @@ export default async function OrganizationMeetingsPage({ params }: { params: Pro
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Meetings</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Meetings</h2>
         {canCreate ? (
           <LinkButton href={`/meetings/new?org_id=${id}`} variant="primary">
             Schedule a meeting

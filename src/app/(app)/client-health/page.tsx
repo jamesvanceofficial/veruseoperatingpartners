@@ -1,10 +1,12 @@
-import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageShell } from "@/shared/ui/PageShell";
+import { requireStaffPage } from "@/shared/session";
 
-export default function ClientHealthPage() {
+export default async function ClientHealthPage() {
+  await requireStaffPage();
   return (
-    <PageShell title="Client Health" subtitle="Retention and upsell signals across the client base.">
-      <EmptyState title="No client health data yet" description="Retention and upsell signals will surface here as clients onboard." actionLabel="Add a health signal" />
+    <PageShell title="Client Health" subtitle="How each client is doing, at a glance.">
+      <EmptyState title="Not built yet" description="A score per client worked out from tickets, tasks, payments and usage, with a history." actionLabel="Back to the dashboard" actionHref="/dashboard" />
     </PageShell>
   );
 }

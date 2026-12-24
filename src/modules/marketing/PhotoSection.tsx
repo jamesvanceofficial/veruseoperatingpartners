@@ -37,8 +37,8 @@ export function PhotoSection({
         className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
         loading="lazy"
       />
-      <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--navy)_55%,transparent)]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[var(--black)]/45 via-transparent to-[var(--black)]/65" />
+      <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--ground)_55%,transparent)]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[var(--ground)]/45 via-transparent to-[var(--ground)]/65" />
       <div className="relative">{children}</div>
     </section>
   );

@@ -72,7 +72,7 @@ export default function StartPage() {
       <SiteTracker />
       {/* Deliberately not a <Link> — this page has zero site navigation, only the /book and /scan buttons count as exits. */}
       <div className="page-container py-6">
-        <BrandMark size="md" />
+        <BrandMark size="md" nameOnly />
       </div>
 
       <main className="flex-1">

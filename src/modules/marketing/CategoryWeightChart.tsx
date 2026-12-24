@@ -30,19 +30,19 @@ export function CategoryWeightChart({ categories }: { categories: WeightItem[] }
           <div key={c.id} className="flex items-center gap-4">
             <span
               className={cn(
-                "shrink-0 text-right font-tabular text-[var(--gold-light)]",
+                "shrink-0 text-right font-tabular text-[var(--accent-text)]",
                 emphasize ? "w-7 text-[17px] font-bold" : "w-7 text-[12.5px] font-medium"
               )}
             >
               {c.weight}
             </span>
             <div className="min-w-0 flex-1">
-              <span className={cn("mb-1 block truncate text-[var(--cream)]", emphasize ? "text-[14.5px] font-semibold" : "text-[12.5px]")}>
+              <span className={cn("mb-1 block truncate text-[var(--text)]", emphasize ? "text-[14.5px] font-semibold" : "text-[12.5px]")}>
                 {c.name}
               </span>
               <div className={cn("w-full overflow-hidden rounded-full bg-[var(--hairline)]", emphasize ? "h-3" : "h-2")}>
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                  className="h-full rounded-full bg-gradient-to-r from-[var(--mark)] to-[var(--accent-text)] transition-[width] duration-700 ease-out motion-reduce:transition-none"
                   style={{ width: inView ? `${pct}%` : "0%" }}
                 />
               </div>

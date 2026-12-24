@@ -400,13 +400,15 @@ async function recomputeAndSaveScores(admin: SupabaseClient, assessmentId: strin
   const bandId = findBandId(bands, enterpriseScore);
   const categoryNameMap = new Map(categories.map((c) => [c.id, c.name]));
 
-  // Replace this assessment's score rows wholesale — simpler and safer
-  // than diffing, and the set is small (at most 10 rows).
-  const { error: deleteError } = await admin.from("assessment_category_scores").delete().eq("assessment_id", assessmentId);
+  // One row per category, updated in place. Deleting them all and inserting
+  // again failed whenever two answers were saved at the same moment: the
+  // answer was kept but the person was told it wasn't.
+  const gone = admin.from("assessment_category_scores").delete().eq("assessment_id", assessmentId);
+  const { error: deleteError } = await (computed.length > 0 ? gone.not("category_id", "in", `(${computed.map((c) => c.categoryId).join(",")})`) : gone);
   if (deleteError) throw deleteError;
 
   if (computed.length > 0) {
-    const { error: insertError } = await admin.from("assessment_category_scores").insert(
+    const { error: insertError } = await admin.from("assessment_category_scores").upsert(
       computed.map((c) => ({
         assessment_id: assessmentId,
         category_id: c.categoryId,
@@ -414,7 +416,8 @@ async function recomputeAndSaveScores(admin: SupabaseClient, assessmentId: strin
         weighted_score: c.weightedScore,
         bottleneck_rank: c.bottleneckRank,
         not_applicable_count: naCountByCategory.get(c.categoryId) ?? 0,
-      }))
+      })),
+      { onConflict: "assessment_id,category_id" }
     );
     if (insertError) throw insertError;
   }

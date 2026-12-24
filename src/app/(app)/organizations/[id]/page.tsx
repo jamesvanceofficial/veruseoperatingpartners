@@ -17,7 +17,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="section-label">{label}</p>
-      <p className="text-[13px] text-[var(--cream)]">{value ?? "—"}</p>
+      <p className="text-[14px] text-[var(--text)]">{value ?? "—"}</p>
     </div>
   );
 }
@@ -58,14 +58,16 @@ export default async function OrganizationOverviewPage({ params }: { params: Pro
           label="Enterprise Score"
           value={overview.latestAssessment?.score ?? "—"}
           hint={overview.latestAssessment ? (overview.latestAssessment.band ?? undefined) : "No completed assessment yet"}
-          tone="gold"
+          tone="accent"
         />
-        <Stat
-          label="Client Health"
-          value={overview.healthStatus ? HEALTH_LABELS[overview.healthStatus] : "—"}
-          hint={overview.healthPeriod ? formatDate(overview.healthPeriod) : "Not scored yet"}
-          tone={overview.healthStatus ?? "neutral"}
-        />
+        {canEdit ? (
+          <Stat
+            label="Client Health"
+            value={overview.healthStatus ? HEALTH_LABELS[overview.healthStatus] : "—"}
+            hint={overview.healthPeriod ? formatDate(overview.healthPeriod) : "Not scored yet"}
+            tone={overview.healthStatus ?? "neutral"}
+          />
+        ) : null}
         <Stat label="Current MRR" value={formatCurrency(overview.mrr)} hint="Sum of active subscription line items" />
         <Stat label="Lifetime Revenue" value={formatCurrency(overview.lifetimeRevenue)} hint="Net paid revenue transactions" />
       </div>
@@ -80,17 +82,20 @@ export default async function OrganizationOverviewPage({ params }: { params: Pro
         <Field label="Employees (est.)" value={formatNumber(org.employee_count_estimate)} />
         <Field label="Annual revenue (est.)" value={formatCurrency(org.annual_revenue_estimate)} />
         <Field label="Locations" value={formatNumber(org.location_count)} />
-        <Field label="Source" value={org.source} />
-        <Field label="Referred by" value={overview.referredByName} />
+        {canEdit ? <Field label="Source" value={org.source} /> : null}
+        {canEdit ? <Field label="Referred by" value={overview.referredByName} /> : null}
         <Field label="Assigned owner" value={overview.ownerName} />
         <Field label="Created" value={formatDate(org.created_at)} />
         <Field label="Last updated" value={formatDate(org.updated_at)} />
       </Card>
 
-      <Card>
-        <p className="mb-2 section-label">Notes</p>
-        <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{org.notes ?? "No notes yet."}</p>
-      </Card>
+      {/* VERUS's own notes about the company. */}
+      {canEdit ? (
+        <Card>
+          <p className="mb-2 section-label">Notes</p>
+          <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{org.notes ?? "No notes yet."}</p>
+        </Card>
+      ) : null}
 
       {lead ? <LeadSourceCard lead={lead} /> : null}
       {lead ? <CallPrepCard supabase={supabase} leadId={lead.id} /> : null}

@@ -4,6 +4,8 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull } from "@/shared/format";
 import { createLineItem, addCatalogLineItem, addVaPlacement } from "@/modules/subscriptions/data";
 import { LINE_ITEM_TYPES, REVENUE_CATEGORIES } from "@/modules/subscriptions/types";
+import { amount, day, firstProblem, text } from "@/shared/validate";
+import { ownerToday } from "@/shared/ownerTime";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -11,6 +13,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    description: text("Description"),
+    monthlyPrice: amount("Monthly price", { required: true }),
+    quantity: amount("Quantity", { whole: true, required: true }),
+    startDate: day("Start date", { required: true }),
+    endDate: day("End date"),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const admin = createAdminClient();
 
   try {
@@ -33,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!Number.isFinite(quantity) || quantity < 0) return NextResponse.json({ error: "A valid quantity is required." }, { status: 400 });
     const itemType = LINE_ITEM_TYPES.includes(body?.itemType) ? body.itemType : "addon";
     const revenueCategory = REVENUE_CATEGORIES.includes(body?.revenueCategory) ? body.revenueCategory : "software";
-    const startDate = emptyToNull(body?.startDate) ?? new Date().toISOString().slice(0, 10);
+    const startDate = emptyToNull(body?.startDate) ?? ownerToday();
     const endDate = emptyToNull(body?.endDate);
 
     const { id: lineItemId } = await createLineItem(admin, id, { itemType, description, monthlyPrice, quantity, revenueCategory, startDate, endDate });

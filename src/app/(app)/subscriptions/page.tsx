@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 import { LinkButton } from "@/shared/ui/LinkButton";
+import { getViewer } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { listSubscriptions } from "@/modules/subscriptions/data";
 import { SUBSCRIPTION_STATUSES, type SubscriptionStatus } from "@/modules/subscriptions/types";
@@ -12,6 +14,7 @@ import { SUPPORT_TIERS, SUPPORT_TIER_INFO, type SupportTier } from "@/modules/as
 
 export default async function SubscriptionsPage({ searchParams }: { searchParams: Promise<{ status?: string; tier?: string }> }) {
   const params = await searchParams;
+  const { staff } = await getViewer();
   const status = SUBSCRIPTION_STATUSES.includes(params.status as SubscriptionStatus) ? (params.status as SubscriptionStatus) : undefined;
   const tier = SUPPORT_TIERS.includes(params.tier as SupportTier) ? (params.tier as SupportTier) : undefined;
   const hasFilters = Boolean(status || tier);
@@ -26,7 +29,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
   }
 
   return (
-    <PageShell title="Subscriptions" subtitle="Every Software, Systems & Support subscription, and the MRR it carries.">
+    <PageShell title="Subscriptions" subtitle={staff ? "Every Software, Systems & Support subscription, and the monthly revenue it carries." : "Your Software, Systems & Support subscription."}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <form method="GET" className="flex flex-wrap items-center gap-3">
           <Select name="status" defaultValue={params.status ?? ""}>
@@ -49,19 +52,19 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
             Filter
           </Button>
           {hasFilters ? (
-            <LinkButton href="/subscriptions" variant="secondary">
+            <Link href="/subscriptions" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
-            </LinkButton>
+            </Link>
           ) : null}
         </form>
-        <div className="flex items-center gap-2">
+        {staff ? <div className="flex flex-wrap items-center gap-2">
           <LinkButton href="/subscriptions/stripe" variant="secondary">
             Stripe Subscriptions
           </LinkButton>
           <LinkButton href="/subscriptions/new" variant="primary">
             New Subscription
           </LinkButton>
-        </div>
+        </div> : null}
       </div>
 
       {loadError ? (
@@ -69,7 +72,9 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
       ) : rows.length === 0 ? (
         <EmptyState
           title={hasFilters ? "No subscriptions match those filters" : "No subscriptions yet"}
-          description={hasFilters ? "Try clearing a filter." : "Create one from a completed build package, or start one manually."}
+          description={hasFilters ? "Try clearing a filter." : staff ? "Create one from a finished build package, or start one by hand." : "It starts when your build is handed over."}
+          actionLabel={!hasFilters && staff ? "New subscription" : undefined}
+          actionHref="/subscriptions/new"
         />
       ) : (
         <SubscriptionListTable rows={rows} />

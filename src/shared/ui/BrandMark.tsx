@@ -1,5 +1,6 @@
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { cn } from "./cn";
+import { VerusWordmark } from "./VerusWordmark";
 
 async function getLogoUrl(): Promise<string | null> {
   try {
@@ -11,24 +12,15 @@ async function getLogoUrl(): Promise<string | null> {
   }
 }
 
-/** "cover" is for a document cover page (the client report) — substantially larger than "lg", which every in-app header already uses. */
-export async function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" | "cover" }) {
+/** The compass rose and the VERUS name, or the logo uploaded in Settings when there is one. "cover" is for a document cover page. */
+export async function BrandMark({ size = "md", nameOnly }: { size?: "sm" | "md" | "lg" | "cover"; nameOnly?: boolean }) {
   const logoUrl = await getLogoUrl();
-  const dims = size === "cover" ? "h-20" : size === "lg" ? "h-10" : size === "sm" ? "h-6" : "h-8";
-
   if (logoUrl) {
+    const dims = size === "cover" ? "h-20" : size === "lg" ? "h-10" : size === "sm" ? "h-6" : "h-8";
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={logoUrl} alt="VERUS" className={cn(dims, "w-auto object-contain")} />;
   }
-
-  return (
-    <span
-      className={cn(
-        "font-semibold tracking-[0.18em] text-[var(--gold-light)]",
-        size === "cover" ? "text-[34px]" : size === "lg" ? "text-[20px]" : size === "sm" ? "text-[12px]" : "text-[15px]"
-      )}
-    >
-      VERUS
-    </span>
-  );
+  // /scan and /start keep the name alone: their heroes already carry the compass.
+  if (nameOnly) return <span className="text-[15px] font-semibold tracking-[0.18em] text-[var(--accent-text)]">VERUS</span>;
+  return <VerusWordmark size={size} />;
 }

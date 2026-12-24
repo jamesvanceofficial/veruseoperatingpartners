@@ -20,7 +20,7 @@ function RecordSection({ label, content }: { label: string; content: string | nu
   return (
     <Card className="flex flex-col gap-2">
       <p className="section-label">{label}</p>
-      <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--cream)]">{content ?? "None recorded."}</p>
+      <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--text)]">{content ?? "None recorded."}</p>
     </Card>
   );
 }
@@ -52,25 +52,25 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
   }
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/meetings" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/meetings" className="back-link">
             ← Meetings
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{meeting.title}</h1>
+          <h1 className="page-title">{meeting.title}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Badge tone={MEETING_TYPE_TONE[meeting.meeting_type]}>{MEETING_TYPE_LABELS[meeting.meeting_type]}</Badge>
             {meeting.cancelled_at ? <Badge tone="red">Cancelled</Badge> : meeting.held_at ? <Badge tone="green">Held</Badge> : meeting.missed_at ? <Badge tone="yellow">No-show</Badge> : null}
             {orgName ? (
-              <Link href={`/organizations/${meeting.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+              <Link href={`/organizations/${meeting.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
                 {orgName}
               </Link>
             ) : (
-              <span className="text-[12px] text-[var(--muted)]">Internal</span>
+              <span className="text-[14px] text-[var(--muted)]">Internal</span>
             )}
-            <span className="text-[12px] text-[var(--muted)]">· <LocalTime value={meeting.scheduled_at} /></span>
-            {relatedLabel ? <span className="text-[12px] text-[var(--muted)]">· {relatedLabel}</span> : null}
+            <span className="text-[14px] text-[var(--muted)]">· <LocalTime value={meeting.scheduled_at} /></span>
+            {relatedLabel ? <span className="text-[14px] text-[var(--muted)]">· {relatedLabel}</span> : null}
           </div>
         </div>
         {canEdit ? <LinkButton href={`/meetings/${id}/edit`}>Edit meeting</LinkButton> : null}
@@ -79,17 +79,17 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
       <Card className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="section-label">Attendees</p>
-          <p className="text-[11.5px] text-[var(--muted)]">
+          <p className="text-[12.5px] text-[var(--muted)]">
             {createdByName ? `Logged by ${createdByName}` : null}
             {meeting.follow_up_date ? `${createdByName ? " · " : ""}Follow-up ${formatDate(meeting.follow_up_date)}` : ""}
           </p>
         </div>
         {attendees.length === 0 ? (
-          <p className="text-[13px] text-[var(--muted)]">No attendees recorded.</p>
+          <p className="text-[14px] text-[var(--muted)]">No attendees recorded.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {attendees.map((a) => (
-              <Badge key={a.id} tone={a.kind === "staff" ? "gold" : "neutral"}>
+              <Badge key={a.id} tone={a.kind === "staff" ? "accent" : "neutral"}>
                 {a.name}
               </Badge>
             ))}

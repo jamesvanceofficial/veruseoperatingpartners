@@ -27,9 +27,9 @@ export default async function MarketingLeadPage({ params }: { params: Promise<{ 
       <CallPrepCard supabase={supabase} leadId={id} />
       <Panel title="Where they came from">
         <dl className="grid grid-cols-1 gap-4 text-[14px] sm:grid-cols-3">
-          <div><dt className="text-[13px] text-[var(--muted)]">Source</dt><dd>{lead.source ?? "Not recorded"}</dd></div>
-          <div className="min-w-0"><dt className="text-[13px] text-[var(--muted)]">Campaign tags</dt><dd className="break-words">{tags || "None"}</dd></div>
-          <div><dt className="text-[13px] text-[var(--muted)]">Became a lead</dt><dd><LocalTime value={lead.createdAt} /></dd></div>
+          <div><dt className="text-[14px] text-[var(--muted)]">Source</dt><dd>{lead.source ?? "Not recorded"}</dd></div>
+          <div className="min-w-0"><dt className="text-[14px] text-[var(--muted)]">Campaign tags</dt><dd className="break-words">{tags || "None"}</dd></div>
+          <div><dt className="text-[14px] text-[var(--muted)]">Became a lead</dt><dd><LocalTime value={lead.createdAt} /></dd></div>
         </dl>
       </Panel>
     </Screen>

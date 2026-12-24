@@ -9,9 +9,9 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const PROJECT_STATUS_TONE: Record<ProjectStatus, "neutral" | "gold" | "green" | "yellow" | "red"> = {
+export const PROJECT_STATUS_TONE: Record<ProjectStatus, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   not_started: "neutral",
-  in_progress: "gold",
+  in_progress: "accent",
   on_hold: "yellow",
   complete: "green",
   cancelled: "red",
@@ -28,9 +28,9 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   urgent: "Urgent",
 };
 
-export const PRIORITY_TONE: Record<Priority, "neutral" | "gold" | "yellow" | "red"> = {
+export const PRIORITY_TONE: Record<Priority, "neutral" | "accent" | "yellow" | "red"> = {
   low: "neutral",
-  medium: "gold",
+  medium: "accent",
   high: "yellow",
   urgent: "red",
 };

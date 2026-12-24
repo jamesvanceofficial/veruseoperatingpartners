@@ -4,6 +4,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull } from "@/shared/format";
 import { updateProject, deleteProject } from "@/modules/projects/data";
 import { PROJECT_STATUSES, PRIORITIES } from "@/modules/projects/labels";
+import { day, firstProblem } from "@/shared/validate";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -11,6 +12,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, { startDate: day("Start date"), dueDate: day("Due date") });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return NextResponse.json({ error: "Project name is required." }, { status: 400 });
 

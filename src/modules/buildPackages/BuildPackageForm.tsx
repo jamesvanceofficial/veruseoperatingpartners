@@ -91,13 +91,13 @@ export function BuildPackageForm({ orgName, buildPackage }: { orgName: string; b
             <Input id="depositAmount" name="depositAmount" type="number" min={0} defaultValue={buildPackage.deposit_amount ?? ""} />
           </FormField>
           <FormField label="Deposit paid" htmlFor="depositPaidCheckbox">
-            <label className="flex items-center gap-2 pt-2 text-[12.5px] text-[var(--cream)]">
+            <label className="flex items-center gap-2 pt-2 text-[14px] text-[var(--text)]">
               <input
                 id="depositPaidCheckbox"
                 type="checkbox"
                 checked={depositPaid}
                 onChange={(e) => setDepositPaid(e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--navy)] accent-[var(--gold)]"
+                className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--ground)] accent-[var(--mark)]"
               />
               {depositPaid && buildPackage.deposit_paid_at ? `Paid` : "Not yet paid"}
             </label>
@@ -107,13 +107,13 @@ export function BuildPackageForm({ orgName, buildPackage }: { orgName: string; b
             <Input id="balanceAmount" name="balanceAmount" type="number" min={0} defaultValue={buildPackage.balance_amount ?? ""} />
           </FormField>
           <FormField label="Balance paid" htmlFor="balancePaidCheckbox">
-            <label className="flex items-center gap-2 pt-2 text-[12.5px] text-[var(--cream)]">
+            <label className="flex items-center gap-2 pt-2 text-[14px] text-[var(--text)]">
               <input
                 id="balancePaidCheckbox"
                 type="checkbox"
                 checked={balancePaid}
                 onChange={(e) => setBalancePaid(e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--navy)] accent-[var(--gold)]"
+                className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--ground)] accent-[var(--mark)]"
               />
               {balancePaid && buildPackage.balance_paid_at ? `Paid` : "Not yet paid"}
             </label>
@@ -137,7 +137,7 @@ export function BuildPackageForm({ orgName, buildPackage }: { orgName: string; b
         </FormField>
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" loading={submitting}>

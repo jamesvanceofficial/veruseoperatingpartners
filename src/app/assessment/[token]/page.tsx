@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandMark } from "@/shared/ui/BrandMark";
-import { CompassMark } from "@/shared/ui/CompassMark";
+import { OwnerZone } from "@/shared/ui/OwnerZone";
+import { loadOwnerZone } from "@/shared/ownerTimeServer";
 import { Badge } from "@/shared/ui/Badge";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getAssessmentByToken, getAssessmentReport, getCategories, getQuestionsForType, getAnswersMap, getCarriedForwardMap, getNotApplicableIds } from "@/modules/assessments/data";
@@ -9,6 +11,8 @@ import { ASSESSMENT_TYPE_LABELS } from "@/modules/assessments/labels";
 import { AssessmentReportView } from "@/modules/assessments/AssessmentReportView";
 import { QuickScanResult } from "@/modules/assessments/QuickScanResult";
 import { AssessmentRunner } from "@/modules/assessments/AssessmentRunner";
+
+export const metadata: Metadata = { title: "Business Assessment | VERUS", robots: { index: false } };
 
 // Public, unauthenticated — every read here goes through the admin
 // client. RLS on assessment_categories/bands/questions/assessments is
@@ -22,24 +26,24 @@ export default async function PublicAssessmentPage({ params }: { params: Promise
   const assessment = await getAssessmentByToken(admin, token);
   if (!assessment) notFound();
 
+  const zone = await loadOwnerZone();
   let orgName = "your organization";
   const { data: org } = await admin.from("organizations").select("name").eq("id", assessment.org_id).maybeSingle();
   if (org?.name) orgName = org.name;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between px-8 py-6">
+    <OwnerZone zone={zone}><div className="app flex min-h-screen flex-col">
+      <header className="page-container flex flex-wrap items-center justify-between gap-3 py-5">
         <BrandMark size="md" />
-        <Badge tone="gold">{ASSESSMENT_TYPE_LABELS[assessment.assessment_type]}</Badge>
+        <Badge tone="accent">{ASSESSMENT_TYPE_LABELS[assessment.assessment_type]}</Badge>
       </header>
 
       <main className="page-container flex flex-1 flex-col gap-6 pb-16">
         <div>
-          <h1 className="flex items-center gap-2.5 text-[19px] font-semibold text-[var(--cream)]">
-            <CompassMark className="h-6 w-6" />
+          <h1 className="page-title">
             Business Assessment for {orgName}
           </h1>
-          <p className="text-[12.5px] text-[var(--muted)]">Answer honestly — the choice you pick is the score, nothing gets judged in between.</p>
+          <p className="mt-1.5 text-[15px] text-[var(--muted)]">Answer honestly — the choice you pick is the score, nothing gets judged in between.</p>
         </div>
 
         {assessment.status === "completed" ? (
@@ -52,7 +56,7 @@ export default async function PublicAssessmentPage({ params }: { params: Promise
           <PublicRunner admin={admin} assessmentId={assessment.id} assessmentType={assessment.assessment_type} token={token} />
         )}
       </main>
-    </div>
+    </div></OwnerZone>
   );
 }
 

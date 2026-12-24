@@ -9,7 +9,7 @@ import type { TicketReply } from "./types";
  */
 export function TicketThread({ replies }: { replies: TicketReply[] }) {
   if (replies.length === 0) {
-    return <p className="text-[12.5px] text-[var(--muted)]">No replies yet.</p>;
+    return <p className="text-[14px] text-[var(--muted)]">No replies yet.</p>;
   }
 
   return (
@@ -19,18 +19,18 @@ export function TicketThread({ replies }: { replies: TicketReply[] }) {
           <div key={r.id} className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-[color-mix(in_srgb,var(--yellow)_45%,transparent)] bg-[color-mix(in_srgb,var(--yellow)_8%,transparent)] p-4">
             <div className="flex items-center gap-2">
               <Badge tone="yellow">Internal Note</Badge>
-              <span className="text-[11px] text-[var(--muted)]">
+              <span className="text-[12.5px] text-[var(--muted)]">
                 {r.authorName ?? "Unknown"} · {formatDateTime(r.created_at)}
               </span>
             </div>
-            <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--cream)]">{r.body}</p>
+            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--text)]">{r.body}</p>
           </div>
         ) : (
           <div key={r.id} className="glass-panel flex flex-col gap-1.5 p-4">
-            <span className="text-[11px] text-[var(--muted)]">
+            <span className="text-[12.5px] text-[var(--muted)]">
               {r.authorName ?? "Unknown"} · {formatDateTime(r.created_at)}
             </span>
-            <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--cream)]">{r.body}</p>
+            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--text)]">{r.body}</p>
           </div>
         )
       )}

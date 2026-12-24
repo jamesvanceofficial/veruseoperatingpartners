@@ -116,17 +116,17 @@ export function MeetingActionItemsPanel({
   return (
     <Card className="flex flex-col gap-4">
       <p className="section-label">Action Items</p>
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       {initialItems.length === 0 ? (
-        <p className="text-[12.5px] text-[var(--muted)]">No action items yet.</p>
+        <p className="text-[14px] text-[var(--muted)]">No action items yet.</p>
       ) : (
         <div className="flex flex-col divide-y divide-[var(--hairline)]">
           {initialItems.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
               <div className="flex flex-col gap-0.5">
-                <span className="text-[12.5px] text-[var(--cream)]">{item.description}</span>
-                <span className="text-[11px] text-[var(--muted)]">
+                <span className="text-[14px] text-[var(--text)]">{item.description}</span>
+                <span className="text-[12.5px] text-[var(--muted)]">
                   {item.assigneeName ?? "Unassigned"}
                   {item.due_date ? ` · Due ${formatDate(item.due_date)}` : ""}
                 </span>
@@ -137,7 +137,7 @@ export function MeetingActionItemsPanel({
                     value={item.status}
                     disabled={busyId === item.id}
                     onChange={(e) => handleStatusChange(item, e.target.value)}
-                    className="w-auto min-w-[120px] text-[11.5px]"
+                    className="w-auto min-w-[120px] text-[12.5px]"
                   >
                     {ACTION_ITEM_STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -149,7 +149,7 @@ export function MeetingActionItemsPanel({
                   <Badge tone={ACTION_ITEM_STATUS_TONE[item.status]}>{ACTION_ITEM_STATUS_LABELS[item.status]}</Badge>
                 )}
                 {item.linked_task_id ? (
-                  <Link href={`/tasks/${item.linked_task_id}/edit`} className="text-[11.5px] text-[var(--gold-light)] hover:underline">
+                  <Link href={`/tasks/${item.linked_task_id}/edit`} className="text-[12.5px] text-[var(--accent-text)] hover:underline">
                     View task →
                   </Link>
                 ) : canEdit ? (
@@ -162,7 +162,7 @@ export function MeetingActionItemsPanel({
                     type="button"
                     onClick={() => handleDelete(item.id)}
                     disabled={busyId === item.id}
-                    className="text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--red)]"
+                    className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--red)]"
                   >
                     Delete
                   </button>

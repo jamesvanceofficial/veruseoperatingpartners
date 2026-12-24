@@ -5,12 +5,21 @@ import { emptyToNull, numberOrNull } from "@/shared/format";
 import { createSubscriptionFromBuildPackage, createSubscription } from "@/modules/subscriptions/data";
 import { SUBSCRIPTION_STATUSES } from "@/modules/subscriptions/types";
 import { SUPPORT_TIERS } from "@/modules/assessments/buildTiers";
+import { amount, day, firstProblem, text } from "@/shared/validate";
 
 export async function POST(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    planName: text("Plan name"),
+    seats: amount("Seats", { whole: true }),
+    startDate: day("Start date", { required: true }),
+    renewalDate: day("Renewal date"),
+    firstBillingDate: day("First billing date"),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const admin = createAdminClient();
 
   // One-click path from a build package — everything else is derived.

@@ -2,13 +2,14 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/shared/ui/PageShell";
 import { Card } from "@/shared/ui/Card";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
 import { getOpportunityById, listContactOptions } from "@/modules/opportunities/data";
 import { OpportunityForm } from "@/modules/opportunities/OpportunityForm";
 
 export default async function EditOpportunityPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const opportunity = await getOpportunityById(supabase, id);
@@ -22,7 +23,7 @@ export default async function EditOpportunityPage({ params }: { params: Promise<
     return (
       <PageShell title="Edit opportunity" subtitle={opportunity.name}>
         <Card>
-          <p className="text-[12.5px] text-[var(--muted)]">Only VERUS admins/staff can edit opportunities.</p>
+          <p className="text-[14px] text-[var(--muted)]">Only VERUS admins/staff can edit opportunities.</p>
         </Card>
       </PageShell>
     );

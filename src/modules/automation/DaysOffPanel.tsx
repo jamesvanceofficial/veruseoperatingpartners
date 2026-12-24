@@ -28,14 +28,14 @@ export function DaysOffPanel({ days }: { days: DayOff[] }) {
   return (
     <Card className="flex flex-col gap-4">
       <div className="max-w-2xl">
-        <h2 className="text-[13.5px] font-semibold text-[var(--cream)]">Days off</h2>
-        <p className="text-[12px] text-[var(--muted)]">No calls are offered on these dates. Calls already booked on them stay booked.</p>
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Days off</h2>
+        <p className="text-[14px] text-[var(--muted)]">No calls are offered on these dates. Calls already booked on them stay booked.</p>
       </div>
       {days.length ? (
         <ul className="flex flex-col divide-y divide-[var(--hairline)]">
           {days.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-4 py-2">
-              <span className="text-[13px] text-[var(--cream)]">{d.starts_on === d.ends_on ? show(d.starts_on) : `${show(d.starts_on)} to ${show(d.ends_on)}`}</span>
+              <span className="text-[14px] text-[var(--text)]">{d.starts_on === d.ends_on ? show(d.starts_on) : `${show(d.starts_on)} to ${show(d.ends_on)}`}</span>
               <Button type="button" variant="ghost" disabled={busy} aria-label={`Remove ${show(d.starts_on)}`} onClick={() => send("DELETE", { id: d.id })}>
                 Remove
               </Button>
@@ -43,7 +43,7 @@ export function DaysOffPanel({ days }: { days: DayOff[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-[12.5px] text-[var(--muted)]">No days off added.</p>
+        <p className="text-[14px] text-[var(--muted)]">No days off added.</p>
       )}
       <form
         className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
@@ -64,7 +64,7 @@ export function DaysOffPanel({ days }: { days: DayOff[] }) {
           Add
         </Button>
       </form>
-      <p role="status" className="text-[12px] text-[var(--red)] empty:hidden">
+      <p role="status" className="text-[14px] text-[var(--red)] empty:hidden">
         {error}
       </p>
     </Card>

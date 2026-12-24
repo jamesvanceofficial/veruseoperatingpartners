@@ -3,12 +3,19 @@ import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull, numberOrNull } from "@/shared/format";
 import { PIPELINE_STAGES } from "@/modules/opportunities/labels";
+import { amount, day, firstProblem } from "@/shared/validate";
 
 export async function POST(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    expected_value: amount("Expected value"),
+    probability: amount("Probability", { max: 100, whole: true }),
+    next_action_date: day("The next action date"),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return NextResponse.json({ error: "Opportunity name is required." }, { status: 400 });
 

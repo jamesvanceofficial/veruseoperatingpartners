@@ -6,6 +6,7 @@ import { Stat } from "@/shared/ui/Stat";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { DangerZone } from "@/shared/ui/DangerZone";
 import { formatCurrency, formatDate } from "@/shared/format";
+import { getViewer } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getSubscriptionDetail, getSubscriptionDeletePreview } from "@/modules/subscriptions/data";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/subscriptions/labels";
@@ -18,7 +19,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="section-label">{label}</p>
-      <p className="text-[13px] text-[var(--cream)]">{value ?? "—"}</p>
+      <p className="text-[14px] text-[var(--text)]">{value ?? "—"}</p>
     </div>
   );
 }
@@ -30,30 +31,31 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
   if (!detail) notFound();
 
   const { subscription } = detail;
-  const deletePreview = await getSubscriptionDeletePreview(supabase, id);
+  const { staff } = await getViewer();
+  const deletePreview = staff ? await getSubscriptionDeletePreview(supabase, id) : null;
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/subscriptions" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/subscriptions" className="back-link">
             ← Subscriptions
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{subscription.plan_name}</h1>
+          <h1 className="page-title">{subscription.plan_name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <Link href={`/organizations/${subscription.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href={`/organizations/${subscription.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               {detail.orgName}
             </Link>
-            {subscription.support_tier ? <Badge tone="gold">{SUPPORT_TIER_INFO[subscription.support_tier].label}</Badge> : null}
+            {subscription.support_tier ? <Badge tone="accent">{SUPPORT_TIER_INFO[subscription.support_tier].label}</Badge> : null}
             <Badge tone={STATUS_TONE[subscription.status]}>{STATUS_LABELS[subscription.status]}</Badge>
-            {detail.buildPackageLabel ? <span className="text-[12px] text-[var(--muted)]">· from {detail.buildPackageLabel}</span> : null}
+            {detail.buildPackageLabel ? <span className="text-[14px] text-[var(--muted)]">· from {detail.buildPackageLabel}</span> : null}
           </div>
         </div>
-        <LinkButton href={`/subscriptions/${id}/edit`}>Edit</LinkButton>
+        {staff ? <LinkButton href={`/subscriptions/${id}/edit`}>Edit</LinkButton> : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="MRR" value={formatCurrency(detail.mrr)} tone="gold" />
+        <Stat label="MRR" value={formatCurrency(detail.mrr)} tone="accent" />
         <Stat label="Software MRR" value={formatCurrency(detail.mrrByCategory.software)} />
         <Stat label="Service MRR" value={formatCurrency(detail.mrrByCategory.service)} />
         <Stat label="Seats" value={subscription.seats ?? "—"} />
@@ -63,7 +65,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
         <div>
           <p className="section-label">Status</p>
           <div className="mt-1.5">
-            <SubscriptionStatusControl subscriptionId={id} status={subscription.status} />
+            {staff ? <SubscriptionStatusControl subscriptionId={id} status={subscription.status} /> : <Badge tone={STATUS_TONE[subscription.status]}>{STATUS_LABELS[subscription.status]}</Badge>}
           </div>
         </div>
         <Field label="Start date" value={formatDate(subscription.start_date)} />
@@ -72,29 +74,31 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
         <Field label="Cancelled" value={subscription.cancelled_at ? formatDate(subscription.cancelled_at) : "—"} />
       </Card>
 
-      {subscription.billing_notes ? (
+      {staff && subscription.billing_notes ? (
         <Card>
           <p className="mb-2 section-label">Notes</p>
-          <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{subscription.billing_notes}</p>
+          <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{subscription.billing_notes}</p>
         </Card>
       ) : null}
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Line Items</h2>
-        <LineItemsTable lineItems={detail.lineItems} subscriptionId={id} />
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Line Items</h2>
+        <LineItemsTable lineItems={detail.lineItems} subscriptionId={id} canEdit={staff} />
       </div>
 
-      <div className="flex flex-col gap-4">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Add a Line Item</h2>
-        <AddLineItemPanel subscriptionId={id} supportTier={subscription.support_tier} />
-      </div>
+      {staff ? (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-[17px] font-semibold text-[var(--text)]">Add a Line Item</h2>
+          <AddLineItemPanel subscriptionId={id} supportTier={subscription.support_tier} />
+        </div>
+      ) : null}
 
-      <DangerZone
+      {deletePreview ? (<DangerZone
         itemLabel="this subscription"
         confirmMessage={`Delete "${deletePreview.planName}" for ${detail.orgName}? This also deletes its ${deletePreview.lineItemCount} line item${deletePreview.lineItemCount === 1 ? "" : "s"}. This can't be undone.`}
         deleteUrl={`/api/subscriptions/${id}`}
         redirectUrl="/subscriptions"
-      />
+      />) : null}
     </div>
   );
 }

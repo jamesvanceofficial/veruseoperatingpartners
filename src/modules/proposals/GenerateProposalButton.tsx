@@ -38,7 +38,7 @@ export function GenerateProposalButton({ assessmentId }: { assessmentId: string 
       <Button type="button" variant="primary" loading={loading} onClick={handleClick}>
         Proposal
       </Button>
-      {error ? <p className="text-[11px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
     </div>
   );
 }

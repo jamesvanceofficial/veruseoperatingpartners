@@ -11,7 +11,7 @@ import { LoadFailed, Panel, Quiet, Screen, TrackingNote } from "@/modules/market
 
 const HEAD = { title: "Funnels", subtitle: "Where people stop on the way from the first page to becoming a client. Each person counts once per step, on the day they reached it.", path: "/marketing/funnels" };
 /** One hue, light to dark, from nothing in place (0) to running well (3). */
-const SHADES = [28, 50, 74, 100].map((p) => `color-mix(in srgb, var(--gold) ${p}%, var(--navy))`);
+const SHADES = [28, 50, 74, 100].map((p) => `color-mix(in srgb, var(--mark) ${p}%, var(--ground))`);
 
 async function load(searchParams: SearchParams) {
   const ctx = await loadMarketing(searchParams);
@@ -58,7 +58,7 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
       <Panel title="Question by question" note="How many people reached each question, how many quit there, and what the others answered.">
         {started ? (
           <>
-            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13.5px] text-[var(--muted)]" aria-label="What the shades mean">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-[var(--muted)]" aria-label="What the shades mean">
               {["0, nothing in place", "1", "2", "3, documented and running well"].map((label, i) => (
                 <li key={label} className="flex items-center gap-2">
                   <span className="h-3 w-3 rounded-[3px]" style={{ background: SHADES[i] }} aria-hidden="true" />
@@ -84,7 +84,7 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
                           {q.answers.map((n, value) => (n ? <span key={value} style={{ flexGrow: n, background: SHADES[value] }} /> : null))}
                         </span>
                       ) : null}
-                      <span className="text-[13px] text-[var(--muted)] tabular-nums">
+                      <span className="text-[14px] text-[var(--muted)] tabular-nums">
                         {answered || q.notApplicable ? (
                           <span className="flex flex-wrap gap-x-4 gap-y-1">
                             {q.answers.map((n, value) => (
@@ -116,7 +116,7 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
             <div className="flex flex-col gap-1">
               <h3 className="text-[14.5px]">Average score</h3>
               <p className="text-[44px] font-bold leading-none tracking-[-0.03em] tabular-nums">{results.average === null ? "—" : Math.round(results.average)}</p>
-              <p className="text-[13.5px] text-[var(--muted)]">out of 100, from {results.finished} finished</p>
+              <p className="text-[14px] text-[var(--muted)]">out of 100, from {results.finished} finished</p>
             </div>
             <Bars title="Bands" rows={results.bands.map((b) => ({ label: b.band, count: b.count }))} top={mostBands} />
             <Bars title="Most often in the three weakest" rows={results.weakest.map((w) => ({ label: w.category, count: w.count }))} top={mostWeak} />
@@ -140,8 +140,8 @@ function Bars({ title, rows, top }: { title: string; rows: { label: string; coun
             <span className="flex justify-between gap-3">
               {r.label} <span className="tabular-nums">{r.count}</span>
             </span>
-            <span className="h-2 overflow-hidden rounded-full bg-[var(--navy)]" aria-hidden="true">
-              <span className="block h-full rounded-full bg-[var(--gold)]" style={{ width: `${(r.count / top) * 100}%` }} />
+            <span className="h-2 overflow-hidden rounded-full bg-[var(--ground)]" aria-hidden="true">
+              <span className="block h-full rounded-full bg-[var(--mark)]" style={{ width: `${(r.count / top) * 100}%` }} />
             </span>
           </li>
         ))}

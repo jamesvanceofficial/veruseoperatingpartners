@@ -111,32 +111,29 @@ empty shell if one was explicitly asked for, no speculative schema, no
 
 ## Design tokens
 
-CSS variables in `src/app/globals.css` — the single source of truth for the
-brand palette, never hardcode a hex value in a component:
+**One look everywhere (Stage 55).** The public site, Marketing and COMPASS
+share the one `:root` token set in `src/app/globals.css`; never hardcode a hex
+value in a component and never add a second palette:
 
 ```
---navy: #071526;      --navy-2: #0d2238;    --black: #02060d;
---gold: #d4af37;      --gold-light: #f1d27a; --cream: #f7f5ef;
---muted: #a9b4c2;     --green: #4fb27a;     --yellow: #d6b650;
---red: #d35d5d;
+--ground: #08090b;   --raised: #121316 (--surface);  --light: #f4f4f0;
+--mark: #c4f43b (fills, the accent);  --accent-text: accent as text;
+--text: white;       --muted: #8e9198;
+--green / --yellow / --red: status only
 ```
 
-**The public site has its own palette (Stage 41)** — see "Public site
-redesign (Stage 41)" below: `.mkt` re-scopes these same tokens for the
-marketing pages and `/scan` only. Everything else (the logged-in app,
-the client report, proposals, the assessment runner, login) uses the
-tokens above, unchanged.
-
-Dark executive/PE-dashboard feel: glassmorphism (`.glass-panel` /
-`.glass-panel-strong` utility classes), soft radial gradients deepening
-toward the bottom, tight spacing, restrained glow (`.glow-gold-hover`,
-`.glow-gold-focus`). Every screen builds from `src/shared/ui/*` primitives
-(Card, Table, Button, FormField/Input/Select/Textarea, Badge, EmptyState,
-Stat, PageShell, AppShell, BrandMark, LinkButton) — never a one-off styled
-div. No stock SaaS blue, no cartoon icons.
+The old navy/gold names (`--navy`, `--gold`, `--cream`, `glow-gold-*`,
+`cr-tone-gold`, tone `"gold"`) are gone. Older sections below still use them
+when describing what was built then: read `--gold` as `--mark` or
+`--accent-text`, `--navy` as `--ground`, `--cream` as `--text`. The compass
+rose is the only brand mark (`VerusWordmark`, `CompassMark`, the favicon, the
+email header). Body text is at least 14px and labels 12px in COMPASS. Every
+screen builds from `src/shared/ui/*` (Card, Table, Button, FormField, Badge,
+EmptyState, Stat, PageShell/PageHeading, SaveSelect, LinkButton).
+See "COMPASS redesign (Stage 55)".
 
 Page width/padding is one system, `.page-container` (globals.css):
-`max-width: var(--page-max)` (1800px) centered, `padding-inline:
+`max-width: var(--page-max)` (2200px in COMPASS, 1320px on the public site) centered, `padding-inline:
 var(--page-pad)` (48px) — used by PageShell and every page that builds its
 own header instead of using PageShell (organization/opportunity detail
 layouts). A section that needs to escape the padding without escaping the
@@ -2091,9 +2088,8 @@ private-link tokens are cut from the path. Ad tags load only when an ID is
 set, and never on a private-link address. `/marketing/traffic` (Stage 54) is staff only and reads `fn_traffic_report()`, which runs
 under the caller's RLS.
 
-*Times*: the server runs in UTC, so a server-formatted time is hours off.
-Show a meeting, email or lead time with `LocalTime` (`shared/ui/`), which
-uses the viewer's own time zone and names it.
+*Times*: see "COMPASS redesign (Stage 55)". Public booking pages still show
+the visitor's own time zone.
 
 **No manual trap, days off, stop link (Stage 51)** — principle: nothing may
 go wrong for a lead because James did not press something.
@@ -2221,10 +2217,7 @@ image.
 `src/modules/marketingOps/`; the old `modules/marketing/` is the public site.
 VERUS staff only: the section layout AND every page call `requireMarketing()`
 (not found for anyone else), and signed out `proxy.ts` answers a real 404,
-not the login redirect. `/traffic` redirects to `/marketing/traffic`. The
-screens wear the public site's look through `.mkt` in that layout, whose
-`contain: inline-size` keeps wide tables from stretching the app frame.
-Nothing here ever shows an invented number: a figure we can't know is a dash.
+not the login redirect. `/traffic` redirects to `/marketing/traffic`. Nothing here ever shows an invented number: a figure we can't know is a dash.
 
 *Counting*: `funnel_events` holds one row per person per step (per question
 for `question_answered`), enforced by the `funnel_events_once` constraint. A
@@ -2265,6 +2258,55 @@ company pages. `leadStatus.ts` mirrors the follow-up rules in
 
 *Tests*: `npm test` runs the pure logic (`marketingOps.test.ts`) with Node's
 own test runner; `scripts/test-hooks.mjs` resolves the imports.
+
+## COMPASS redesign (Stage 55)
+
+Supersedes older notes on the app's look, menu, dashboard, times and tables.
+
+*Scopes*: `.app` (signed-in layout, shared assessment and proposal pages),
+`.auth` (login, reset, new password) and `.mkt` (public site) only adjust size
+and spacing on the shared tokens. The Marketing section no longer uses `.mkt`.
+Unlayered CSS beats Tailwind utilities, so an override needs `!`.
+
+*Times*: every date and time shows in the time zone from Settings through
+`shared/format.ts` (`formatDate`, `formatDateTime`, `formatLongDate`) or
+`LocalTime`. `ownerTime.ts` holds the zone, loaded by `instrumentation.ts`,
+set again when Settings is saved, and passed to the browser by `<OwnerZone>`,
+which any new layout showing times needs. "Today" is `ownerToday()`, never
+`new Date().toISOString()`. A `datetime-local` field goes through
+`toDatetimeLocalValue`/`fromDatetimeLocalValue`.
+
+*Tables*: give a `Table` column a `sort` accessor and it sorts in the browser.
+On a phone each row becomes a card and a "Sort by" menu appears; don't
+hand-build a list table.
+
+*Menu*: `shared/nav.ts` is the only list. `staffOnly` hides an entry from
+client logins, and the page must still call `requireStaffPage()` (not found
+for anyone else). Empty sections sit in "Not built yet"; move one to its group
+when it is built. Company tabs without a page are hidden by `visibleTabs()`
+but keep their addresses.
+
+*Access*: `shared/publicPaths.ts` lists what opens signed out. Form option
+routes (contacts, deals, packages, projects, phases) are staff only.
+`safeNext()` guards the login return address.
+
+*Forms*: every mutation route checks its body with `firstProblem()`
+(`shared/validate.ts`), so bad input comes back as a sentence. An inline
+status select is a `SaveSelect`, which shows a failed save and puts the old
+value back. A company that has a client login can't be deleted: the route says
+so, since the database requires a client login to have a company.
+
+*Dashboard*: `modules/dashboard/data.ts` plus the page. Six sections in a
+fixed order (Today, Pipeline, Marketing, Revenue, Attention, Support), each
+loaded through `section()` so one failure doesn't blank the page. Revenue
+still comes only from `getStripeDashboardMetrics()`; how a figure is counted
+goes in the `info` prop of `Stat`. A client login gets its own short version.
+
+*Email*: every email, internal notices included, goes through `renderEmail()`
+in `automation/templates.ts` (light background, readable in light-mode apps);
+`facts` is its label and value list.
+
+*Tests*: `npm test` also runs `src/shared/shared.test.ts`.
 
 ## Migrations rule
 
@@ -2770,10 +2812,3 @@ other table below is still staff-write-only, no exceptions.
   `leads.utm_content`/`utm_term`/`fbclid`/`person_id`.
 - Storage bucket `brand` (public) — the one working Settings feature this
   stage: brand logo upload, staff-only write.
-
-## Known stage-1 limitation
-
-Sidebar nav (`src/shared/nav.ts`) is currently the same flat list for every
-authenticated role — Stage 1 didn't ask for per-role nav filtering. If a
-future stage needs it, add it deliberately; don't assume it's already
-there.

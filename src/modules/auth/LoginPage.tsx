@@ -2,7 +2,9 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/shared/supabase/client";
+import { safeNext } from "@/shared/validate";
 import { FormField, Input } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 
@@ -25,7 +27,7 @@ function LoginForm() {
         setError(signInError.message);
         return;
       }
-      router.push(searchParams.get("next") || "/dashboard");
+      router.push(safeNext(searchParams.get("next")));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong signing in.");
@@ -35,10 +37,10 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="glass-panel-strong fade-scale-in flex w-full max-w-sm flex-col gap-4 p-7">
+    <form onSubmit={handleSubmit} className="glass-panel flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
       <div>
-        <h1 className="text-[15px] font-semibold text-[var(--cream)]">Sign in to COMPASS</h1>
-        <p className="text-[12px] text-[var(--muted)]">VERUS OPERATING PARTNERS LLC</p>
+        <h1 className="text-[28px] leading-tight text-[var(--text)]">Sign in to COMPASS</h1>
+        <p className="mt-1.5 text-[14px] text-[var(--muted)]">VERUS OPERATING PARTNERS LLC</p>
       </div>
 
       <FormField label="Email" htmlFor="email">
@@ -55,15 +57,15 @@ function LoginForm() {
         />
       </FormField>
 
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
-      <Button type="submit" variant="primary" loading={loading} className="mt-1 w-full py-2.5">
+      <Button type="submit" variant="primary" loading={loading} className="btn-lg mt-1 w-full">
         Sign in
       </Button>
 
-      <a href="/reset-password" className="text-center text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]">
+      <Link href="/reset-password" className="focus-ring flex min-h-11 items-center justify-center rounded-[8px] text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
         Forgot your password?
-      </a>
+      </Link>
     </form>
   );
 }

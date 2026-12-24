@@ -14,16 +14,16 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
 
   return (
     <div role="alert" className="glass-panel flex flex-col gap-2.5 border border-[color-mix(in_srgb,var(--yellow)_55%,transparent)] px-4 py-3">
-      <p className="text-[12.5px] font-semibold text-[var(--yellow)]">Data quality: COMPASS and Stripe don&apos;t agree</p>
+      <p className="text-[14px] font-semibold text-[var(--yellow)]">Data quality: COMPASS and Stripe don&apos;t agree</p>
 
       {activeClientsWithoutStripe.length > 0 ? (
-        <div className="text-[12.5px] text-[var(--cream)]">
+        <div className="text-[14px] text-[var(--text)]">
           {activeClientsWithoutStripe.length === 1 ? "1 organization is" : `${activeClientsWithoutStripe.length} organizations are`} marked Active Client but
           {activeClientsWithoutStripe.length === 1 ? " has" : " have"} no linked active Stripe subscription:{" "}
           {activeClientsWithoutStripe.map((o, i) => (
             <span key={o.id}>
               {i > 0 ? ", " : ""}
-              <Link href={`/organizations/${o.id}`} className="text-[var(--gold-light)] hover:underline">
+              <Link href={`/organizations/${o.id}`} className="text-[var(--accent-text)] hover:underline">
                 {o.name}
               </Link>
             </span>
@@ -33,7 +33,7 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
       ) : null}
 
       {unmatchedSubscriptions.length > 0 ? (
-        <div className="text-[12.5px] text-[var(--cream)]">
+        <div className="text-[14px] text-[var(--text)]">
           {unmatchedSubscriptions.length === 1 ? "1 Stripe subscription has" : `${unmatchedSubscriptions.length} Stripe subscriptions have`} no linked organization (
           {formatCurrency(unmatchedSubscriptions.reduce((s, u) => s + u.mrr, 0))}/mo, not counted in Client or Total MRR until attached
           {unmatchedServiceMrr > 0 ? `; their service lines, ${formatCurrency(unmatchedServiceMrr)}/mo, already count in Services MRR` : ""}):{" "}
@@ -44,20 +44,20 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
             </span>
           ))}
           .{" "}
-          <Link href="/subscriptions/stripe" className="text-[var(--gold-light)] hover:underline">
+          <Link href="/subscriptions/stripe" className="text-[var(--accent-text)] hover:underline">
             Attach them →
           </Link>
         </div>
       ) : null}
 
       {suspectedDuplicates.length > 0 ? (
-        <div className="text-[12.5px] text-[var(--cream)]">
+        <div className="text-[14px] text-[var(--text)]">
           {suspectedDuplicates.length === 1 ? "1 COMPASS service line item looks" : `${suspectedDuplicates.length} COMPASS service line items look`} like a duplicate of a
           service already billed in Stripe for the same organization — excluded from Services MRR so it isn&apos;t counted twice:{" "}
           {suspectedDuplicates.map((d, i) => (
             <span key={d.lineItemId}>
               {i > 0 ? "; " : ""}
-              <Link href={`/subscriptions/${d.subscriptionId}`} className="text-[var(--gold-light)] hover:underline">
+              <Link href={`/subscriptions/${d.subscriptionId}`} className="text-[var(--accent-text)] hover:underline">
                 {d.orgName}: &ldquo;{d.lineItemDescription}&rdquo; ({formatCurrency(d.lineItemMrr)}/mo)
               </Link>{" "}
               vs. Stripe &ldquo;{d.stripeProductName}&rdquo;
@@ -67,7 +67,7 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
         </div>
       ) : null}
 
-      <p className="text-[11px] text-[var(--muted)]">
+      <p className="text-[12.5px] text-[var(--muted)]">
         Demo organizations and Verus Trading Bot subscribers (individuals, not client organizations) are excluded from this check.
       </p>
     </div>

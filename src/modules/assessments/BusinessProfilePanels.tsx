@@ -9,24 +9,20 @@ import {
   STAFFING_FEELING_LABELS,
   TIME_TO_FILL_LABELS,
 } from "./labels";
+import { hasAnyValue } from "./profileData";
 import type { FinancialProfile, BusinessPresence, Workforce } from "./types";
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="section-label">{label}</p>
-      <p className="text-[13px] text-[var(--cream)]">{value ?? "—"}</p>
+      <p className="text-[14px] text-[var(--text)]">{value ?? "—"}</p>
     </div>
   );
 }
 
 function formatPct(value: number | null): string {
   return value === null ? "—" : `${value}%`;
-}
-
-function hasAnyValue(obj: Record<string, unknown> | null): boolean {
-  if (!obj) return false;
-  return Object.values(obj).some((v) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0));
 }
 
 /**
@@ -137,13 +133,13 @@ export function BusinessProfilePanels({
             <div className="grid grid-cols-1 gap-3 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2">
               <div>
                 <p className="section-label">Stated staffing feeling</p>
-                <p className="mt-1 text-[16px] font-semibold text-[var(--gold-light)]">
+                <p className="mt-1 text-[16px] font-semibold text-[var(--accent-text)]">
                   {workforce.staffingFeeling ? STAFFING_FEELING_LABELS[workforce.staffingFeeling] : "—"}
                 </p>
               </div>
               <div>
                 <p className="section-label">Revenue per person</p>
-                <p className="mt-1 text-[16px] font-semibold text-[var(--gold-light)]">{formatCurrency(revenuePerEmployee)}</p>
+                <p className="mt-1 text-[16px] font-semibold text-[var(--accent-text)]">{formatCurrency(revenuePerEmployee)}</p>
               </div>
             </div>
           ) : null}

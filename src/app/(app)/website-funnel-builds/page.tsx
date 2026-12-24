@@ -1,10 +1,12 @@
-import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageShell } from "@/shared/ui/PageShell";
+import { requireStaffPage } from "@/shared/session";
 
-export default function WebsiteFunnelBuildsPage() {
+export default async function WebsiteFunnelBuildsPage() {
+  await requireStaffPage();
   return (
-    <PageShell title="Website & Funnel Builds" subtitle="Marketing sites and funnels VERUS has built or is building.">
-      <EmptyState title="No builds yet" description="Website and funnel builds tied to a project will appear here." actionLabel="Add a build" />
+    <PageShell title="Website & Funnel Builds" subtitle="Websites and funnels VERUS builds for clients.">
+      <EmptyState title="Not built yet" description="A record per site or funnel with its pages, domain, status and launch checklist." actionLabel="Back to the dashboard" actionHref="/dashboard" />
     </PageShell>
   );
 }

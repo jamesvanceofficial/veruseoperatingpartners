@@ -35,7 +35,7 @@ export function StripeSyncButton() {
       <Button type="button" variant="secondary" loading={loading} onClick={handleClick}>
         Sync Stripe Now
       </Button>
-      {message ? <p className={`text-[11.5px] ${message.tone === "ok" ? "text-[var(--green)]" : "text-[var(--red)]"}`}>{message.text}</p> : null}
+      {message ? <p className={`text-[12.5px] ${message.tone === "ok" ? "text-[var(--green)]" : "text-[var(--red)]"}`}>{message.text}</p> : null}
     </div>
   );
 }

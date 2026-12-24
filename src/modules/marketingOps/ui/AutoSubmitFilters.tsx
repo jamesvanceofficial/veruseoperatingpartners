@@ -15,7 +15,7 @@ export function AutoSubmitFilters({ path, keep, filters, clears = {} }: { path: 
   return (
     <div className="flex flex-wrap gap-4">
       {filters.map((f) => (
-        <label key={f.name} className="flex w-full flex-col gap-1.5 text-[13.5px] font-medium sm:w-72">
+        <label key={f.name} className="flex w-full flex-col gap-1.5 text-[14px] font-medium sm:w-72">
           {f.label}
           <select value={f.value} onChange={(e) => pick(f.name, e.target.value)} className="field-control field-select min-h-11 px-3 py-2 text-[15px]">
             <option value="">{f.all}</option>

@@ -105,17 +105,17 @@ export default async function TheAssessmentPage() {
             <FadeUp>
               <Card strong className="flex flex-col gap-4">
                 <span className="self-start">
-                  <Badge tone="gold">{SAMPLE_QUESTION.category}</Badge>
+                  <Badge tone="accent">{SAMPLE_QUESTION.category}</Badge>
                 </span>
-                <p className="text-[14px] font-medium leading-relaxed text-[var(--cream)]">{SAMPLE_QUESTION.text}</p>
+                <p className="text-[14px] font-medium leading-relaxed text-[var(--text)]">{SAMPLE_QUESTION.text}</p>
                 <div className="flex flex-col gap-2">
                   {SAMPLE_QUESTION.options.map((opt) => (
                     <div
                       key={opt.value}
-                      className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--hairline-strong)] bg-[var(--navy)] px-3.5 py-2.5"
+                      className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--hairline-strong)] bg-[var(--ground)] px-3.5 py-2.5"
                     >
-                      <span className="font-tabular text-[12px] font-semibold text-[var(--gold-light)]">{opt.value}</span>
-                      <span className="text-[12.5px] text-[var(--cream)]">{opt.label}</span>
+                      <span className="font-tabular text-[12px] font-semibold text-[var(--accent-text)]">{opt.value}</span>
+                      <span className="text-[12.5px] text-[var(--text)]">{opt.label}</span>
                     </div>
                   ))}
                 </div>
@@ -129,7 +129,7 @@ export default async function TheAssessmentPage() {
           <FadeUp delayMs={80}>
             <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
               0 is nothing in place. 1 is ad hoc. 2 is documented. 3 is documented{" "}
-              <span className="font-semibold text-[var(--cream)]">and</span> running well. No gut feeling, just where a real answer lands.
+              <span className="font-semibold text-[var(--text)]">and</span> running well. No gut feeling, just where a real answer lands.
             </p>
           </FadeUp>
           <FadeUp delayMs={160}>
@@ -161,7 +161,7 @@ export default async function TheAssessmentPage() {
               <div className="flex items-center gap-4">
                 <AnimatedScoreGauge score={SAMPLE_SCORE} className="w-16 shrink-0" />
                 <div>
-                  <h3 className="text-[14px] font-semibold text-[var(--cream)]">An Enterprise Score</h3>
+                  <h3 className="text-[14px] font-semibold text-[var(--text)]">An Enterprise Score</h3>
                   <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
                     A single number out of 100 that reflects where the business actually stands today.
                   </p>
@@ -170,7 +170,7 @@ export default async function TheAssessmentPage() {
             </FadeUp>
             <FadeUp delayMs={140}>
               <div>
-                <h3 className="text-[14px] font-semibold text-[var(--cream)]">A Band</h3>
+                <h3 className="text-[14px] font-semibold text-[var(--text)]">A Band</h3>
                 <div className="mt-2">
                   <BandScale score={SAMPLE_SCORE} bands={SAMPLE_BANDS} />
                 </div>
@@ -178,7 +178,7 @@ export default async function TheAssessmentPage() {
             </FadeUp>
             <FadeUp delayMs={200}>
               <div>
-                <h3 className="text-[14px] font-semibold text-[var(--cream)]">A Ranked Bottleneck List</h3>
+                <h3 className="text-[14px] font-semibold text-[var(--text)]">A Ranked Bottleneck List</h3>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
                   Your biggest constraints, ranked by weighted impact — so the build addresses what&apos;s actually costing you the
                   most, first.

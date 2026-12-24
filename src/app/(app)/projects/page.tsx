@@ -63,7 +63,7 @@ export default async function ProjectsPage({
             Filter
           </Button>
           {hasFilters ? (
-            <Link href="/projects" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href="/projects" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
             </Link>
           ) : null}
@@ -81,6 +81,8 @@ export default async function ProjectsPage({
         <EmptyState
           title={hasFilters ? "No projects match your filters" : "No projects yet"}
           description={hasFilters ? "Try a different filter or clear it." : "Generate projects from a build package, or create one directly."}
+          actionLabel={!hasFilters && canCreate ? "New project" : undefined}
+          actionHref="/projects/new"
         />
       ) : (
         <ProjectListTable rows={rows} />

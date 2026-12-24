@@ -13,7 +13,7 @@ import { listBuildPackages } from "@/modules/buildPackages/data";
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { TaskListTable } from "@/modules/tasks/TaskListTable";
 import type { TaskListRow } from "@/modules/tasks/types";
-import { cn } from "@/shared/ui/cn";
+import { buttonClassName } from "@/shared/ui/buttonStyles";
 
 export default async function TasksPage({
   searchParams,
@@ -48,18 +48,22 @@ export default async function TasksPage({
   }
 
   const hasFilters = Boolean(params.org || params.buildPackage || mine || overdue);
+  const withFilter = (change: Record<string, string | undefined>) => {
+    const kept = Object.entries({ org: params.org, buildPackage: params.buildPackage, mine: mine ? "1" : undefined, overdue: overdue ? "1" : undefined, ...change }).filter((e): e is [string, string] => Boolean(e[1]));
+    return kept.length ? `/tasks?${new URLSearchParams(kept)}` : "/tasks";
+  };
   const quickFilterClass = (active: boolean) =>
-    cn("rounded-[var(--radius-sm)] border px-3 py-1.5 text-[12px]", active ? "border-[var(--gold)] text-[var(--gold-light)]" : "border-[var(--hairline)] text-[var(--muted)] hover:text-[var(--cream)]");
+    buttonClassName({ variant: active ? "primary" : "secondary" });
 
   return (
     <PageShell title="Tasks" subtitle="Work assigned across every project and client.">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <Link href={mine ? "/tasks" : "/tasks?mine=1"} className={quickFilterClass(mine)}>
+            <Link href={withFilter({ mine: mine ? undefined : "1" })} className={quickFilterClass(mine)}>
               My Tasks
             </Link>
-            <Link href={overdue ? "/tasks" : "/tasks?overdue=1"} className={quickFilterClass(overdue)}>
+            <Link href={withFilter({ overdue: overdue ? undefined : "1" })} className={quickFilterClass(overdue)}>
               Overdue
             </Link>
           </div>
@@ -86,7 +90,7 @@ export default async function TasksPage({
               Filter
             </Button>
             {hasFilters ? (
-              <Link href="/tasks" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+              <Link href="/tasks" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
                 Clear
               </Link>
             ) : null}
@@ -105,6 +109,8 @@ export default async function TasksPage({
         <EmptyState
           title={hasFilters ? "No tasks match your filters" : "No tasks yet"}
           description={hasFilters ? "Try a different filter or clear it." : "Generate projects from a build package, or create a task directly."}
+          actionLabel={!hasFilters && canCreate ? "New task" : undefined}
+          actionHref="/tasks/new"
         />
       ) : (
         <TaskListTable rows={rows} />

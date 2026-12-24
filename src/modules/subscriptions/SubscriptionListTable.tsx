@@ -10,19 +10,19 @@ export function SubscriptionListTable({ rows, showOrgColumn = true }: { rows: Su
   const columns: TableColumn<SubscriptionListRow>[] = [
     {
       key: "plan",
-      header: "Plan",
+      header: "Plan", sort: (s) => s.planName,
       render: (s) => (
-        <Link href={`/subscriptions/${s.id}`} className="font-medium text-[var(--cream)] hover:text-[var(--gold-light)]">
+        <Link href={`/subscriptions/${s.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent-text)]">
           {s.planName}
         </Link>
       ),
     },
-    ...(showOrgColumn ? [{ key: "org", header: "Client", render: (s: SubscriptionListRow) => <span className="text-[var(--muted)]">{s.orgName}</span> } as TableColumn<SubscriptionListRow>] : []),
-    { key: "tier", header: "Tier", render: (s) => <span className="text-[var(--muted)]">{s.supportTier ? SUPPORT_TIER_INFO[s.supportTier].label : "—"}</span> },
-    { key: "status", header: "Status", render: (s) => <Badge tone={STATUS_TONE[s.status]}>{STATUS_LABELS[s.status]}</Badge> },
-    { key: "seats", header: "Seats", align: "right", render: (s) => <span className="font-tabular">{s.seats ?? "—"}</span> },
-    { key: "renewal", header: "Renewal", render: (s) => <span className="text-[var(--muted)]">{s.renewalDate ? formatDate(s.renewalDate) : "—"}</span> },
-    { key: "mrr", header: "MRR", align: "right", render: (s) => <span className="font-tabular font-semibold text-[var(--gold-light)]">{formatCurrency(s.mrr)}</span> },
+    ...(showOrgColumn ? [{ key: "org", header: "Client", sort: (s: SubscriptionListRow) => s.orgName, render: (s: SubscriptionListRow) => <span className="text-[var(--muted)]">{s.orgName}</span> } as TableColumn<SubscriptionListRow>] : []),
+    { key: "tier", header: "Tier", sort: (s) => (s.supportTier ? SUPPORT_TIER_INFO[s.supportTier].label : null), render: (s) => <span className="text-[var(--muted)]">{s.supportTier ? SUPPORT_TIER_INFO[s.supportTier].label : "—"}</span> },
+    { key: "status", header: "Status", sort: (s) => STATUS_LABELS[s.status], render: (s) => <Badge tone={STATUS_TONE[s.status]}>{STATUS_LABELS[s.status]}</Badge> },
+    { key: "seats", header: "Seats", sort: (s) => s.seats, align: "right", render: (s) => <span className="font-tabular">{s.seats ?? "—"}</span> },
+    { key: "renewal", header: "Renewal", sort: (s) => s.renewalDate, render: (s) => <span className="text-[var(--muted)]">{s.renewalDate ? formatDate(s.renewalDate) : "—"}</span> },
+    { key: "mrr", header: "MRR", sort: (s) => s.mrr, align: "right", render: (s) => <span className="font-tabular font-semibold text-[var(--accent-text)]">{formatCurrency(s.mrr)}</span> },
   ];
 
   return <Table columns={columns} rows={rows} />;

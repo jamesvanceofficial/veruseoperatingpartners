@@ -1,3 +1,4 @@
+import { zoneName } from "@/shared/ownerTime";
 import { getTrafficReport } from "@/modules/automation/data";
 import { VisitorsChart } from "@/modules/automation/VisitorsChart";
 import { dateIn } from "@/modules/automation/time";
@@ -44,7 +45,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Sear
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <Stat label="Visitors" value={formatNumber(report.visitors)} tone="gold" hint={plural(report.views, "page view")} />
+            <Stat label="Visitors" value={formatNumber(report.visitors)} tone="accent" hint={plural(report.views, "page view")} />
             <Stat label="Leads" value={formatNumber(report.leads)} hint="Lead form, contact form, free assessment and direct bookings" />
             <Stat label="Calls Booked" value={formatNumber(report.callsBooked)} hint={report.callsCancelled ? `${formatNumber(report.callsCancelled)} since cancelled` : "None cancelled"} />
             <Stat label="Visitor to Lead" value={rate(report.leads, report.visitors)} hint={`${plural(report.leads, "lead")} from ${plural(report.visitors, "visitor")}`} />
@@ -54,13 +55,13 @@ export default async function TrafficPage({ searchParams }: { searchParams: Sear
           <Card className="flex flex-col gap-4">
             <div>
               <p className="section-label">Visitors per Day</p>
-              <p className="mt-1 text-[11.5px] text-[var(--muted)]">
-                Days are in {timeZone.replace(/_/g, " ")} time.{" "}
+              <p className="mt-1 text-[14px] text-[var(--muted)]">
+                Days are in {zoneName(timeZone)} time.{" "}
                 {report.trackingSince ? <>Counting started <LocalTime value={report.trackingSince} />.</> : "Counting starts with the first visit."}
               </p>
             </div>
             {report.visitors === 0 ? (
-              <p className="py-10 text-center text-[13px] text-[var(--muted)]">No visits recorded {inPeriod(ctx.period)}.</p>
+              <p className="py-10 text-center text-[14px] text-[var(--muted)]">No visits recorded {inPeriod(ctx.period)}.</p>
             ) : (
               <VisitorsChart daily={report.daily} />
             )}
@@ -107,7 +108,7 @@ function Section({ title, empty, rows, children }: { title: string; empty: strin
   return (
     <section className="flex flex-col gap-3">
       <h2 className="section-label">{title}</h2>
-      {rows ? children : <Card><p className="text-[12.5px] text-[var(--muted)]">{empty}</p></Card>}
+      {rows ? children : <Card><p className="text-[14px] text-[var(--muted)]">{empty}</p></Card>}
     </section>
   );
 }

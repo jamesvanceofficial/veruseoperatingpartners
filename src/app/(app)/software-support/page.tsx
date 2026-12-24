@@ -1,10 +1,6 @@
-import { PageShell } from "@/shared/ui/PageShell";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import { redirect } from "next/navigation";
 
+/** The Stage 1 address of what became Subscriptions. */
 export default function SoftwareSupportPage() {
-  return (
-    <PageShell title="Software & Support" subtitle="Ongoing software and support subscriptions for every client.">
-      <EmptyState title="No support subscriptions yet" description="Active support plans and their status will appear here." actionLabel="Add a subscription" />
-    </PageShell>
-  );
+  redirect("/subscriptions");
 }

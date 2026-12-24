@@ -56,7 +56,7 @@ export default async function BuildPackagesPage({
             Filter
           </Button>
           {hasFilters ? (
-            <Link href="/build-packages" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href="/build-packages" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
             </Link>
           ) : null}

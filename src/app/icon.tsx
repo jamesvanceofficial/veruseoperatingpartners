@@ -1,17 +1,15 @@
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/shared/supabase/admin";
+import { CompassRose } from "@/shared/ui/CompassRose";
 
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
 /**
- * Dynamic favicon — reads the same app_settings.logo_url every BrandMark
- * render already reads, so the browser tab icon matches the uploaded brand
- * logo everywhere else in the app. Falls back to a gold "V" monogram when
- * no logo has been uploaded, never a broken image. Uses the admin client
- * (not the cookie-scoped one BrandMark uses) since a favicon request has
- * no guaranteed request/cookie context; app_settings is publicly readable
- * regardless.
+ * The browser-tab icon: the compass rose, or the logo uploaded in Settings
+ * when there is one (the same rule as BrandMark). Admin client, because an
+ * icon request has no session. The two colours are the tokens --ground and
+ * --mark written out: an image can't read CSS variables.
  */
 export default async function Icon() {
   const admin = createAdminClient();
@@ -20,22 +18,11 @@ export default async function Icon() {
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#071526",
-          borderRadius: 12,
-        }}
-      >
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#08090b", borderRadius: 14 }}>
         {logoUrl ? (
-           
           <img src={logoUrl} alt="" width={48} height={48} style={{ objectFit: "contain" }} />
         ) : (
-          <span style={{ fontSize: 34, fontWeight: 700, color: "#f1d27a", fontFamily: "sans-serif" }}>V</span>
+          <div style={{ display: "flex", width: 60, height: 60 }}>{CompassRose({ ink: "#c4f43b", litOpacity: 1, shadowOpacity: 0.6, ringOpacity: 0.5 })}</div>
         )}
       </div>
     ),

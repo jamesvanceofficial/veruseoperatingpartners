@@ -24,7 +24,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="section-label">{label}</p>
-      <p className="text-[13px] text-[var(--cream)]">{value ?? "—"}</p>
+      <p className="text-[14px] text-[var(--text)]">{value ?? "—"}</p>
     </div>
   );
 }
@@ -63,20 +63,20 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
   }
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/build-packages" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/build-packages" className="back-link">
             ← Build Packages
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{tierInfo.label}</h1>
-          <div className="mt-1.5 flex items-center gap-2">
+          <h1 className="page-title">{tierInfo.label}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={BUILD_PACKAGE_STATUS_TONE[buildPackage.status]}>{BUILD_PACKAGE_STATUS_LABELS[buildPackage.status]}</Badge>
-            <Link href={`/organizations/${buildPackage.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href={`/organizations/${buildPackage.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               {orgName}
             </Link>
             {assessmentType ? (
-              <span className="text-[12px] text-[var(--muted)]">
+              <span className="text-[14px] text-[var(--muted)]">
                 · from {ASSESSMENT_TYPE_LABELS[assessmentType]}
                 {assessmentCompletedAt ? ` completed ${formatDate(assessmentCompletedAt)}` : ""}
               </span>
@@ -87,13 +87,13 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Total Price" value={formatCurrency(buildPackage.price)} tone="gold" />
+        <Stat label="Total Price" value={formatCurrency(buildPackage.price)} tone="accent" />
         <Stat
           label="Payment Status"
           value={PAYMENT_STATUS_LABELS[paymentStatus]}
           tone={paymentStatus === "paid_in_full" ? "green" : paymentStatus === "deposit_paid" ? "yellow" : "neutral"}
         />
-        <Stat label="Overall Progress" value={`${overallProgressPct}%`} tone="gold" />
+        <Stat label="Overall Progress" value={`${overallProgressPct}%`} tone="accent" />
         <Stat
           label="First Billing"
           value={firstBillingDate ? formatDate(firstBillingDate) : "—"}
@@ -114,14 +114,14 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
 
       <Card>
         <p className="mb-2 section-label">Notes</p>
-        <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{buildPackage.notes ?? "No notes yet."}</p>
+        <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{buildPackage.notes ?? "No notes yet."}</p>
       </Card>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Phases</h2>
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Phases</h2>
         {phases.length === 0 ? (
           <Card>
-            <p className="text-[12.5px] text-[var(--muted)]">No phases were generated for this build package.</p>
+            <p className="text-[14px] text-[var(--muted)]">No phases were generated for this build package.</p>
           </Card>
         ) : (
           phases.map((phase) => <BuildPackagePhaseCard key={phase.id} buildPackageId={id} phase={phase} canEdit={canEdit} />)
@@ -129,13 +129,13 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-semibold text-[var(--cream)]">Projects</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[17px] font-semibold text-[var(--text)]">Projects</h2>
           {canEdit && generatedProjects.length === 0 ? <GenerateProjectsButton buildPackageId={id} /> : null}
         </div>
         {generatedProjects.length === 0 ? (
           <Card>
-            <p className="text-[12.5px] text-[var(--muted)]">
+            <p className="text-[14px] text-[var(--muted)]">
               No projects generated yet — one click turns each phase into a project and each scope item into a task.
             </p>
           </Card>
@@ -143,7 +143,7 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
           <Card className="flex flex-col divide-y divide-[var(--hairline)]">
             {generatedProjects.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                <Link href={`/projects/${p.id}`} className="text-[12.5px] text-[var(--cream)] hover:text-[var(--gold-light)]">
+                <Link href={`/projects/${p.id}`} className="text-[14px] text-[var(--text)] hover:text-[var(--accent-text)]">
                   {p.name}
                 </Link>
                 <Badge tone={PROJECT_STATUS_TONE[p.status as keyof typeof PROJECT_STATUS_TONE]}>
@@ -156,16 +156,16 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Subscription</h2>
-        <Card className="flex items-center justify-between gap-3">
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Subscription</h2>
+        <Card className="flex flex-wrap items-center justify-between gap-3">
           {existingSubscription ? (
             <>
-              <p className="text-[12.5px] text-[var(--muted)]">This build package already has a subscription.</p>
+              <p className="text-[14px] text-[var(--muted)]">This build package already has a subscription.</p>
               <LinkButton href={`/subscriptions/${existingSubscription.id}`}>View subscription →</LinkButton>
             </>
           ) : (
             <>
-              <p className="text-[12.5px] text-[var(--muted)]">
+              <p className="text-[14px] text-[var(--muted)]">
                 {buildPackage.handover_date
                   ? "Create the ongoing Software, Systems & Support subscription for this client."
                   : "Set a handover date above before creating this build's subscription."}

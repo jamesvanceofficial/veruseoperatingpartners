@@ -11,8 +11,8 @@ export default async function OrganizationSupportTicketsPage({ params }: { param
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Support Tickets</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Support Tickets</h2>
         <LinkButton href={`/support-tickets/new?org_id=${id}`} variant="primary">
           New Ticket
         </LinkButton>

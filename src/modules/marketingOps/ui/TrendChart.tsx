@@ -51,7 +51,7 @@ export function TrendChart({ points, currency, hasSpend }: { points: TrendPoint[
               <div className="flex h-20 border-b border-[var(--hairline-strong)]">
                 {points.map((p, i) => (
                   <div key={p.from} className="flex h-full min-w-0 flex-1 items-end justify-center px-px" onPointerEnter={() => setActive(i)} onPointerDown={() => setActive(i)}>
-                    <div className="w-full max-w-6 rounded-t-[4px] bg-[var(--gold)]" style={{ height: top ? `${(p[r.key] / top) * 100}%` : 0, opacity: active === null || active === i ? 1 : 0.4 }} />
+                    <div className="w-full max-w-6 rounded-t-[4px] bg-[var(--mark)]" style={{ height: top ? `${(p[r.key] / top) * 100}%` : 0, opacity: active === null || active === i ? 1 : 0.4 }} />
                   </div>
                 ))}
               </div>
@@ -66,7 +66,7 @@ export function TrendChart({ points, currency, hasSpend }: { points: TrendPoint[
           ))}
         </div>
       </div>
-      <details className="text-[13.5px] text-[var(--muted)]">
+      <details className="text-[14px] text-[var(--muted)]">
         <summary className="min-h-11 cursor-pointer py-2.5">Show as a table</summary>
         <div className="max-h-72 overflow-auto">
           <table className="w-full max-w-lg">
@@ -82,7 +82,7 @@ export function TrendChart({ points, currency, hasSpend }: { points: TrendPoint[
             </thead>
             <tbody>
               {[...points].reverse().map((p) => (
-                <tr key={p.from} className="border-t border-[var(--hairline)] text-[var(--cream)]">
+                <tr key={p.from} className="border-t border-[var(--hairline)] text-[var(--text)]">
                   <td className="py-2">{name(p)}</td>
                   {rows.map((r) => (
                     <td key={r.key} className="py-2 text-right tabular-nums">

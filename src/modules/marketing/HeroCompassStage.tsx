@@ -22,7 +22,7 @@ export function HeroCompassStage({ src, alt }: { src: string; alt: string }) {
       <div
         aria-hidden="true"
         className="absolute inset-[12%] rounded-full opacity-35 blur-[70px]"
-        style={{ background: "radial-gradient(circle, var(--gold) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, var(--mark) 0%, transparent 70%)" }}
       />
       <div aria-hidden="true" className="compass-spin-slow absolute inset-0">
         <CompassRose className="h-full w-full" opacity={0.95} litOpacity={0.8} shadowOpacity={0.4} ringOpacity={0.5} />

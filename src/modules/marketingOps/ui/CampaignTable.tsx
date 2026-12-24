@@ -43,8 +43,8 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta }:
     });
   };
   const heading = (key: string, label: string, right: boolean) => (
-    <th key={key} scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`px-3 align-bottom ${right ? "text-right" : "text-left"} ${key === "name" ? "ad-name-cell" : ""}`}>
-      <button type="button" onClick={() => setSort((s) => ({ key, down: s.key === key ? !s.down : right }))} className={`min-h-11 py-2 text-[13px] font-semibold leading-tight ${right ? "text-right" : "text-left"} ${sort.key === key ? "text-[var(--gold)]" : "text-[var(--muted)] hover:text-[var(--cream)]"}`}>
+    <th key={key} scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`sticky top-0 z-[2] bg-[var(--raised)] px-3 align-bottom ${right ? "text-right" : "text-left"} ${key === "name" ? "ad-name-cell z-[3]!" : ""}`}>
+      <button type="button" onClick={() => setSort((s) => ({ key, down: s.key === key ? !s.down : right }))} className={`min-h-11 py-2 text-[13px] font-semibold leading-tight ${right ? "text-right" : "text-left"} ${sort.key === key ? "text-[var(--mark)]" : "text-[var(--muted)] hover:text-[var(--text)]"}`}>
         {label}
         {sort.key === key ? <span aria-hidden="true">{sort.down ? " ↓" : " ↑"}</span> : null}
       </button>
@@ -62,7 +62,7 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta }:
       const expanded = open.has(row.key);
       return (
         <Fragment key={row.key}>
-          <tr className="border-t border-[var(--hairline)]">
+          <tr className="border-t border-[var(--hairline)] hover:bg-[color-mix(in_srgb,#fff_5%,transparent)]">
             <th scope="row" className="ad-name-cell px-3 py-2 text-left font-medium">
               <div className="flex min-h-11 items-center gap-2.5" style={{ paddingLeft: level * 16 }}>
                 {row.children?.length ? (
@@ -71,7 +71,7 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta }:
                     aria-expanded={expanded}
                     aria-label={`${expanded ? "Close" : "Open"} ${row.name}`}
                     onClick={() => setOpen((s) => { const n = new Set(s); if (!n.delete(row.key)) n.add(row.key); return n; })}
-                    className="grid h-11 w-8 shrink-0 place-items-center text-[var(--gold)]"
+                    className="grid h-11 w-8 shrink-0 place-items-center text-[var(--mark)]"
                   >
                     <span aria-hidden="true">{expanded ? "−" : "+"}</span>
                   </button>
@@ -79,7 +79,7 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta }:
                 {/* eslint-disable-next-line @next/next/no-img-element -- Meta's own short-lived address, refreshed every hour */}
                 {row.thumbnail ? <img src={row.thumbnail} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" className="h-10 w-10 shrink-0 rounded-[8px] object-cover" /> : null}
                 {row.href ? (
-                  <Link href={row.href} className="line-clamp-2 break-words underline decoration-[var(--hairline-strong)] underline-offset-4 hover:decoration-[var(--gold)]">
+                  <Link href={row.href} className="line-clamp-2 break-words underline decoration-[var(--hairline-strong)] underline-offset-4 hover:decoration-[var(--mark)]">
                     {row.name}
                   </Link>
                 ) : (
@@ -96,7 +96,7 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta }:
     });
 
   return (
-    <div className="glass-panel overflow-x-auto" tabIndex={0} role="region" aria-label="Campaigns table, scrolls sideways">
+    <div className="glass-panel max-h-[80vh] overflow-auto" tabIndex={0} role="region" aria-label="Campaigns table, scrolls sideways">
       <table className="w-full border-collapse text-[14px]">
         <thead>
           <tr>

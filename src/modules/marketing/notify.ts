@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { renderEmail } from "@/modules/automation/templates";
 import type { ContactInquiryInput } from "./data";
 
 /**
@@ -16,33 +17,31 @@ export async function notifyNewLead(input: ContactInquiryInput, orgUrl: string):
   const to = process.env.LEAD_NOTIFICATION_TO;
   if (!apiKey || !from || !to) return;
 
+  const subject = `New website inquiry: ${input.companyName}`;
   try {
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
       from,
       to,
-      subject: `New website inquiry: ${input.companyName}`,
-      text: [
-        `New lead from the VERUS website contact form.`,
-        ``,
-        `Name: ${input.fullName}`,
-        `Email: ${input.email}`,
-        `Phone: ${input.phone || "—"}`,
-        `Company: ${input.companyName}`,
-        `Website: ${input.website || "—"}`,
-        `Industry: ${input.industry || "—"}`,
-        `Revenue range: ${input.revenueRange || "—"}`,
-        `Employee count: ${input.employeeCount ?? "—"}`,
-        `Timeline: ${input.timeline || "—"}`,
-        ``,
-        `Biggest business problem:`,
-        input.biggestProblem || "—",
-        ``,
-        `What they want built:`,
-        input.whatTheyWantBuilt || "—",
-        ``,
-        `View in COMPASS: ${orgUrl}`,
-      ].join("\n"),
+      subject,
+      ...renderEmail({
+        subject,
+        body: ["A new lead from the VERUS website contact form."],
+        facts: [
+          ["Name", input.fullName],
+          ["Email", input.email],
+          ["Phone", input.phone || "—"],
+          ["Company", input.companyName],
+          ["Website", input.website || "—"],
+          ["Industry", input.industry || "—"],
+          ["Revenue range", input.revenueRange || "—"],
+          ["Employee count", String(input.employeeCount ?? "—")],
+          ["Timeline", input.timeline || "—"],
+          ["Biggest business problem", input.biggestProblem || "—"],
+          ["What they want built", input.whatTheyWantBuilt || "—"],
+        ],
+        button: { label: "Open in COMPASS", url: orgUrl },
+      }, null),
     });
     if (error) console.error("notifyNewLead: Resend rejected the send", error);
   } catch (err) {

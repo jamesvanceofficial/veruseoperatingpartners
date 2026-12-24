@@ -6,7 +6,7 @@ import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/shared/ui/FormField";
 import { MEETING_TYPES, MEETING_TYPE_LABELS, RELATED_RECORD_TYPES, RELATED_RECORD_TYPE_LABELS, type RelatedRecordType, type AttendeeKind } from "./labels";
-import { toDatetimeLocalValue } from "@/shared/format";
+import { fromDatetimeLocalValue, toDatetimeLocalValue } from "@/shared/format";
 import type { Meeting, AttendeeInput } from "./types";
 import type { StaffOption, OrgOption } from "@/modules/organizations/types";
 import type { ContactOption } from "@/modules/opportunities/types";
@@ -139,7 +139,7 @@ export function MeetingForm({
       projectId: relatedType === "project" ? relatedId : "",
       title: String(form.get("title") ?? ""),
       meetingType: String(form.get("meetingType") ?? ""),
-      scheduledAt: scheduledAtLocal ? new Date(scheduledAtLocal).toISOString() : "",
+      scheduledAt: fromDatetimeLocalValue(scheduledAtLocal),
       agenda: String(form.get("agenda") ?? ""),
       notes: String(form.get("notes") ?? ""),
       decisions: String(form.get("decisions") ?? ""),
@@ -284,7 +284,7 @@ export function MeetingForm({
               <button
                 type="button"
                 onClick={() => removeAttendee(row.key)}
-                className="text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--red)]"
+                className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--red)]"
               >
                 Remove
               </button>
@@ -308,7 +308,7 @@ export function MeetingForm({
         </FormField>
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" loading={submitting}>

@@ -59,16 +59,16 @@ export function PricingReleaseControl({
         {released ? <Badge tone="green">Released to client</Badge> : <Badge tone="neutral">Hidden from client</Badge>}
       </div>
       {released && releasedAt ? (
-        <p className="text-[11.5px] text-[var(--muted)]">
+        <p className="text-[12.5px] text-[var(--muted)]">
           Released{releasedByName ? ` by ${releasedByName}` : ""} on {formatDate(releasedAt)}.
         </p>
       ) : (
-        <p className="text-[11.5px] text-[var(--muted)]">
+        <p className="text-[12.5px] text-[var(--muted)]">
           The client report and share link show every diagnostic section — score, categories, constraints, scope of work — with all dollar
           figures hidden until you release pricing.
         </p>
       )}
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
       <Button type="button" variant={released ? "secondary" : "primary"} loading={loading} onClick={toggle} className="self-start">
         {released ? "Hide pricing from client" : "Release pricing to client"}
       </Button>

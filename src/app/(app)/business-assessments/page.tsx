@@ -40,7 +40,7 @@ export default async function BusinessAssessmentsPage({
   const hasFilters = Boolean(params.org || params.type || params.status);
 
   return (
-    <PageShell title="Business Assessments" subtitle="The $2,500 diagnostic — Free Assessment and Full Assessment results for every prospect and client.">
+    <PageShell title="Business Assessments" subtitle="Free Assessment and Full Assessment results for every prospect and client.">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <form method="GET" className="flex flex-wrap items-center gap-3">
           <Select name="org" defaultValue={params.org ?? ""}>
@@ -71,7 +71,7 @@ export default async function BusinessAssessmentsPage({
             Filter
           </Button>
           {hasFilters ? (
-            <Link href="/business-assessments" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href="/business-assessments" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
             </Link>
           ) : null}
@@ -92,6 +92,8 @@ export default async function BusinessAssessmentsPage({
         <EmptyState
           title={hasFilters ? "No assessments match your filters" : "No assessments yet"}
           description={hasFilters ? "Try a different filter or clear it." : "Start a Free Assessment or Full Assessment for a prospect."}
+          actionLabel={!hasFilters && canCreate ? "Start an assessment" : undefined}
+          actionHref="/business-assessments/new"
         />
       ) : (
         <AssessmentListTable rows={rows} />

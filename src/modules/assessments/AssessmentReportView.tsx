@@ -35,18 +35,18 @@ export function AssessmentReportView({ report, canEdit = false }: { report: Asse
       <div className="flex items-center justify-between gap-3">
         <div>
           <span className="section-label">{ASSESSMENT_TYPE_LABELS[assessment.assessment_type]} Report</span>
-          <p className="text-[12px] text-[var(--muted)]">{orgName} · {formatDate(assessment.completed_at ?? assessment.created_at)}</p>
+          <p className="text-[14px] text-[var(--muted)]">{orgName} · {formatDate(assessment.completed_at ?? assessment.created_at)}</p>
         </div>
         <PrintButton>Print report</PrintButton>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Stat label="Enterprise Score" value={assessment.enterprise_score ?? "—"} hint="out of 100" tone="gold" />
-        <Stat label="Band" value={bandLabel ?? "—"} tone="gold" />
+        <Stat label="Enterprise Score" value={assessment.enterprise_score ?? "—"} hint="out of 100" tone="accent" />
+        <Stat label="Band" value={bandLabel ?? "—"} tone="accent" />
       </div>
 
       {notApplicableCount > 0 ? (
-        <p className="text-[11.5px] text-[var(--muted)]">
+        <p className="text-[12.5px] text-[var(--muted)]">
           {notApplicableCount} question{notApplicableCount === 1 ? "" : "s"} marked not applicable — excluded from scoring, not counted as a zero.
         </p>
       ) : null}
@@ -65,14 +65,14 @@ export function AssessmentReportView({ report, canEdit = false }: { report: Asse
           {byWeight.map((c) => (
             <div key={c.categoryId} className="flex items-center justify-between gap-3 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="text-[12.5px] text-[var(--cream)]">{c.categoryName}</span>
+                <span className="text-[14px] text-[var(--text)]">{c.categoryName}</span>
                 {c.lowConfidence ? <Badge tone="yellow">Low confidence</Badge> : null}
               </div>
-              <span className="text-[11px] text-[var(--muted)]">weight {c.weight}</span>
+              <span className="text-[12.5px] text-[var(--muted)]">weight {c.weight}</span>
               <div className="flex items-center gap-2">
-                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--navy)]">
+                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--ground)]">
                   <div
-                    className="h-full rounded-full bg-[var(--gold)]"
+                    className="h-full rounded-full bg-[var(--mark)]"
                     style={{ width: `${Math.min(100, (c.rawScore / 10) * 100)}%` }}
                   />
                 </div>

@@ -39,9 +39,9 @@ export default async function EditTaskPage({ params }: { params: Promise<{ id: s
   return (
     <PageShell title="Edit task" subtitle={task.title}>
       {sourceMeeting ? (
-        <p className="text-[12px] text-[var(--muted)]">
+        <p className="text-[14px] text-[var(--muted)]">
           Originated from meeting:{" "}
-          <Link href={`/meetings/${sourceMeeting.meetingId}`} className="text-[var(--gold-light)] hover:underline">
+          <Link href={`/meetings/${sourceMeeting.meetingId}`} className="text-[var(--accent-text)] hover:underline">
             {sourceMeeting.meetingTitle} →
           </Link>
         </p>

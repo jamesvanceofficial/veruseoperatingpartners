@@ -5,6 +5,7 @@ import { emptyToNull } from "@/shared/format";
 import { updateTask, deleteTask } from "@/modules/tasks/data";
 import { TASK_STATUSES } from "@/modules/tasks/labels";
 import { PRIORITIES } from "@/modules/projects/labels";
+import { day, firstProblem } from "@/shared/validate";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -12,6 +13,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, { dueDate: day("Due date") });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   if (!title) return NextResponse.json({ error: "Task title is required." }, { status: 400 });
 

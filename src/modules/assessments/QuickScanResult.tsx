@@ -23,13 +23,13 @@ function CategoryBars({ categoryScores }: { categoryScores: CategoryScoreDetail[
         return (
           <div key={c.categoryId} className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-[12.5px] font-medium text-[var(--cream)]">
+              <span className="flex items-center gap-2 text-[12.5px] font-medium text-[var(--text)]">
                 {c.categoryName}
                 {c.lowConfidence ? <Badge tone="yellow">Low confidence</Badge> : null}
               </span>
               <Badge tone={tone}>{c.rawScore.toFixed(1)} / 10</Badge>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--navy)]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--ground)]">
               <div
                 className={cn("h-full rounded-full transition-[width] duration-500 ease-out", TONE_BAR[tone])}
                 style={{ width: `${Math.min(100, (c.rawScore / 10) * 100)}%` }}
@@ -48,8 +48,8 @@ function WeakestAreas({ categoryScores }: { categoryScores: CategoryScoreDetail[
       {weakestAreas(categoryScores).map((c, i) => (
         <Card key={c.categoryId} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-tabular text-[13px] text-[var(--gold-light)]">{i + 1}</span>
-            <span className="text-[15px] font-semibold text-[var(--cream)]">{c.categoryName}</span>
+            <span className="font-tabular text-[13px] text-[var(--accent-text)]">{i + 1}</span>
+            <span className="text-[15px] font-semibold text-[var(--text)]">{c.categoryName}</span>
             <Badge tone={categoryScoreTone(c.rawScore)}>{c.rawScore.toFixed(1)} / 10</Badge>
           </div>
           <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{FIRST_FIX[c.categoryName] ?? ""}</p>
@@ -92,7 +92,7 @@ export function QuickScanResult({
         <ScoreGauge score={score} />
         <div className="flex flex-col items-center gap-1.5">
           <span className="section-label">Your Band</span>
-          <p className="text-[20px] font-semibold text-[var(--gold-light)]">{bandLabel ?? "—"}</p>
+          <p className="text-[20px] font-semibold text-[var(--accent-text)]">{bandLabel ?? "—"}</p>
           {bandDescription ? <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[var(--muted)]">{bandDescription}</p> : null}
         </div>
       </Card>
@@ -110,7 +110,7 @@ export function QuickScanResult({
 
       {bookHref ? (
         <Card strong className="flex flex-col items-center gap-4 px-6 py-9 text-center">
-          <p className="text-[22px] font-semibold leading-tight text-[var(--cream)] sm:text-[26px]">{THE_LINE}</p>
+          <p className="text-[22px] font-semibold leading-tight text-[var(--text)] sm:text-[26px]">{THE_LINE}</p>
           <a href={bookHref} onClick={onBook} className={buttonClassName({ variant: "primary", className: "btn-lg w-full max-w-sm px-8 py-4 text-[16px]" })}>
             {RESULTS_CALL_LABEL}
           </a>

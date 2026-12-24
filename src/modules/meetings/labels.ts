@@ -24,10 +24,10 @@ export const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
 };
 
 /** Internal-facing types read differently from client-facing ones — a quick visual cue on the list. */
-export const MEETING_TYPE_TONE: Record<MeetingType, "neutral" | "gold" | "green"> = {
-  discovery_call: "gold",
-  assessment_review: "gold",
-  build_kickoff: "gold",
+export const MEETING_TYPE_TONE: Record<MeetingType, "neutral" | "accent" | "green"> = {
+  discovery_call: "accent",
+  assessment_review: "accent",
+  build_kickoff: "accent",
   weekly_client_meeting: "green",
   internal_verus_review: "neutral",
   monthly_business_review: "green",
@@ -49,9 +49,9 @@ export const ACTION_ITEM_STATUS_LABELS: Record<ActionItemStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const ACTION_ITEM_STATUS_TONE: Record<ActionItemStatus, "neutral" | "gold" | "green" | "red"> = {
+export const ACTION_ITEM_STATUS_TONE: Record<ActionItemStatus, "neutral" | "accent" | "green" | "red"> = {
   open: "neutral",
-  in_progress: "gold",
+  in_progress: "accent",
   complete: "green",
   cancelled: "red",
 };

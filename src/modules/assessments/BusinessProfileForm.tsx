@@ -147,8 +147,8 @@ export function BusinessProfileForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
         <span className="section-label">Before the questions</span>
-        <h2 className="mt-1 text-[17px] font-semibold text-[var(--cream)]">Financial, Presence & Workforce Profile</h2>
-        <p className="mt-1 text-[12.5px] text-[var(--muted)]">
+        <h2 className="mt-1 text-[17px] font-semibold text-[var(--text)]">Financial, Presence & Workforce Profile</h2>
+        <p className="mt-1 text-[14px] text-[var(--muted)]">
           Every field here is optional. What you fill in sharpens the build recommendation and gives the report real numbers instead of just a
           score — and it&apos;s captured as a snapshot of this assessment, so it can be compared the next time around.
         </p>
@@ -191,7 +191,7 @@ export function BusinessProfileForm({
             <Input id="ownersCompensation" name="ownersCompensation" type="number" min={0} defaultValue={initialFinancial?.ownersCompensation ?? ""} />
           </FormField>
         </div>
-        <p className="text-[11px] text-[var(--muted)]">Average revenue per employee is calculated automatically from revenue and headcount — no need to enter it.</p>
+        <p className="text-[12.5px] text-[var(--muted)]">Average revenue per employee is calculated automatically from revenue and headcount — no need to enter it.</p>
       </Card>
 
       <Card className="flex flex-col gap-4">
@@ -249,12 +249,12 @@ export function BusinessProfileForm({
         <FormField label="Which of these does the business actively use?" htmlFor="social_channels">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {SOCIAL_CHANNELS.map((channel) => (
-              <label key={channel} className="flex items-center gap-2 text-[12.5px] text-[var(--cream)]">
+              <label key={channel} className="flex items-center gap-2 text-[14px] text-[var(--text)]">
                 <input
                   type="checkbox"
                   checked={socialChannels.includes(channel)}
                   onChange={() => toggleChannel(channel)}
-                  className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--navy)] accent-[var(--gold)]"
+                  className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--ground)] accent-[var(--mark)]"
                 />
                 {SOCIAL_CHANNEL_LABELS[channel]}
               </label>
@@ -339,12 +339,12 @@ export function BusinessProfileForm({
         </FormField>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {AUTOMATION_TASKS.map((task) => (
-            <label key={task} className="flex items-center gap-2 text-[12.5px] text-[var(--cream)]">
+            <label key={task} className="flex items-center gap-2 text-[14px] text-[var(--text)]">
               <input
                 type="checkbox"
                 checked={automationTasks.includes(task)}
                 onChange={() => toggleAutomationTask(task)}
-                className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--navy)] accent-[var(--gold)]"
+                className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--ground)] accent-[var(--mark)]"
               />
               {AUTOMATION_TASK_LABELS[task]}
             </label>
@@ -352,7 +352,7 @@ export function BusinessProfileForm({
         </div>
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <div className="flex flex-col gap-3">
         <Button type="submit" variant="primary" loading={submitting} className="w-full py-3.5 sm:w-auto">

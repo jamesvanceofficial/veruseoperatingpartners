@@ -18,7 +18,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="section-label">{label}</p>
-      <p className="text-[13px] text-[var(--cream)]">{value ?? "—"}</p>
+      <p className="text-[14px] text-[var(--text)]">{value ?? "—"}</p>
     </div>
   );
 }
@@ -44,17 +44,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   }
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/projects" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/projects" className="back-link">
             ← Projects
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{project.name}</h1>
-          <div className="mt-1.5 flex items-center gap-2">
+          <h1 className="page-title">{project.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={PROJECT_STATUS_TONE[project.status]}>{PROJECT_STATUS_LABELS[project.status]}</Badge>
             <Badge tone={PRIORITY_TONE[project.priority]}>{PRIORITY_LABELS[project.priority]}</Badge>
-            <Link href={`/organizations/${project.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href={`/organizations/${project.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               {orgName}
             </Link>
           </div>
@@ -63,7 +63,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Completion" value={`${completionPct}%`} tone="gold" />
+        <Stat label="Completion" value={`${completionPct}%`} tone="accent" />
         <Stat label="Owner" value={ownerName ?? "Unassigned"} />
         <Stat label="Start Date" value={formatDate(project.start_date)} />
         <Stat label="Due Date" value={formatDate(project.due_date)} />
@@ -77,12 +77,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
       <Card>
         <p className="mb-2 section-label">Description</p>
-        <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{project.description ?? "No description yet."}</p>
+        <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{project.description ?? "No description yet."}</p>
       </Card>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-semibold text-[var(--cream)]">Tasks</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[17px] font-semibold text-[var(--text)]">Tasks</h2>
           {canEdit ? (
             <LinkButton href={`/tasks/new?project_id=${id}&org_id=${project.org_id}`} variant="secondary">
               Add task
@@ -91,17 +91,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
         {tasks.length === 0 ? (
           <Card>
-            <p className="text-[12.5px] text-[var(--muted)]">No tasks yet.</p>
+            <p className="text-[14px] text-[var(--muted)]">No tasks yet.</p>
           </Card>
         ) : (
           <Card className="flex flex-col divide-y divide-[var(--hairline)]">
             {tasks.map((task) => (
               <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <div className="flex flex-col gap-0.5">
-                  <Link href={`/tasks/${task.id}/edit`} className="text-[12.5px] text-[var(--cream)] hover:text-[var(--gold-light)]">
+                  <Link href={`/tasks/${task.id}/edit`} className="text-[14px] text-[var(--text)] hover:text-[var(--accent-text)]">
                     {task.title}
                   </Link>
-                  <span className="text-[11px] text-[var(--muted)]">
+                  <span className="text-[12.5px] text-[var(--muted)]">
                     {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}
                   </span>
                 </div>

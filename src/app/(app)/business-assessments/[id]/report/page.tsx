@@ -32,14 +32,14 @@ export default async function ClientReportPage({ params }: { params: Promise<{ i
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="no-print sticky top-0 z-10 flex items-center justify-between border-b border-[var(--hairline)] bg-[var(--navy)] px-6 py-3">
-        <Link href={`/business-assessments/${id}`} className="text-[11.5px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+      <div className="no-print sticky top-[61px] z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--ground)] px-4 py-2 sm:px-6">
+        <Link href={`/business-assessments/${id}`} className="back-link">
           ← Back to internal view
         </Link>
         <PrintButton>Download PDF</PrintButton>
       </div>
 
-      <div className="mx-auto w-full max-w-[860px] px-6 py-6">
+      <div className="mx-auto w-full max-w-[1000px] px-4 py-6 sm:px-6">
         <ClientReportView report={report} bands={bands} preparedByName={preparedByName} />
       </div>
     </div>

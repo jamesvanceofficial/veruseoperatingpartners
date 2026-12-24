@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/shared/supabase/client";
 import { FormField, Input } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
+import { LinkButton } from "@/shared/ui/LinkButton";
 
 export function UpdatePasswordPage() {
   const router = useRouter();
@@ -12,6 +14,24 @@ export function UpdatePasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // null while the emailed link is being checked; false when it didn't sign anyone in.
+  const [linkWorks, setLinkWorks] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const check = async () => {
+      const { auth } = createClient();
+      // A link sent from the Supabase dashboard carries the sign-in after the #; the browser client only picks up its own kind (?code=).
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const [access_token, refresh_token] = [hash.get("access_token"), hash.get("refresh_token")];
+      if (access_token && refresh_token) {
+        window.history.replaceState(null, "", window.location.pathname);
+        await auth.setSession({ access_token, refresh_token });
+      }
+      const { data } = await auth.getUser();
+      setLinkWorks(Boolean(data.user));
+    };
+    check().catch(() => setLinkWorks(false));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,22 +63,41 @@ export function UpdatePasswordPage() {
     }
   }
 
+  if (linkWorks === false) {
+    return (
+      <div className="glass-panel flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
+        <div>
+          <h1 className="text-[28px] leading-tight text-[var(--text)]">This link doesn&apos;t work any more</h1>
+          <p className="mt-2 text-[14px] text-[var(--muted)]">
+            A password link works once, for a short time, and only in the browser where you asked for it. Ask for a new one and open it on this device.
+          </p>
+        </div>
+        <LinkButton href="/reset-password" variant="primary" className="btn-lg w-full">
+          Get a new link
+        </LinkButton>
+        <Link href="/login" className="focus-ring flex min-h-11 items-center justify-center rounded-[8px] text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
+          Back to sign in
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="glass-panel-strong fade-scale-in flex w-full max-w-sm flex-col gap-4 p-7">
+    <form onSubmit={handleSubmit} className="glass-panel flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
       <div>
-        <h1 className="text-[15px] font-semibold text-[var(--cream)]">Set a new password</h1>
+        <h1 className="text-[28px] leading-tight text-[var(--text)]">Set a new password</h1>
       </div>
 
       <FormField label="New password" htmlFor="password">
-        <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Input id="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </FormField>
       <FormField label="Confirm password" htmlFor="confirm">
-        <Input id="confirm" type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <Input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </FormField>
 
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
-      <Button type="submit" variant="primary" loading={loading} className="mt-1 w-full py-2.5">
+      <Button type="submit" variant="primary" loading={loading} disabled={linkWorks === null} className="btn-lg mt-1 w-full">
         Set password &amp; continue
       </Button>
     </form>

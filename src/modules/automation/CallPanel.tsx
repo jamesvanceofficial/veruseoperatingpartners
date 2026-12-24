@@ -37,10 +37,10 @@ export function CallPanel({ meetingId, booking, outcome, cancelled, started }: {
   return (
     <Card className="flex flex-col gap-3">
       <p className="section-label">Booked Online</p>
-      <p className="text-[13px] text-[var(--cream)]">
+      <p className="text-[14px] text-[var(--text)]">
         {booking.visitor_name} · {booking.visitor_phone ?? "no phone given"} · {booking.visitor_email}
       </p>
-      <p className="text-[12.5px] text-[var(--muted)]">
+      <p className="text-[14px] text-[var(--muted)]">
         Their time: {formatCallTime(booking.starts_at, booking.visitor_time_zone)}. {status}
       </p>
       {cancelled ? null : (
@@ -57,7 +57,7 @@ export function CallPanel({ meetingId, booking, outcome, cancelled, started }: {
           )}
         </div>
       )}
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
     </Card>
   );
 }

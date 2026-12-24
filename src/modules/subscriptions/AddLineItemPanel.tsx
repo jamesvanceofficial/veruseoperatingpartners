@@ -8,6 +8,7 @@ import { FormField, Input, Select, Textarea } from "@/shared/ui/FormField";
 import { LINE_ITEM_TYPES, REVENUE_CATEGORIES } from "./types";
 import { getAddOnCatalog, VA_ROLES } from "./addOnCatalog";
 import type { SupportTier } from "@/modules/assessments/buildTiers";
+import { ownerToday } from "@/shared/ownerTime";
 
 type Tab = "catalog" | "va" | "custom";
 
@@ -17,7 +18,7 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function post(body: Record<string, unknown>, key: string) {
+  async function post(body: Record<string, unknown>, key: string): Promise<boolean> {
     setSubmitting(key);
     setError(null);
     try {
@@ -29,11 +30,13 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(payload.error ?? "Could not add that line item.");
-        return;
+        return false;
       }
       router.refresh();
+      return true;
     } catch {
       setError("Could not add that line item — check your connection.");
+      return false;
     } finally {
       setSubmitting(null);
     }
@@ -41,8 +44,10 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
 
   async function handleCustomSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    await post(
+    // Kept from before the save: React clears e.currentTarget once this handler waits for the server.
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
+    const added = await post(
       {
         description: String(form.get("description") ?? ""),
         itemType: String(form.get("itemType") ?? "addon"),
@@ -54,20 +59,20 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
       },
       "custom"
     );
-    e.currentTarget.reset();
+    if (added) formElement.reset();
   }
 
   const catalog = getAddOnCatalog(supportTier);
 
   return (
     <Card strong className="flex flex-col gap-4">
-      <div className="flex gap-4 border-b border-[var(--hairline)]">
+      <div className="flex flex-wrap gap-x-5 border-b border-[var(--hairline)]">
         {(["catalog", "va", "custom"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`pb-2 text-[12px] font-medium ${tab === t ? "border-b-2 border-[var(--gold)] text-[var(--gold-light)]" : "text-[var(--muted)] hover:text-[var(--cream)]"}`}
+            className={`focus-ring min-h-11 text-[14px] font-medium ${tab === t ? "border-b-2 border-[var(--mark)]! text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"}`}
           >
             {t === "catalog" ? "Add-on Catalog" : t === "va" ? "VA Placement" : "Custom Line Item"}
           </button>
@@ -77,10 +82,10 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
       {tab === "catalog" ? (
         <div className="flex flex-col gap-2">
           {catalog.map((entry) => (
-            <div key={entry.key} className="flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--hairline)] px-3.5 py-2.5">
+            <div key={entry.key} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--hairline)] px-3.5 py-2.5">
               <div>
-                <p className="text-[12.5px] text-[var(--cream)]">{entry.description}</p>
-                <p className="text-[11px] text-[var(--muted)]">
+                <p className="text-[14px] text-[var(--text)]">{entry.description}</p>
+                <p className="text-[12.5px] text-[var(--muted)]">
                   {entry.monthlyPrice !== null ? `$${entry.monthlyPrice}${entry.billing === "one_time" ? " one time" : "/mo"}` : "Depends on tier — set one first"} ·{" "}
                   {entry.revenueCategory}
                 </p>
@@ -91,7 +96,7 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
                 loading={submitting === entry.key}
                 disabled={entry.monthlyPrice === null}
                 onClick={() => post({ catalogKey: entry.key }, entry.key)}
-                className="px-3 py-1.5 text-[12px]"
+                
               >
                 Add
               </Button>
@@ -102,17 +107,17 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
 
       {tab === "va" ? (
         <div className="flex flex-col gap-2">
-          <p className="text-[11.5px] text-[var(--muted)]">
+          <p className="text-[12.5px] text-[var(--muted)]">
             Adds a $1,000 one-time assignment fee (closed immediately, never counted in ongoing MRR) plus an open recurring hourly line — update its quantity each month to
             reflect hours actually logged.
           </p>
           {VA_ROLES.map((role) => (
-            <div key={role.name} className="flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--hairline)] px-3.5 py-2.5">
+            <div key={role.name} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--hairline)] px-3.5 py-2.5">
               <div>
-                <p className="text-[12.5px] text-[var(--cream)]">{role.name}</p>
-                <p className="text-[11px] text-[var(--muted)]">${role.hourlyRate}/hr</p>
+                <p className="text-[14px] text-[var(--text)]">{role.name}</p>
+                <p className="text-[12.5px] text-[var(--muted)]">${role.hourlyRate}/hr</p>
               </div>
-              <Button type="button" variant="secondary" loading={submitting === role.name} onClick={() => post({ vaRole: role.name }, role.name)} className="px-3 py-1.5 text-[12px]">
+              <Button type="button" variant="secondary" loading={submitting === role.name} onClick={() => post({ vaRole: role.name }, role.name)} >
                 Add Placement
               </Button>
             </div>
@@ -125,7 +130,7 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
           <FormField label="Description" htmlFor="description">
             <Textarea id="description" name="description" rows={2} required />
           </FormField>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
             <FormField label="Type" htmlFor="itemType">
               <Select id="itemType" name="itemType" defaultValue="base_plan">
                 {LINE_ITEM_TYPES.map((t) => (
@@ -151,19 +156,19 @@ export function AddLineItemPanel({ subscriptionId, supportTier }: { subscription
               <Input id="quantity" name="quantity" type="number" min={0} defaultValue={1} required />
             </FormField>
             <FormField label="Start date" htmlFor="startDate">
-              <Input id="startDate" name="startDate" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required />
+              <Input id="startDate" name="startDate" type="date" defaultValue={ownerToday()} required />
             </FormField>
             <FormField label="End date (optional)" htmlFor="endDate">
               <Input id="endDate" name="endDate" type="date" />
             </FormField>
           </div>
-          <Button type="submit" variant="primary" loading={submitting === "custom"} className="self-start px-4 py-2 text-[12.5px]">
+          <Button type="submit" variant="primary" loading={submitting === "custom"} className="self-start">
             Add Line Item
           </Button>
         </form>
       ) : null}
 
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--red)]">{error}</p> : null}
     </Card>
   );
 }

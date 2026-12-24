@@ -47,8 +47,8 @@ export function AttachOrgControl({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
-        <Select value={orgId} onChange={(e) => setOrgId(e.target.value)} disabled={saving} className="w-auto min-w-[200px] text-[11.5px]">
+      <div className="flex flex-wrap items-center justify-end gap-2 xl:max-w-[170px]">
+        <Select aria-label="Organization" value={orgId} onChange={(e) => setOrgId(e.target.value)} disabled={saving} className="w-[170px]">
           <option value="">Choose organization…</option>
           {orgs
             .filter((o) => o.id !== currentOrgId)
@@ -62,7 +62,7 @@ export function AttachOrgControl({
           {label}
         </Button>
       </div>
-      {error ? <p className="text-[11.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
     </div>
   );
 }

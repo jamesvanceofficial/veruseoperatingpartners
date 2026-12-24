@@ -46,7 +46,7 @@ export function CreateBuildPackageButton({
       <Button type="button" variant={variant} loading={loading} onClick={handleClick}>
         {label}
       </Button>
-      {error ? <p className="text-[11.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
     </div>
   );
 }

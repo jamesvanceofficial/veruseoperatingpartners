@@ -1,16 +1,34 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/shared/supabase/client";
+import { activeKey, NOT_BUILT_GROUP, type NavEntry } from "@/shared/nav";
+import { Badge } from "./Badge";
 import { cn } from "./cn";
-import type { NavEntry } from "@/shared/nav";
+
+function NavLinks({ entries, active, onGo }: { entries: NavEntry[]; active: string | null; onGo: () => void }) {
+  return entries.map((entry) => (
+    <Link
+      key={entry.key}
+      href={entry.href}
+      onClick={onGo}
+      aria-current={entry.key === active ? "page" : undefined}
+      className={cn(
+        "focus-ring flex min-h-11 items-center rounded-[10px] px-3 text-[14px] font-medium transition-colors lg:min-h-9",
+        entry.key === active ? "bg-[var(--surface-strong)] text-[var(--text)] shadow-[inset_3px_0_0_var(--mark)]" : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
+      )}
+    >
+      {entry.label}
+    </Link>
+  ));
+}
 
 export function AppShell({
   navEntries,
   brand,
   userName,
-  userEmail,
   roleLabel,
   banner,
   children,
@@ -18,7 +36,6 @@ export function AppShell({
   navEntries: NavEntry[];
   brand: React.ReactNode;
   userName: string;
-  userEmail: string;
   roleLabel: string;
   banner?: React.ReactNode;
   children: React.ReactNode;
@@ -26,6 +43,21 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
+  const active = activeKey(navEntries, pathname);
+  const notBuilt = navEntries.filter((e) => e.group === NOT_BUILT_GROUP);
+  const groups = [...new Set(navEntries.map((e) => e.group))].filter((g) => g !== NOT_BUILT_GROUP);
+  const close = () => setNavOpen(false);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setNavOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [navOpen]);
 
   async function handleLogout() {
     const supabase = createClient();
@@ -35,115 +67,94 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-screen">
-      {/* Backdrop — mobile only, closes the drawer on tap outside it. */}
-      {navOpen ? (
-        <div
-          onClick={() => setNavOpen(false)}
-          className="fixed inset-0 z-40 bg-[color-mix(in_srgb,var(--black)_65%,transparent)] lg:hidden"
-          aria-hidden="true"
-        />
-      ) : null}
+    <div className="app flex min-h-screen">
+      {navOpen ? <div onClick={close} className="fixed inset-0 z-40 bg-[color-mix(in_srgb,var(--ground)_75%,transparent)] lg:hidden" aria-hidden="true" /> : null}
 
+      {/* Beside the page from lg up; below that, a panel that slides in from the left. */}
       <aside
+        id="app-menu"
         className={cn(
-          // Below lg and at/above lg are mutually exclusive variant sets
-          // (max-lg: / lg:) — never a base utility relying on a later
-          // responsive utility to override it. That override does work in
-          // this Tailwind build (verified: .lg\:sticky sits inside
-          // @media (min-width:64rem) and is emitted after the unconditional
-          // .fixed in the same cascade layer, so it wins at lg+), but
-          // structuring it this way removes any doubt and survives future
-          // edits that could reorder generated utilities.
-          "glass-panel-strong plane-edge z-50 flex h-screen flex-col justify-between gap-4 overflow-y-auto rounded-none border-y-0 border-l-0 px-4 py-5 transition-transform duration-200 ease-out",
-          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-64",
-          "lg:sticky lg:top-0 lg:w-60",
-          navOpen ? "translate-x-0" : "max-lg:-translate-x-full"
+          "z-50 flex h-dvh w-[272px] shrink-0 flex-col border-r border-[var(--hairline)] bg-[var(--ground)]",
+          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:max-w-[85vw] max-lg:transition-[transform,visibility] max-lg:duration-200",
+          "lg:sticky lg:top-0 lg:w-[248px]",
+          navOpen ? "max-lg:translate-x-0" : "max-lg:invisible max-lg:-translate-x-full"
         )}
       >
-        <div>
-          <div className="mb-6 flex items-center justify-between px-2">
+        <div className="flex h-[61px] shrink-0 items-center justify-between border-b border-[var(--hairline)] px-5">
+          <Link href="/dashboard" onClick={close} aria-label="COMPASS dashboard" className="focus-ring rounded-[8px]">
             {brand}
-            <button
-              type="button"
-              onClick={() => setNavOpen(false)}
-              aria-label="Close menu"
-              className="glow-gold-focus rounded-[var(--radius-sm)] p-1.5 text-[var(--muted)] transition-colors hover:text-[var(--cream)] lg:hidden"
-            >
-              <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
-          <nav className="flex flex-col gap-0.5">
-            {navEntries.map((entry, i) => {
-              const group = navEntries[i - 1]?.group;
-              const active = pathname === entry.href;
-              return (
-                <Fragment key={entry.key}>
-                {entry.group && entry.group !== group ? <p className="section-label px-3 pb-1 pt-3">{entry.group}</p> : null}
-                <a
-                  href={entry.href}
-                  onClick={() => setNavOpen(false)}
-                  className={cn(
-                    "relative rounded-[var(--radius-sm)] px-3 py-2.5 text-[12.5px] font-medium transition-colors duration-150 lg:py-2",
-                    entry.group ? "pl-6" : group && "mt-3",
-                    active ? "text-[var(--cream)]" : "text-[var(--muted)] hover:text-[var(--cream)]"
-                  )}
-                >
-                  {active ? (
-                    <span
-                      className="absolute inset-y-1 left-0 w-[2px] rounded-full bg-[var(--gold)]"
-                      style={{ boxShadow: "0 0 10px 1px color-mix(in srgb, var(--gold) 65%, transparent)" }}
-                    />
-                  ) : null}
-                  {entry.label}
-                </a>
-                </Fragment>
-              );
-            })}
-          </nav>
+          </Link>
+          <button type="button" onClick={close} aria-label="Close menu" className="focus-ring -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--text)] lg:hidden">
+            <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" aria-hidden="true">
+              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="rounded-[var(--radius-sm)] px-3 py-2.5 text-left text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--red)] lg:py-2"
-        >
-          Log out
-        </button>
+        <nav aria-label="COMPASS" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
+          {groups.map((group) => {
+            const entries = navEntries.filter((e) => e.group === group);
+            return (
+              <div key={group} className="flex flex-col gap-0.5">
+                {/* "Settings" is a group of one: its link is heading enough. */}
+                {entries.length === 1 && entries[0].label === group ? null : <p className="section-label px-3 pb-1">{group}</p>}
+                <NavLinks entries={entries} active={active} onGo={close} />
+              </div>
+            );
+          })}
+          {notBuilt.length ? (
+            <details open={notBuilt.some((e) => e.key === active)} className="group">
+              <summary className="section-label focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[10px] px-3 hover:text-[var(--text)]! lg:min-h-9 [&::-webkit-details-marker]:hidden">
+                {NOT_BUILT_GROUP}
+                <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+                  ›
+                </span>
+              </summary>
+              <div className="flex flex-col gap-0.5 pt-1">
+                <NavLinks entries={notBuilt} active={active} onGo={close} />
+              </div>
+            </details>
+          ) : null}
+        </nav>
+
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--hairline)] px-5 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-medium text-[var(--text)]">{userName}</p>
+            <p className="text-[12.5px] text-[var(--muted)]">{roleLabel}</p>
+          </div>
+          <button type="button" onClick={handleLogout} className="focus-ring min-h-11 shrink-0 rounded-[8px] px-2 text-[14px] font-medium text-[var(--muted)] hover:text-[var(--text)]">
+            Log out
+          </button>
+        </div>
       </aside>
 
-      <div className="flex flex-1 flex-col">
-        <header className="glass-panel rounded-none border-x-0 border-t-0 py-3">
-          <div className="page-container flex items-center justify-between">
-            <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 h-[61px] border-b border-[var(--hairline)] bg-[var(--ground)]">
+          <div className="page-container flex h-full items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setNavOpen(true)}
                 aria-label="Open menu"
-                className="glow-gold-focus -ml-1.5 rounded-[var(--radius-sm)] p-1.5 text-[var(--cream)] transition-colors hover:text-[var(--gold-light)] lg:hidden"
+                aria-expanded={navOpen}
+                aria-controls="app-menu"
+                className="focus-ring -ml-3 flex h-11 w-11 items-center justify-center rounded-full text-[var(--text)] lg:hidden"
               >
                 <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" aria-hidden="true">
                   <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               </button>
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">COMPASS</span>
+              <span className="section-label text-[var(--text)]!">COMPASS</span>
             </div>
-            <div className="flex items-center gap-3 text-right">
-              <div className="hidden sm:block">
-                <p className="text-[12.5px] font-medium text-[var(--cream)]">{userName}</p>
-                <p className="text-[11px] text-[var(--muted)]">{userEmail}</p>
-              </div>
-              <span className="rounded-[var(--radius-sm)] border border-[var(--hairline-strong)] px-2 py-1 text-[10.5px] font-medium uppercase tracking-wide text-[var(--gold-light)]">
-                {roleLabel}
-              </span>
-            </div>
+            <span className="uppercase tracking-[0.06em]">
+              <Badge tone="accent">{roleLabel}</Badge>
+            </span>
           </div>
         </header>
 
         {banner}
 
-        <main className="flex flex-1 flex-col">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </div>
     </div>
   );

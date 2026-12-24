@@ -1,13 +1,14 @@
 import { PageShell } from "@/shared/ui/PageShell";
 import { Card } from "@/shared/ui/Card";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getOrganizationById, listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
 import { listContactOptions } from "@/modules/opportunities/data";
 import { OpportunityForm } from "@/modules/opportunities/OpportunityForm";
 
 export default async function NewOpportunityPage({ searchParams }: { searchParams: Promise<{ org_id?: string }> }) {
+  await requireStaffPage();
   const { org_id } = await searchParams;
 
   const user = await getSessionUser();
@@ -18,7 +19,7 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
     return (
       <PageShell title="New opportunity" subtitle="Add an opportunity to the pipeline.">
         <Card>
-          <p className="text-[12.5px] text-[var(--muted)]">Only VERUS admins/staff can create opportunities.</p>
+          <p className="text-[14px] text-[var(--muted)]">Only VERUS admins/staff can create opportunities.</p>
         </Card>
       </PageShell>
     );

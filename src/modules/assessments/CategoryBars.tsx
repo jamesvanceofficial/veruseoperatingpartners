@@ -39,7 +39,7 @@ export function CategoryBars({ categories, strong = false }: { categories: Categ
           <Card key={c.categoryId} strong={strong} className="cr-avoid-break flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-[13.5px] font-semibold text-[var(--cream)]">{c.categoryName}</span>
+                <span className="text-[13.5px] font-semibold text-[var(--text)]">{c.categoryName}</span>
                 <Badge tone="neutral">weight {c.weight}</Badge>
                 {c.lowConfidence ? <Badge tone="yellow">Low confidence</Badge> : null}
               </div>

@@ -69,10 +69,10 @@ export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
   if (mode === "done") {
     return (
       <Card strong className="no-print flex flex-col gap-1 text-center">
-        <p className="text-[14px] font-semibold text-[var(--cream)]">
+        <p className="text-[17px] font-semibold text-[var(--text)]">
           {outcome === "accepted" ? "Thank you — this proposal has been accepted." : "This proposal has been marked as declined."}
         </p>
-        <p className="text-[12px] text-[var(--muted)]">You can close this page.</p>
+        <p className="text-[14px] text-[var(--muted)]">You can close this page.</p>
       </Card>
     );
   }
@@ -90,7 +90,7 @@ export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
               <Input id="signedTitle" value={signedTitle} onChange={(e) => setSignedTitle(e.target.value)} />
             </FormField>
           </div>
-          {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+          {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
           <div className="flex items-center gap-3">
             <Button type="submit" variant="primary" loading={submitting}>
               Confirm acceptance
@@ -112,7 +112,7 @@ export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
           <FormField label="Reason (optional)" htmlFor="reason">
             <Textarea id="reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
           </FormField>
-          {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+          {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
           <div className="flex items-center gap-3">
             <Button type="submit" variant="secondary" loading={submitting}>
               Confirm decline
@@ -128,7 +128,7 @@ export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
 
   return (
     <Card strong className="no-print flex items-center justify-between gap-4">
-      <p className="text-[13px] text-[var(--cream)]">Ready to move forward?</p>
+      <p className="text-[14px] text-[var(--text)]">Ready to move forward?</p>
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" onClick={() => setMode("decline")}>
           Decline

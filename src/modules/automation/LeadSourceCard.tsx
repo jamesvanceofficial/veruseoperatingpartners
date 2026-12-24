@@ -23,7 +23,7 @@ export function LeadSourceCard({ lead }: { lead: LeadSource }) {
         {fields.map(([label, value]) => (
           <div key={label}>
             <p className="section-label">{label}</p>
-            <p className="break-words text-[13px] text-[var(--cream)]">{value}</p>
+            <p className="break-words text-[14px] text-[var(--text)]">{value}</p>
           </div>
         ))}
       </div>

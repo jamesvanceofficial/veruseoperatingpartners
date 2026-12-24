@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { taskStatusToScopeItemStatus } from "./scopeItemSync";
 import type { Task, TaskListRow } from "./types";
+import { ownerToday } from "@/shared/ownerTime";
 
 async function getProfileNameMap(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
@@ -25,7 +26,7 @@ export async function listTasks(supabase: SupabaseClient, filters: TaskFilters =
   if (filters.assigneeId) query = query.eq("assignee", filters.assigneeId);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.overdue) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = ownerToday();
     query = query.lt("due_date", today).not("status", "in", "(complete,cancelled)");
   }
   if (filters.buildPackageId) {

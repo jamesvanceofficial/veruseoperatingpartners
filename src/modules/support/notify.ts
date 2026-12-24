@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { renderEmail } from "@/modules/automation/templates";
 
 /**
  * Support-ticket email notifications — same Resend infrastructure and env
@@ -13,23 +14,24 @@ export async function notifyNewSupportTicket(input: { orgName: string; subject: 
   const to = process.env.LEAD_NOTIFICATION_TO;
   if (!apiKey || !from || !to) return;
 
+  const subject = `New support ticket: ${input.orgName} — ${input.subject}`;
   try {
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
       from,
       to,
-      subject: `New support ticket: ${input.orgName} — ${input.subject}`,
-      text: [
-        `A new support ticket was submitted.`,
-        ``,
-        `Organization: ${input.orgName}`,
-        `Priority: ${input.priority}`,
-        `Subject: ${input.subject}`,
-        ``,
-        input.description || "(no description)",
-        ``,
-        `View it: ${input.ticketUrl}`,
-      ].join("\n"),
+      subject,
+      ...renderEmail({
+        subject,
+        body: ["A new support ticket came in."],
+        facts: [
+          ["Company", input.orgName],
+          ["Priority", input.priority],
+          ["Subject", input.subject],
+          ["Request", input.description || "No description"],
+        ],
+        button: { label: "Open the ticket", url: input.ticketUrl },
+      }, null),
     });
     if (error) console.error("notifyNewSupportTicket: Resend rejected the send", error);
   } catch (err) {
@@ -42,13 +44,18 @@ export async function notifyClientOfReply(input: { clientEmail: string; orgName:
   const from = process.env.LEAD_NOTIFICATION_FROM;
   if (!apiKey || !from || !input.clientEmail) return;
 
+  const subject = `New reply on your support ticket: ${input.subject}`;
   try {
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
       from,
       to: input.clientEmail,
-      subject: `New reply on your support ticket: ${input.subject}`,
-      text: [`There's a new reply on your support ticket for ${input.orgName}.`, ``, input.replyBody, ``, `View it: ${input.ticketUrl}`].join("\n"),
+      subject,
+      ...renderEmail({
+        subject,
+        body: [`There's a new reply on your support ticket for ${input.orgName}.`, input.replyBody],
+        button: { label: "Open the ticket", url: input.ticketUrl },
+      }, null),
     });
     if (error) console.error("notifyClientOfReply: Resend rejected the send", error);
   } catch (err) {

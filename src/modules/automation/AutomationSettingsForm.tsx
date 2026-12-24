@@ -22,8 +22,8 @@ function Group({ title, note, toggle, children }: { title: string; note: string;
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl">
-          <h2 className="text-[13.5px] font-semibold text-[var(--cream)]">{title}</h2>
-          <p className="text-[12px] text-[var(--muted)]">{note}</p>
+          <h2 className="text-[17px] font-semibold text-[var(--text)]">{title}</h2>
+          <p className="text-[14px] text-[var(--muted)]">{note}</p>
         </div>
         {toggle}
       </div>
@@ -34,8 +34,8 @@ function Group({ title, note, toggle, children }: { title: string; note: string;
 
 function Toggle({ name, on, label = "On" }: { name: string; on: boolean; label?: string }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--cream)]">
-      <input type="checkbox" name={name} defaultChecked={on} className="h-4 w-4 accent-[var(--gold)]" />
+    <label className="flex cursor-pointer items-center gap-2 text-[14px] font-medium text-[var(--text)]">
+      <input type="checkbox" name={name} defaultChecked={on} className="h-4 w-4 accent-[var(--mark)]" />
       {label}
     </label>
   );
@@ -79,8 +79,8 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
           <legend className="section-label mb-1.5">Days</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {DAYS.map((d, i) => (
-              <label key={d} className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[var(--cream)]">
-                <input type="checkbox" name="booking_days" value={i} defaultChecked={settings.booking_days.includes(i)} className="h-4 w-4 accent-[var(--gold)]" />
+              <label key={d} className="flex cursor-pointer items-center gap-2 text-[14px] text-[var(--text)]">
+                <input type="checkbox" name="booking_days" value={i} defaultChecked={settings.booking_days.includes(i)} className="h-4 w-4 accent-[var(--mark)]" />
                 {d}
               </label>
             ))}
@@ -146,7 +146,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
         <Button type="submit" variant="primary" loading={saving}>
           Save settings
         </Button>
-        <p role="status" className={`text-[12.5px] ${message?.ok ? "text-[var(--green)]" : "text-[var(--red)]"}`}>
+        <p role="status" className={`text-[14px] ${message?.ok ? "text-[var(--green)]" : "text-[var(--red)]"}`}>
           {message?.text}
         </p>
       </div>

@@ -23,10 +23,10 @@ export function OperatorDiagram({ className }: IconProps) {
         <line key={i} x1={center} y1={center} x2={p.x} y2={p.y} stroke="var(--muted)" strokeWidth="1.8" opacity="0.55" />
       ))}
       {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="9" stroke="var(--gold-light)" strokeWidth="2.2" fill="var(--navy-2)" />
+        <circle key={i} cx={p.x} cy={p.y} r="9" stroke="var(--accent-text)" strokeWidth="2.2" fill="var(--raised)" />
       ))}
-      <circle cx={center} cy={center} r="22" fill="var(--gold)" />
-      <circle cx={center} cy={center} r="22" stroke="var(--gold-light)" strokeWidth="2.2" />
+      <circle cx={center} cy={center} r="22" fill="var(--mark)" />
+      <circle cx={center} cy={center} r="22" stroke="var(--accent-text)" strokeWidth="2.2" />
     </svg>
   );
 }

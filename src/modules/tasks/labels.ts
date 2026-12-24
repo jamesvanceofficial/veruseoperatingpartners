@@ -9,9 +9,9 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const TASK_STATUS_TONE: Record<TaskStatus, "neutral" | "gold" | "yellow" | "green" | "red"> = {
+export const TASK_STATUS_TONE: Record<TaskStatus, "neutral" | "accent" | "yellow" | "green" | "red"> = {
   open: "neutral",
-  in_progress: "gold",
+  in_progress: "accent",
   blocked: "red",
   complete: "green",
   cancelled: "red",

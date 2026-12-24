@@ -4,6 +4,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull } from "@/shared/format";
 import { createActionItem } from "@/modules/meetings/data";
 import { ACTION_ITEM_STATUSES } from "@/modules/meetings/labels";
+import { day, firstProblem } from "@/shared/validate";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -11,6 +12,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, { dueDate: day("Due date") });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const description = typeof body?.description === "string" ? body.description.trim() : "";
   if (!description) return NextResponse.json({ error: "Action item description is required." }, { status: 400 });
 

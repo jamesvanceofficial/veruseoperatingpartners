@@ -33,17 +33,17 @@ export default async function SupportTicketDetailPage({ params }: { params: Prom
   const { ticket } = detail;
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
       <div>
-        <Link href="/support-tickets" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+        <Link href="/support-tickets" className="back-link">
           ← Support Tickets
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-[19px] font-semibold text-[var(--cream)]">{ticket.subject}</h1>
+          <h1 className="text-[19px] font-semibold text-[var(--text)]">{ticket.subject}</h1>
           <Badge tone={STATUS_TONE[ticket.status]}>{STATUS_LABELS[ticket.status]}</Badge>
           <Badge tone={PRIORITY_TONE[ticket.priority]}>{PRIORITY_LABELS[ticket.priority]}</Badge>
         </div>
-        <p className="mt-1 text-[12.5px] text-[var(--muted)]">
+        <p className="mt-1 text-[14px] text-[var(--muted)]">
           {detail.orgName}
           {detail.subscriptionPlanName ? ` · ${detail.subscriptionPlanName}` : ""} · opened {formatDateTime(ticket.opened_at)}
           {detail.openedByName ? ` by ${detail.openedByName}` : ""}
@@ -59,7 +59,7 @@ export default async function SupportTicketDetailPage({ params }: { params: Prom
       {ticket.description ? (
         <Card className="flex flex-col gap-2">
           <p className="section-label">Request</p>
-          <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[var(--cream)]">{ticket.description}</p>
+          <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--text)]">{ticket.description}</p>
         </Card>
       ) : null}
 

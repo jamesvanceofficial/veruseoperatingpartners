@@ -2,32 +2,22 @@ import Link from "next/link";
 import { Table, type TableColumn } from "@/shared/ui/Table";
 import { Badge } from "@/shared/ui/Badge";
 import { formatCurrency, formatDate } from "@/shared/format";
-import { STAGE_LABELS, STAGE_TONE } from "./labels";
-import { SortLink } from "./SortLink";
-import type { SortKey } from "./sort";
+import { PIPELINE_STAGES, STAGE_LABELS, STAGE_TONE } from "./labels";
 import type { OpportunityListRow } from "./types";
 
 export function OpportunityListTable({
   rows,
   showOrgColumn = true,
-  sortState,
 }: {
   rows: OpportunityListRow[];
   showOrgColumn?: boolean;
-  /** When provided, headers become sort links; omit for a small unsorted listing (e.g. an org's Opportunities tab). */
-  sortState?: { sort: string; dir: string; searchParams: Record<string, string | undefined> };
 }) {
-  function header(label: string, key: SortKey): React.ReactNode {
-    if (!sortState) return label;
-    return <SortLink label={label} sortKey={key} currentSort={sortState.sort} currentDir={sortState.dir} searchParams={sortState.searchParams} />;
-  }
-
   const columns: TableColumn<OpportunityListRow>[] = [
     {
       key: "name",
-      header: header("Name", "name"),
+      header: "Name", sort: (row) => row.name,
       render: (row) => (
-        <Link href={`/crm-pipeline/${row.id}`} className="font-medium text-[var(--cream)] hover:text-[var(--gold-light)]">
+        <Link href={`/crm-pipeline/${row.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent-text)]">
           {row.name}
         </Link>
       ),
@@ -36,27 +26,27 @@ export function OpportunityListTable({
       ? [
           {
             key: "orgName",
-            header: header("Organization", "org"),
+            header: "Organization", sort: (row: OpportunityListRow) => row.orgName,
             render: (row: OpportunityListRow) => (
-              <Link href={`/organizations/${row.org_id}`} className="text-[var(--muted)] hover:text-[var(--cream)]">
+              <Link href={`/organizations/${row.org_id}`} className="text-[var(--muted)] hover:text-[var(--text)]">
                 {row.orgName}
               </Link>
             ),
           } as TableColumn<OpportunityListRow>,
         ]
       : []),
-    { key: "stage", header: header("Stage", "stage"), render: (row) => <Badge tone={STAGE_TONE[row.stage]}>{STAGE_LABELS[row.stage]}</Badge> },
-    { key: "ownerName", header: header("Owner", "owner"), render: (row) => row.ownerName ?? "—" },
-    { key: "expected_value", header: header("Value", "value"), align: "right", render: (row) => formatCurrency(row.expected_value) },
+    { key: "stage", header: "Stage", sort: (row) => PIPELINE_STAGES.indexOf(row.stage), render: (row) => <Badge tone={STAGE_TONE[row.stage]}>{STAGE_LABELS[row.stage]}</Badge> },
+    { key: "ownerName", header: "Owner", sort: (row) => row.ownerName, render: (row) => row.ownerName ?? "—" },
+    { key: "expected_value", header: "Value", sort: (row) => row.expected_value, align: "right", render: (row) => formatCurrency(row.expected_value) },
     {
       key: "probability",
-      header: header("Probability", "probability"),
+      header: "Probability", sort: (row) => row.probability,
       align: "right",
       render: (row) => (row.probability !== null ? `${row.probability}%` : "—"),
     },
     {
       key: "next_action",
-      header: header("Next Action", "next_action_date"),
+      header: "Next Action", sort: (row) => row.next_action_date,
       render: (row) => (row.next_action ? `${row.next_action}${row.next_action_date ? ` · ${formatDate(row.next_action_date)}` : ""}` : "—"),
     },
   ];

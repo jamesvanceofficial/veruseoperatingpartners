@@ -6,19 +6,19 @@ import { Button } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { cn } from "@/shared/ui/cn";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listStaffProfiles } from "@/modules/organizations/data";
 import { listOpportunities, listDueNextActions, getPipelineStats } from "@/modules/opportunities/data";
-import { sortOpportunityRows } from "@/modules/opportunities/sort";
 import { PIPELINE_STAGES, STAGE_LABELS } from "@/modules/opportunities/labels";
 import { PipelineTotalValue, ValueByStageCard, NextActionsDue } from "@/modules/opportunities/PipelineSummary";
 import { KanbanBoard } from "@/modules/opportunities/KanbanBoard";
 import { OpportunityListTable } from "@/modules/opportunities/OpportunityListTable";
 import type { OpportunityListRow } from "@/modules/opportunities/types";
 import type { PipelineStats } from "@/modules/opportunities/types";
+import { ownerToday } from "@/shared/ownerTime";
 
-type SearchParams = { view?: string; stage?: string; owner?: string; sort?: string; dir?: string };
+type SearchParams = { view?: string; stage?: string; owner?: string; };
 
 function buildQuery(params: SearchParams, overrides: Partial<SearchParams>): string {
   const merged = { ...params, ...overrides };
@@ -31,9 +31,10 @@ function buildQuery(params: SearchParams, overrides: Partial<SearchParams>): str
 }
 
 export default async function CrmPipelinePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireStaffPage();
   const params = await searchParams;
   const view = params.view === "table" ? "table" : "board";
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = ownerToday();
 
   const user = await getSessionUser();
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
@@ -57,7 +58,7 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
     loadError = true;
   }
 
-  const tableRows = view === "table" ? sortOpportunityRows(rows, params.sort, params.dir) : rows;
+  const tableRows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
   const hasFilters = Boolean(params.stage || params.owner);
 
   return (
@@ -83,8 +84,8 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
                 <Link
                   href={buildQuery(params, { view: "board" })}
                   className={cn(
-                    "rounded-[var(--radius-sm)] px-3 py-1.5 text-[12px] font-medium transition-colors duration-150",
-                    view === "board" ? "bg-[color-mix(in_srgb,var(--gold)_16%,transparent)] text-[var(--gold-light)]" : "text-[var(--muted)] hover:text-[var(--cream)]"
+                    "rounded-[var(--radius-sm)] px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
+                    view === "board" ? "bg-[color-mix(in_srgb,var(--mark)_16%,transparent)] text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
                   Board
@@ -92,8 +93,8 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
                 <Link
                   href={buildQuery(params, { view: "table" })}
                   className={cn(
-                    "rounded-[var(--radius-sm)] px-3 py-1.5 text-[12px] font-medium transition-colors duration-150",
-                    view === "table" ? "bg-[color-mix(in_srgb,var(--gold)_16%,transparent)] text-[var(--gold-light)]" : "text-[var(--muted)] hover:text-[var(--cream)]"
+                    "rounded-[var(--radius-sm)] px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
+                    view === "table" ? "bg-[color-mix(in_srgb,var(--mark)_16%,transparent)] text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
                   Table
@@ -122,7 +123,7 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
                   Filter
                 </Button>
                 {hasFilters ? (
-                  <Link href={buildQuery({ view }, {})} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+                  <Link href={buildQuery({ view }, {})} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
                     Clear
                   </Link>
                 ) : null}
@@ -140,11 +141,13 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
             <EmptyState
               title={hasFilters ? "No opportunities match your filters" : "No opportunities yet"}
               description={hasFilters ? "Try a different filter or clear it." : "Add the first opportunity to start the pipeline."}
+          actionLabel={!hasFilters && canCreate ? "Add a deal" : undefined}
+          actionHref="/crm-pipeline/new"
             />
           ) : view === "board" ? (
             <KanbanBoard rows={rows} todayIso={todayIso} />
           ) : (
-            <OpportunityListTable rows={tableRows} sortState={{ sort: params.sort ?? "name", dir: params.dir ?? "asc", searchParams: params }} />
+            <OpportunityListTable rows={tableRows} />
           )}
         </>
       )}

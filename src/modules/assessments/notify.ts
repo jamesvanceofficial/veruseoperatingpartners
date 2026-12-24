@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { renderEmail } from "@/modules/automation/templates";
 
 /**
  * Quick Scan completion email — same Resend infrastructure and env vars
@@ -23,26 +24,27 @@ export async function notifyQuickScanCompleted(input: {
   const to = process.env.LEAD_NOTIFICATION_TO;
   if (!apiKey || !from || !to) return;
 
+  const subject = `New free assessment: ${input.companyName} — ${input.enterpriseScore}/100`;
   try {
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
       from,
       to,
-      subject: `New free assessment: ${input.companyName} — ${input.enterpriseScore}/100`,
-      text: [
-        `A visitor completed the free assessment on the VERUS website.`,
-        ``,
-        `Name: ${input.fullName}`,
-        `Email: ${input.email}`,
-        `Phone: ${input.phone || "—"}`,
-        `Company: ${input.companyName}`,
-        ``,
-        `Enterprise score: ${input.enterpriseScore}/100`,
-        `Band: ${input.bandLabel ?? "—"}`,
-        `Top bottleneck: ${input.topBottleneckCategory ?? "—"}`,
-        ``,
-        `View in COMPASS: ${input.assessmentUrl}`,
-      ].join("\n"),
+      subject,
+      ...renderEmail({
+        subject,
+        body: ["A visitor finished the free assessment on the VERUS website."],
+        facts: [
+          ["Name", input.fullName],
+          ["Email", input.email],
+          ["Phone", input.phone || "—"],
+          ["Company", input.companyName],
+          ["Enterprise score", `${input.enterpriseScore}/100`],
+          ["Band", input.bandLabel ?? "—"],
+          ["Top bottleneck", input.topBottleneckCategory ?? "—"],
+        ],
+        button: { label: "Open in COMPASS", url: input.assessmentUrl },
+      }, null),
     });
     if (error) console.error("notifyQuickScanCompleted: Resend rejected the send", error);
   } catch (err) {

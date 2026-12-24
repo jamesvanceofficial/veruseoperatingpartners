@@ -25,7 +25,7 @@ export function DiagramHero({ children, parallaxStrength = 0.05 }: { children: R
   return (
     <div ref={parallaxRef}>
       <div className="diagram-screen relative mx-auto flex aspect-square max-w-[380px] items-center justify-center rounded-[var(--radius-lg)] border border-[var(--hairline)] p-12">
-        <div className="absolute h-40 w-40 rounded-full bg-[var(--gold)] opacity-20 blur-2xl" aria-hidden="true" />
+        <div className="absolute h-40 w-40 rounded-full bg-[var(--mark)] opacity-20 blur-2xl" aria-hidden="true" />
         <div className="relative">{children}</div>
       </div>
     </div>

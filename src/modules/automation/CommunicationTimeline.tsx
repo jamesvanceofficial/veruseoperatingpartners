@@ -11,7 +11,7 @@ export function CommunicationTimeline({ entries }: { entries: TimelineEntry[] })
     <Card className="flex flex-col gap-3">
       <p className="section-label">Communication</p>
       {entries.length === 0 ? (
-        <p className="text-[12.5px] text-[var(--muted)]">Nothing sent or logged yet.</p>
+        <p className="text-[14px] text-[var(--muted)]">Nothing sent or logged yet.</p>
       ) : (
         <ol className="flex flex-col divide-y divide-[var(--hairline)]">
           {entries.map((e) => (
@@ -20,15 +20,15 @@ export function CommunicationTimeline({ entries }: { entries: TimelineEntry[] })
                 <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
                     <Badge>{TYPE[e.type]}</Badge>
-                    <span className="text-[13px] font-medium text-[var(--cream)]">{e.subject ?? "No subject"}</span>
-                    {e.recipient ? <span className="break-all text-[12px] text-[var(--muted)]">to {e.recipient}</span> : null}
+                    <span className="text-[14px] font-medium text-[var(--text)]">{e.subject ?? "No subject"}</span>
+                    {e.recipient ? <span className="break-all text-[14px] text-[var(--muted)]">to {e.recipient}</span> : null}
                   </span>
-                  <span className="flex items-center gap-3 text-[12px] text-[var(--muted)]">
+                  <span className="flex items-center gap-3 text-[14px] text-[var(--muted)]">
                     {e.result ? <Badge tone={e.result === "Sent" ? "green" : e.result.startsWith("Failed") ? "red" : "yellow"}>{e.result}</Badge> : null}
                     <LocalTime value={e.occurred_at} />
                   </span>
                 </summary>
-                <p className="mt-3 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--muted)]">{e.body}</p>
+                <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--muted)]">{e.body}</p>
               </details>
             </li>
           ))}

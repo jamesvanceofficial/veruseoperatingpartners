@@ -17,8 +17,8 @@ export default async function OrganizationProjectsPage({ params }: { params: Pro
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Projects</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Projects</h2>
         {canCreate ? (
           <LinkButton href={`/projects/new?org_id=${id}`} variant="primary">
             New project

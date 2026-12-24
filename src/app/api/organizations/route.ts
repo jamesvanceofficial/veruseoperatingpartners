@@ -3,12 +3,19 @@ import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull, numberOrNull } from "@/shared/format";
 import { ORG_TYPES, ORG_STATUSES } from "@/modules/organizations/labels";
+import { amount, firstProblem } from "@/shared/validate";
 
 export async function POST(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    employee_count_estimate: amount("Employee count", { whole: true }),
+    annual_revenue_estimate: amount("Annual revenue"),
+    location_count: amount("Number of locations", { whole: true }),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return NextResponse.json({ error: "Organization name is required." }, { status: 400 });
   if (!ORG_TYPES.includes(body.type)) return NextResponse.json({ error: "Invalid organization type." }, { status: 400 });

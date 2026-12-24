@@ -84,17 +84,17 @@ export function ShareLinkPanel({
   return (
     <Card className="no-print flex flex-col gap-3">
       <p className="section-label">Share Link</p>
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       {active && token ? (
         <>
           <div className="flex items-center gap-2">
-            <code className="field-control flex-1 truncate px-3 py-2 text-[12px]">{url ?? `/assessment/${token}`}</code>
+            <code className="field-control flex-1 truncate px-3 py-2 text-[14px]">{url ?? `/assessment/${token}`}</code>
             <Button type="button" variant="secondary" onClick={handleCopy}>
               {copied ? "Copied" : "Copy"}
             </Button>
           </div>
-          <p className="text-[11px] text-[var(--muted)]">{expiresAt ? `Expires ${formatDate(expiresAt)}` : "No expiry"}</p>
+          <p className="text-[12.5px] text-[var(--muted)]">{expiresAt ? `Expires ${formatDate(expiresAt)}` : "No expiry"}</p>
           <Button type="button" variant="ghost" loading={loading} onClick={handleRevoke} className="self-start">
             Revoke link
           </Button>

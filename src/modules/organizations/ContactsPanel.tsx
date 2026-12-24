@@ -76,7 +76,7 @@ export function ContactsPanel({ orgId, contacts, canEdit }: { orgId: string; con
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-[14px] font-semibold text-[var(--cream)]">Contacts</h2>
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Contacts</h2>
         {canEdit && mode.kind === "none" ? (
           <Button variant="primary" onClick={() => setMode({ kind: "add" })}>
             Add contact
@@ -84,7 +84,7 @@ export function ContactsPanel({ orgId, contacts, canEdit }: { orgId: string; con
         ) : null}
       </div>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       {mode.kind !== "none" ? (
         <Card>
@@ -112,12 +112,12 @@ export function ContactsPanel({ orgId, contacts, canEdit }: { orgId: string; con
               <FormField label="Phone" htmlFor="phone">
                 <Input id="phone" name="phone" defaultValue={mode.kind === "edit" ? (mode.contact.phone ?? "") : ""} />
               </FormField>
-              <label className="mt-6 flex items-center gap-2 text-[12.5px] text-[var(--cream)]">
+              <label className="mt-6 flex items-center gap-2 text-[14px] text-[var(--text)]">
                 <input
                   type="checkbox"
                   name="is_primary"
                   defaultChecked={mode.kind === "edit" ? mode.contact.is_primary : false}
-                  className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--navy)] accent-[var(--gold)]"
+                  className="h-4 w-4 rounded border-[var(--hairline-strong)] bg-[var(--ground)] accent-[var(--mark)]"
                 />
                 Primary contact
               </label>
@@ -145,11 +145,11 @@ export function ContactsPanel({ orgId, contacts, canEdit }: { orgId: string; con
             <Card key={c.id} className="flex items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="text-[13px] font-medium text-[var(--cream)]">{c.full_name}</p>
-                  {c.is_primary ? <Badge tone="gold">Primary</Badge> : null}
+                  <p className="text-[14px] font-medium text-[var(--text)]">{c.full_name}</p>
+                  {c.is_primary ? <Badge tone="accent">Primary</Badge> : null}
                   {c.contact_role ? <Badge>{CONTACT_ROLE_LABELS[c.contact_role as ContactRole] ?? c.contact_role}</Badge> : null}
                 </div>
-                <p className="text-[12px] text-[var(--muted)]">{[c.title, c.email, c.phone].filter(Boolean).join(" · ") || "No contact details on file."}</p>
+                <p className="text-[14px] text-[var(--muted)]">{[c.title, c.email, c.phone].filter(Boolean).join(" · ") || "No contact details on file."}</p>
               </div>
               {canEdit ? (
                 <div className="flex items-center gap-2">

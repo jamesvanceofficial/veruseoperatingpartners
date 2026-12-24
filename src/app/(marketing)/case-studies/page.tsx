@@ -38,9 +38,9 @@ export default function CaseStudiesPage() {
                     className="aspect-[16/10] w-full bg-[#08090b] object-cover object-left-top"
                   />
                   <span className="flex flex-1 flex-col gap-3 p-6 sm:p-7">
-                    <h3 className="text-[27px] leading-[1.08] text-[var(--cream)]">{cs.client}</h3>
+                    <h3 className="text-[27px] leading-[1.08] text-[var(--text)]">{cs.client}</h3>
                     <span className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.summary}</span>
-                    <span className="mt-auto pt-2 text-[15px] font-semibold text-[var(--cream)]">
+                    <span className="mt-auto pt-2 text-[15px] font-semibold text-[var(--text)]">
                       Read the case study{" "}
                       <span className="link-arrow" aria-hidden="true">
                         &rarr;

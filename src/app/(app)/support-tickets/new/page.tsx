@@ -25,7 +25,7 @@ export default async function NewSupportTicketPage({ searchParams }: { searchPar
       title={staff ? "New Support Ticket" : "Raise a Support Ticket"}
       subtitle={staff ? "Log a request on behalf of a client." : "Tell us what's going on — we'll respond within your plan's response time."}
     >
-      <div className="max-w-2xl">
+      <div className="max-w-[1100px]">
         <TicketForm orgOptions={orgOptions} defaultOrgId={org_id} />
       </div>
     </PageShell>

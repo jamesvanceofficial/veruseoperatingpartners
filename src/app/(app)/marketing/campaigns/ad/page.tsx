@@ -67,7 +67,7 @@ export default async function AdPage({ searchParams }: { searchParams: SearchPar
             ].map(([label, value]) => (
               <div key={label} className="flex flex-col-reverse justify-end gap-1">
                 <dd className="text-[24px] font-bold leading-none tracking-[-0.03em] tabular-nums">{value}</dd>
-                <dt className="text-[13.5px] text-[var(--muted)]">{label}</dt>
+                <dt className="text-[14px] text-[var(--muted)]">{label}</dt>
               </div>
             ))}
           </dl>

@@ -25,11 +25,11 @@ export function VisitorsChart({ daily }: { daily: Day[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="min-h-5 text-[12.5px] text-[var(--cream)]" aria-live="polite">
+      <p className="min-h-5 text-[14px] text-[var(--text)]" aria-live="polite">
         {shown ? `${label(shown.day, true)}: ${shown.visitors} visitor${shown.visitors === 1 ? "" : "s"}, ${shown.views} page view${shown.views === 1 ? "" : "s"}` : ""}
       </p>
       <div className="flex gap-3">
-        <div className="relative h-52 w-7 shrink-0 text-right text-[11px] text-[var(--muted)]" aria-hidden="true">
+        <div className="relative h-52 w-7 shrink-0 text-right text-[12.5px] text-[var(--muted)]" aria-hidden="true">
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${(1 - t / top) * 100}%` }}>
               {t}
@@ -57,14 +57,14 @@ export function VisitorsChart({ daily }: { daily: Day[] }) {
               {daily.map((d, i) => (
                 <div key={d.day} className="flex h-full flex-1 items-end justify-center px-px" onPointerEnter={() => setActive(i)} onPointerDown={() => setActive(i)}>
                   <div
-                    className="w-full max-w-6 rounded-t-[4px] bg-[var(--gold)]"
+                    className="w-full max-w-6 rounded-t-[4px] bg-[var(--mark)]"
                     style={{ height: `${(d.visitors / top) * 100}%`, opacity: active === null || active === i ? 1 : 0.45 }}
                   />
                 </div>
               ))}
             </div>
           </div>
-          <div className="mt-2 flex text-[11px] text-[var(--muted)]" aria-hidden="true">
+          <div className="mt-2 flex text-[12.5px] text-[var(--muted)]" aria-hidden="true">
             {daily.map((d, i) => (
               <span key={d.day} className="relative h-4 flex-1">
                 {(daily.length - 1 - i) % every === 0 ? <span className={i === daily.length - 1 && daily.length > 14 ? "absolute right-0 whitespace-nowrap" : "absolute left-1/2 -translate-x-1/2 whitespace-nowrap"}>{label(d.day)}</span> : null}
@@ -73,7 +73,7 @@ export function VisitorsChart({ daily }: { daily: Day[] }) {
           </div>
         </div>
       </div>
-      <details className="text-[12px] text-[var(--muted)]">
+      <details className="text-[14px] text-[var(--muted)]">
         <summary className="cursor-pointer">Show as a table</summary>
         <div className="mt-3 max-h-64 overflow-y-auto">
           <table className="w-full max-w-sm">
@@ -86,7 +86,7 @@ export function VisitorsChart({ daily }: { daily: Day[] }) {
             </thead>
             <tbody>
               {[...daily].reverse().map((d) => (
-                <tr key={d.day} className="border-t border-[var(--hairline)] text-[var(--cream)]">
+                <tr key={d.day} className="border-t border-[var(--hairline)] text-[var(--text)]">
                   <td className="py-1.5">{label(d.day, true)}</td>
                   <td className="font-tabular py-1.5 text-right">{d.visitors}</td>
                   <td className="font-tabular py-1.5 text-right">{d.views}</td>

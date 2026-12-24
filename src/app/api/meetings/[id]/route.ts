@@ -6,6 +6,7 @@ import { updateMeeting, deleteMeeting } from "@/modules/meetings/data";
 import { syncBookingWithMeeting } from "@/modules/automation/booking";
 import { MEETING_TYPES } from "@/modules/meetings/labels";
 import type { AttendeeInput } from "@/modules/meetings/types";
+import { day, firstProblem } from "@/shared/validate";
 
 function parseAttendees(body: unknown): AttendeeInput[] {
   if (!Array.isArray(body)) return [];
@@ -21,6 +22,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, { followUpDate: day("Follow-up date") });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   if (!title) return NextResponse.json({ error: "Meeting title is required." }, { status: 400 });
 

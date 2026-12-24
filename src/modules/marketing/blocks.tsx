@@ -270,7 +270,7 @@ export function LinkList({ items, cols = 2 }: { cols?: 1 | 2; items: readonly { 
       {items.map((l) => (
         <li key={l.href} className="border-t border-[var(--hairline-strong)]">
           <Link href={l.href} className="link-card flex flex-col gap-2 py-5 sm:py-6">
-            <span className="text-[21px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[24px]">
+            <span className="text-[21px] font-bold leading-tight tracking-[-0.03em] text-[var(--text)] sm:text-[24px]">
               {l.title}
               <span className="link-arrow ml-2" aria-hidden="true">
                 &rarr;
@@ -297,9 +297,9 @@ export function LinkCard({ href, title, body, linkLabel, featured, photos = CARD
     >
       {photo ? <Photo name={photo} decorative sizes="(min-width: 640px) 440px, 100vw" className="aspect-[16/9] rounded-none" /> : null}
       <span className="flex flex-1 flex-col gap-3 p-6 sm:p-7">
-        <h3 className="text-balance text-[25px] leading-[1.08] text-[var(--cream)] sm:text-[28px]">{title}</h3>
+        <h3 className="text-balance text-[25px] leading-[1.08] text-[var(--text)] sm:text-[28px]">{title}</h3>
         <span className="text-[16px] leading-relaxed text-[var(--muted)]">{body}</span>
-        <span className="mt-auto pt-2 text-[15px] font-semibold text-[var(--cream)]">
+        <span className="mt-auto pt-2 text-[15px] font-semibold text-[var(--text)]">
           {linkLabel ?? "Read more"}{" "}
           <span className="link-arrow" aria-hidden="true">
             &rarr;
@@ -339,7 +339,7 @@ export function SixLinesBand({
     <Split tone={tone} title={title} photo={photo} flip cta>
       <ul className="flex flex-col">
         {SIX_LINES.map((l) => (
-          <li key={l.title} className="border-t border-[var(--hairline-strong)] text-[20px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[23px]">
+          <li key={l.title} className="border-t border-[var(--hairline-strong)] text-[20px] font-bold leading-tight tracking-[-0.03em] text-[var(--text)] sm:text-[23px]">
             {linked ? (
               <Link href={l.href} className="link-card block py-4">
                 {l.title}
@@ -410,7 +410,7 @@ export function Points({ items }: { items: readonly string[] }) {
   return (
     <ul className="flex flex-col">
       {items.map((item) => (
-        <li key={item} className="text-pretty border-t border-[var(--hairline-strong)] py-4 text-[19px] font-medium leading-snug text-[var(--cream)] sm:text-[21px]">
+        <li key={item} className="text-pretty border-t border-[var(--hairline-strong)] py-4 text-[19px] font-medium leading-snug text-[var(--text)] sm:text-[21px]">
           {item}
         </li>
       ))}
@@ -452,8 +452,8 @@ export function CheckList({ items }: { items: readonly string[] }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map((item) => (
-        <li key={item} className="flex items-start gap-3 text-[16px] leading-relaxed text-[var(--cream)]">
-          <svg viewBox="0 0 16 16" width="16" height="16" className="mt-[5px] shrink-0" fill="none" stroke="var(--gold)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <li key={item} className="flex items-start gap-3 text-[16px] leading-relaxed text-[var(--text)]">
+          <svg viewBox="0 0 16 16" width="16" height="16" className="mt-[5px] shrink-0" fill="none" stroke="var(--mark)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M2.5 8.5 6 12l7.5-8" />
           </svg>
           <span>{item}</span>
@@ -468,7 +468,7 @@ export function Tags({ items }: { items: readonly string[] }) {
   return (
     <ul className="flex flex-wrap gap-2.5">
       {items.map((t) => (
-        <li key={t} className="rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-[15px] font-medium text-[var(--cream)]">
+        <li key={t} className="rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-[15px] font-medium text-[var(--text)]">
           {t}
         </li>
       ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/shared/supabase/client";
 import { FormField, Input } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
@@ -33,35 +34,38 @@ export function ResetPasswordPage() {
 
   if (sent) {
     return (
-      <div className="glass-panel-strong fade-scale-in w-full max-w-sm p-7 text-center">
-        <h1 className="text-[15px] font-semibold text-[var(--cream)]">Check your email</h1>
-        <p className="mt-2 text-[12.5px] text-[var(--muted)]">
-          If an account exists for {email}, a password reset link is on its way.
+      <div className="glass-panel w-full max-w-md p-6 sm:p-8">
+        <h1 className="text-[28px] leading-tight text-[var(--text)]">Check your email</h1>
+        <p className="mt-2 text-[14px] text-[var(--muted)]">
+          If an account exists for {email}, a password reset link is on its way. Open it in this same browser.
         </p>
+        <Link href="/login" className="focus-ring mt-4 inline-flex min-h-11 items-center rounded-[8px] text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
+          Back to sign in
+        </Link>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="glass-panel-strong fade-scale-in flex w-full max-w-sm flex-col gap-4 p-7">
+    <form onSubmit={handleSubmit} className="glass-panel flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
       <div>
-        <h1 className="text-[15px] font-semibold text-[var(--cream)]">Reset your password</h1>
-        <p className="text-[12px] text-[var(--muted)]">We&apos;ll email you a link to set a new one.</p>
+        <h1 className="text-[28px] leading-tight text-[var(--text)]">Reset your password</h1>
+        <p className="mt-1.5 text-[14px] text-[var(--muted)]">We&apos;ll email you a link to set a new one.</p>
       </div>
 
       <FormField label="Email" htmlFor="email">
         <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </FormField>
 
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
-      <Button type="submit" variant="primary" loading={loading} className="mt-1 w-full py-2.5">
+      <Button type="submit" variant="primary" loading={loading} className="btn-lg mt-1 w-full">
         Send reset link
       </Button>
 
-      <a href="/login" className="text-center text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--gold-light)]">
+      <Link href="/login" className="focus-ring flex min-h-11 items-center justify-center rounded-[8px] text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
         Back to sign in
-      </a>
+      </Link>
     </form>
   );
 }

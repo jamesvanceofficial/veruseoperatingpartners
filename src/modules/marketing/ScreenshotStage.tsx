@@ -22,7 +22,7 @@ export function ScreenshotStage({
 }) {
   return (
     <div className="diagram-screen relative flex h-full min-h-[440px] items-center justify-center overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] p-6 sm:min-h-[480px] sm:p-10">
-      <div className="absolute h-56 w-56 rounded-full bg-[var(--gold)] opacity-20 blur-3xl" aria-hidden="true" />
+      <div className="absolute h-56 w-56 rounded-full bg-[var(--mark)] opacity-20 blur-3xl" aria-hidden="true" />
       <div className="absolute inset-0 flex items-center justify-center opacity-[0.07]" aria-hidden="true">
         <CompassRose className="h-[92%] w-[92%]" />
       </div>

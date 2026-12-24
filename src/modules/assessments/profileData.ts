@@ -279,3 +279,11 @@ export function parseOperationalNeedsBody(body: unknown): OperationalNeedsRow {
     automation_tasks_other: emptyToNull(b.automationTasksOther),
   };
 }
+
+export function hasAnyValue(obj: Record<string, unknown> | null): boolean {
+  if (!obj) return false;
+  return Object.values(obj).some((v) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0));
+}
+
+/** Whether the client told us anything at all, so a report never prints a heading with nothing under it. */
+export const hasBusinessProfile = (f: FinancialProfile | null, p: BusinessPresence | null, w: Workforce | null) => hasAnyValue(f) || hasAnyValue(p) || hasAnyValue(w);

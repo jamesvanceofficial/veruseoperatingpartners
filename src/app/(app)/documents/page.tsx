@@ -1,10 +1,12 @@
-import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageShell } from "@/shared/ui/PageShell";
+import { requireStaffPage } from "@/shared/session";
 
-export default function DocumentsPage() {
+export default async function DocumentsPage() {
+  await requireStaffPage();
   return (
-    <PageShell title="Documents" subtitle="Contracts, proposals, and files shared with clients.">
-      <EmptyState title="No documents yet" description="Contracts, proposals, and shared files will live here." actionLabel="Upload a document" />
+    <PageShell title="Documents" subtitle="Files kept against a company, deal or project.">
+      <EmptyState title="Not built yet" description="File upload and storage, with each file tied to its company and visible only to the right people." actionLabel="Back to the dashboard" actionHref="/dashboard" />
     </PageShell>
   );
 }

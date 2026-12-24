@@ -29,7 +29,7 @@ export default async function OrganizationBuildPackagesPage({ params }: { params
 
   return (
     <div className="flex flex-col gap-5">
-      <h2 className="text-[14px] font-semibold text-[var(--cream)]">Build Packages</h2>
+      <h2 className="text-[17px] font-semibold text-[var(--text)]">Build Packages</h2>
 
       {packages.length === 0 ? (
         <EmptyState title="No build packages yet" description="Start one from a completed Full Assessment below." />
@@ -41,7 +41,7 @@ export default async function OrganizationBuildPackagesPage({ params }: { params
         <Card className="flex flex-col gap-3">
           <p className="section-label">Start one</p>
           {completedFullAssessments.length === 0 ? (
-            <p className="text-[12.5px] text-[var(--muted)]">
+            <p className="text-[14px] text-[var(--muted)]">
               No completed Full Assessment yet for this organization — a build package is always created from one.
             </p>
           ) : (
@@ -51,9 +51,9 @@ export default async function OrganizationBuildPackagesPage({ params }: { params
                 return (
                   <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      <span className="text-[12.5px] text-[var(--cream)]">Full Assessment</span>
+                      <span className="text-[14px] text-[var(--text)]">Full Assessment</span>
                       <Badge tone="neutral">{formatDate(a.completed_at)}</Badge>
-                      <span className="text-[11.5px] text-[var(--muted)]">Score {a.enterprise_score ?? "—"}</span>
+                      <span className="text-[12.5px] text-[var(--muted)]">Score {a.enterprise_score ?? "—"}</span>
                     </div>
                     {existingPackageId ? (
                       <LinkButton href={`/build-packages/${existingPackageId}`} variant="secondary">
@@ -70,7 +70,7 @@ export default async function OrganizationBuildPackagesPage({ params }: { params
         </Card>
       ) : null}
 
-      <Link href={`/organizations/${id}/assessments`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+      <Link href={`/organizations/${id}/assessments`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
         View all assessments →
       </Link>
     </div>

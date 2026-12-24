@@ -5,6 +5,7 @@ import { emptyToNull, numberOrNull } from "@/shared/format";
 import { updateSubscription, deleteSubscription } from "@/modules/subscriptions/data";
 import { SUBSCRIPTION_STATUSES } from "@/modules/subscriptions/types";
 import { SUPPORT_TIERS } from "@/modules/assessments/buildTiers";
+import { amount, day, firstProblem, text } from "@/shared/validate";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -12,6 +13,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    planName: text("Plan name"),
+    seats: amount("Seats", { whole: true }),
+    startDate: day("Start date", { required: true }),
+    renewalDate: day("Renewal date"),
+    firstBillingDate: day("First billing date"),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   const patch: Parameters<typeof updateSubscription>[2] = {};
   if (body?.planName !== undefined) patch.planName = String(body.planName).trim();

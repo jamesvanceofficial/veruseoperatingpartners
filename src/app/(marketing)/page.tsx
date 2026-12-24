@@ -98,7 +98,7 @@ export default function HomePage() {
         <ul className="flex flex-col">
           {[...AI_USE_CASE_PAGES.map((p) => ({ href: p.path, title: p.name })), { href: "/ai", title: "All the AI we build" }].map((l) => (
             <li key={l.href} className="border-t border-[var(--hairline-strong)]">
-              <Link href={l.href} className="link-card block py-3.5 text-[20px] font-bold leading-tight tracking-[-0.03em] text-[var(--cream)] sm:text-[22px]">
+              <Link href={l.href} className="link-card block py-3.5 text-[20px] font-bold leading-tight tracking-[-0.03em] text-[var(--text)] sm:text-[22px]">
                 {l.title}
                 <span className="link-arrow ml-2" aria-hidden="true">
                   &rarr;

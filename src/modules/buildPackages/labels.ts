@@ -9,9 +9,9 @@ export const BUILD_PACKAGE_STATUS_LABELS: Record<BuildPackageStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const BUILD_PACKAGE_STATUS_TONE: Record<BuildPackageStatus, "neutral" | "gold" | "green" | "yellow" | "red"> = {
+export const BUILD_PACKAGE_STATUS_TONE: Record<BuildPackageStatus, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   proposed: "neutral",
-  sold: "gold",
+  sold: "accent",
   in_progress: "yellow",
   complete: "green",
   cancelled: "red",

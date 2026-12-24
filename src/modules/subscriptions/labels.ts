@@ -7,7 +7,7 @@ export const STATUS_LABELS: Record<SubscriptionStatus, string> = {
   past_due: "Past Due",
 };
 
-export const STATUS_TONE: Record<SubscriptionStatus, "neutral" | "gold" | "green" | "yellow" | "red"> = {
+export const STATUS_TONE: Record<SubscriptionStatus, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   active: "green",
   paused: "yellow",
   cancelled: "neutral",

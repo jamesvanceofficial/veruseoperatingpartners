@@ -3,7 +3,7 @@ import { cn } from "@/shared/ui/cn";
 function gaugeColor(score: number): string {
   if (score < 40) return "var(--red)";
   if (score < 60) return "var(--yellow)";
-  if (score < 80) return "var(--gold)";
+  if (score < 80) return "var(--mark)";
   return "var(--green)";
 }
 
@@ -52,7 +52,7 @@ export function ScoreGauge({ score, className }: { score: number; className?: st
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-tabular text-[34px] font-semibold leading-none text-[var(--cream)] sm:text-[42px]">{clamped}</span>
+        <span className="font-tabular text-[34px] font-semibold leading-none text-[var(--text)] sm:text-[42px]">{clamped}</span>
         <span className="mt-1 text-[10.5px] uppercase tracking-wide text-[var(--muted)]">out of 100</span>
       </div>
     </div>

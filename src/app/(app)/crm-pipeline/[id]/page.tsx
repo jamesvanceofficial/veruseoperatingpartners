@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getOpportunityDetail, getOpportunityDeletePreview } from "@/modules/opportunities/data";
 import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
@@ -18,12 +18,13 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="section-label">{label}</p>
-      <p className="text-[13px] text-[var(--cream)]">{value ?? "—"}</p>
+      <p className="text-[14px] text-[var(--text)]">{value ?? "—"}</p>
     </div>
   );
 }
 
 export default async function OpportunityDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const detail = await getOpportunityDetail(supabase, id);
@@ -49,16 +50,16 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
   }
 
   return (
-    <div className="page-container flex flex-1 flex-col gap-6 py-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-container flex flex-1 flex-col gap-6 py-7 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/crm-pipeline" className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hover:text-[var(--cream)]">
+          <Link href="/crm-pipeline" className="back-link">
             ← CRM Pipeline
           </Link>
-          <h1 className="mt-1 text-[19px] font-semibold text-[var(--cream)]">{opportunity.name}</h1>
-          <div className="mt-1.5 flex items-center gap-2">
+          <h1 className="page-title">{opportunity.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={STAGE_TONE[opportunity.stage]}>{STAGE_LABELS[opportunity.stage]}</Badge>
-            <Link href={`/organizations/${opportunity.org_id}`} className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href={`/organizations/${opportunity.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               {orgName}
             </Link>
           </div>
@@ -67,7 +68,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
       </div>
 
       <Card className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Organization" value={<Link href={`/organizations/${opportunity.org_id}`} className="hover:text-[var(--gold-light)]">{orgName}</Link>} />
+        <Field label="Organization" value={<Link href={`/organizations/${opportunity.org_id}`} className="hover:text-[var(--accent-text)]">{orgName}</Link>} />
         <Field label="Primary contact" value={primaryContactName} />
         <Field label="Owner" value={ownerName} />
         <Field label="Source" value={opportunity.source} />
@@ -86,35 +87,35 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
 
       <Card className="flex flex-col gap-3">
         <p className="section-label">Pain Points</p>
-        <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{opportunity.pain_points ?? "None recorded."}</p>
+        <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{opportunity.pain_points ?? "None recorded."}</p>
       </Card>
 
       <Card className="flex flex-col gap-3">
         <p className="section-label">Business Goals</p>
-        <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{opportunity.business_goals ?? "None recorded."}</p>
+        <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{opportunity.business_goals ?? "None recorded."}</p>
       </Card>
 
       <Card className="flex flex-col gap-3">
         <p className="section-label">Notes</p>
-        <p className="whitespace-pre-wrap text-[13px] text-[var(--cream)]">{opportunity.notes ?? "No notes yet."}</p>
+        <p className="whitespace-pre-wrap text-[14px] text-[var(--text)]">{opportunity.notes ?? "No notes yet."}</p>
       </Card>
 
       <Card className="flex flex-col gap-2">
         <p className="mb-1 section-label">Stage History</p>
         {stageHistory.length === 0 ? (
-          <p className="text-[12.5px] text-[var(--muted)]">No stage changes recorded yet.</p>
+          <p className="text-[14px] text-[var(--muted)]">No stage changes recorded yet.</p>
         ) : (
           <div className="flex flex-col divide-y divide-[var(--hairline)]">
             {stageHistory.map((h) => (
-              <div key={h.id} className="flex items-center justify-between gap-3 py-2">
-                <div className="flex items-center gap-2">
+              <div key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {h.from_stage ? <Badge tone={STAGE_TONE[h.from_stage]}>{STAGE_LABELS[h.from_stage]}</Badge> : <Badge>Created</Badge>}
                   <span className="text-[var(--muted)]">→</span>
                   <Badge tone={STAGE_TONE[h.to_stage]}>{STAGE_LABELS[h.to_stage]}</Badge>
                 </div>
                 <div className="text-right">
-                  <p className="text-[12px] text-[var(--cream)]">{formatDate(h.changed_at)}</p>
-                  <p className="text-[11px] text-[var(--muted)]">{h.changedByName ?? "Unknown"}</p>
+                  <p className="text-[14px] text-[var(--text)]">{formatDate(h.changed_at)}</p>
+                  <p className="text-[12.5px] text-[var(--muted)]">{h.changedByName ?? "Unknown"}</p>
                 </div>
               </div>
             ))}

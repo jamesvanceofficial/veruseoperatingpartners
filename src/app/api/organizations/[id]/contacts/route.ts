@@ -5,8 +5,11 @@ import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { emptyToNull } from "@/shared/format";
 import { CONTACT_ROLES, type ContactRole } from "@/modules/organizations/labels";
 
-/** Powers the opportunity form's org-dependent contact dropdown. RLS-scoped read via the request-scoped client — no staff guard needed, same as any other page fetch. */
+/** Powers the opportunity form's org-dependent contact dropdown. Only staff forms use it, so only staff may read it. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const guard = await requireStaff();
+  if (!guard.ok) return guard.response;
+
   const { id: orgId } = await params;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("contacts").select("id, full_name").eq("org_id", orgId).order("full_name", { ascending: true });

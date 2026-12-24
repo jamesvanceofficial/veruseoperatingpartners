@@ -4,6 +4,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull, numberOrNull } from "@/shared/format";
 import { updateBuildPackage, deleteBuildPackage } from "@/modules/buildPackages/data";
 import { BUILD_PACKAGE_STATUSES } from "@/modules/buildPackages/labels";
+import { amount, day, firstProblem } from "@/shared/validate";
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -26,6 +27,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    price: amount("Total price"),
+    depositAmount: amount("Deposit amount"),
+    balanceAmount: amount("Balance amount"),
+    startDate: day("Start date"),
+    targetCompletionDate: day("Target completion date"),
+    handoverDate: day("Handover date"),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   const status = emptyToNull(body?.status);
   if (!status || !BUILD_PACKAGE_STATUSES.includes(status as (typeof BUILD_PACKAGE_STATUSES)[number])) {

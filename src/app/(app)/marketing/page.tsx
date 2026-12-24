@@ -1,3 +1,4 @@
+import { zoneName } from "@/shared/ownerTime";
 import Link from "next/link";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { formatNumber } from "@/shared/format";
@@ -59,10 +60,10 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
         <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:flex sm:gap-0 sm:overflow-x-auto sm:pb-3" tabIndex={0} aria-label="Funnel, left to right">
           {steps.map((s) => (
             <li key={s.label} className="flex min-w-0 flex-col gap-1 sm:min-w-[96px] sm:flex-1 sm:border-l sm:border-[var(--hairline)] sm:px-2.5 sm:first:border-0 sm:first:pl-0">
-              <span className="text-[13.5px] leading-tight text-[var(--muted)] sm:min-h-[3.9em]">{s.label}</span>
+              <span className="text-[14px] leading-tight text-[var(--muted)] sm:min-h-[3.9em]">{s.label}</span>
               <span className="text-[28px] sm:text-[clamp(20px,1.7vw,28px)] font-bold leading-none tracking-[-0.03em] tabular-nums">{s.value}</span>
-              <span className="text-[13px] leading-snug text-[var(--muted)]">{s.rate ?? " "}</span>
-              {s.ads !== undefined ? <span className="text-[13px] leading-snug text-[var(--muted)]">{formatNumber(s.ads)} from ads</span> : null}
+              <span className="text-[14px] leading-snug text-[var(--muted)]">{s.rate ?? " "}</span>
+              {s.ads !== undefined ? <span className="text-[14px] leading-snug text-[var(--muted)]">{formatNumber(s.ads)} from ads</span> : null}
             </li>
           ))}
         </ol>
@@ -74,7 +75,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
             {costs.map(([label, n]) => (
               <div key={label} className="flex flex-col-reverse justify-end gap-1">
                 <dd className="text-[24px] font-bold leading-none tracking-[-0.03em] tabular-nums">{money(per(t.spend, n), cur)}</dd>
-                <dt className="text-[13.5px] text-[var(--muted)]">Per {label}</dt>
+                <dt className="text-[14px] text-[var(--muted)]">Per {label}</dt>
               </div>
             ))}
           </dl>
@@ -90,7 +91,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
               <li key={f.id} className="border-l-4 border-[var(--yellow)]! pl-4">
                 <h3 className="text-[16px] leading-snug">{f.lead_id ? <Link href={`/marketing/leads/${f.lead_id}`} className="underline underline-offset-4">{f.title}</Link> : f.title}</h3>
                 <p className="mt-1 max-w-[80ch] text-[14.5px] leading-relaxed text-[var(--muted)]">{f.detail}</p>
-                <p className="mt-1 text-[13px] text-[var(--muted)]">Since <LocalTime value={f.opened_at} /></p>
+                <p className="mt-1 text-[14px] text-[var(--muted)]">Since <LocalTime value={f.opened_at} /></p>
               </li>
             ))}
           </ul>
@@ -99,7 +100,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
         )}
       </Panel>
 
-      <Panel title={`${points[0] && points[0].from !== points[0].to ? "Week by week" : "Day by day"}`} note={`Days are in ${ctx.timeZone.replace(/_/g, " ")} time.${meta && ctx.settings.meta_time_zone && ctx.settings.meta_time_zone !== ctx.timeZone ? ` Spend is by day in the ad account's time zone, ${ctx.settings.meta_time_zone.replace(/_/g, " ")}.` : ""}`}>
+      <Panel title={`${points[0] && points[0].from !== points[0].to ? "Week by week" : "Day by day"}`} note={`Days are in ${zoneName(ctx.timeZone)} time.${meta && ctx.settings.meta_time_zone && ctx.settings.meta_time_zone !== ctx.timeZone ? ` Spend is by day in the ad account's time zone, ${ctx.settings.meta_time_zone.replace(/_/g, " ")}.` : ""}`}>
         {t.spend || t.leads || t.booked ? <TrendChart points={points} currency={cur} hasSpend={meta} /> : <Quiet>No {meta ? "spend, " : ""}leads or booked calls {inPeriod(ctx.period)}. {t.visitors ? `There were ${plural(t.visitors, "visitor")}.` : ""}</Quiet>}
       </Panel>
       <TrackingNote ctx={ctx} />

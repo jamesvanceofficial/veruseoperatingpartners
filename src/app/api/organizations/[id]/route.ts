@@ -3,6 +3,7 @@ import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull, numberOrNull } from "@/shared/format";
 import { ORG_TYPES, ORG_STATUSES } from "@/modules/organizations/labels";
+import { amount, firstProblem } from "@/shared/validate";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireStaff();
@@ -10,6 +11,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
+  const problem = firstProblem(body, {
+    employee_count_estimate: amount("Employee count", { whole: true }),
+    annual_revenue_estimate: amount("Annual revenue"),
+    location_count: amount("Number of locations", { whole: true }),
+  });
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return NextResponse.json({ error: "Organization name is required." }, { status: 400 });
   if (!ORG_TYPES.includes(body.type)) return NextResponse.json({ error: "Invalid organization type." }, { status: 400 });
@@ -51,6 +58,11 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
   const { id } = await params;
   const admin = createAdminClient();
+  // A client login must belong to a company (a rule in the database), so the
+  // delete would fail there with a raw error. Say what's in the way instead.
+  const { count, error: loginError } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("org_id", id);
+  if (loginError) return NextResponse.json({ error: "Could not check this company's logins. Try again." }, { status: 500 });
+  if (count) return NextResponse.json({ error: `This company has ${count} client ${count === 1 ? "login" : "logins"}. Remove ${count === 1 ? "it" : "them"} first, then delete the company.` }, { status: 409 });
   // Every org-scoped table's org_id FK is ON DELETE CASCADE — the DB
   // handles removing contacts, opportunities, assessments (and their
   // answers/scores), and everything else hanging off this org.

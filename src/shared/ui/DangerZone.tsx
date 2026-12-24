@@ -49,13 +49,13 @@ export function DangerZone({
 
   return (
     <div className="mt-2 flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
-      {error ? <p className="text-[12px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
       <button
         type="button"
         onClick={handleDelete}
         disabled={deleting}
         className={cn(
-          "self-start text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--red)]",
+          "self-start min-h-11 text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--red)]",
           deleting && "cursor-not-allowed opacity-50"
         )}
       >

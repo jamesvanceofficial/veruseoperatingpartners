@@ -60,7 +60,7 @@ export default async function MeetingsPage({
             Filter
           </Button>
           {hasFilters ? (
-            <Link href="/meetings" className="text-[12px] text-[var(--muted)] hover:text-[var(--cream)]">
+            <Link href="/meetings" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               Clear
             </Link>
           ) : null}
@@ -78,6 +78,8 @@ export default async function MeetingsPage({
         <EmptyState
           title={hasFilters ? "No meetings match your filters" : "No meetings yet"}
           description={hasFilters ? "Try a different filter or clear it." : "Schedule a meeting with a lead, client, or internally."}
+          actionLabel={!hasFilters && canCreate ? "Schedule a meeting" : undefined}
+          actionHref="/meetings/new"
         />
       ) : (
         <MeetingListTable rows={rows} />

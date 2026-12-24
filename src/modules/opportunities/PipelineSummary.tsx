@@ -8,7 +8,7 @@ import { STAGE_LABELS, STAGE_TONE } from "./labels";
 import type { PipelineStats, OpportunityListRow } from "./types";
 
 export function PipelineTotalValue({ stats }: { stats: PipelineStats }) {
-  return <Stat label="Total Pipeline Value" value={formatCurrency(stats.totalValue)} hint={PRICING_HINT} tone="gold" />;
+  return <Stat label="Total Pipeline Value" value={formatCurrency(stats.totalValue)} hint={PRICING_HINT} tone="accent" />;
 }
 
 export function ValueByStageCard({ stats }: { stats: PipelineStats }) {
@@ -17,12 +17,14 @@ export function ValueByStageCard({ stats }: { stats: PipelineStats }) {
       <p className="mb-1 section-label">Value by Stage</p>
       <div className="flex flex-col divide-y divide-[var(--hairline)]">
         {stats.byStage.map((s) => (
-          <div key={s.stage} className="flex items-center justify-between gap-3 py-2.5">
-            <Badge tone={STAGE_TONE[s.stage]}>{STAGE_LABELS[s.stage]}</Badge>
-            <span className="text-[11px] text-[var(--muted)]">
-              {s.count} {s.count === 1 ? "opportunity" : "opportunities"}
+          <div key={s.stage} className="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_auto_84px] items-center gap-x-3 gap-y-1 py-2.5">
+            <span className="col-span-2 sm:col-span-1">
+              <Badge tone={STAGE_TONE[s.stage]}>{STAGE_LABELS[s.stage]}</Badge>
             </span>
-            <span className="font-tabular text-[12.5px] text-[var(--cream)]">{formatCurrency(s.value)}</span>
+            <span className="text-[12.5px] text-[var(--muted)]">
+              {s.count} {s.count === 1 ? "deal" : "deals"}
+            </span>
+            <span className="text-right font-tabular text-[14px] text-[var(--text)]">{formatCurrency(s.value)}</span>
           </div>
         ))}
       </div>
@@ -36,7 +38,7 @@ export function NextActionsDue({ rows, todayIso }: { rows: OpportunityListRow[];
     <Card className="flex flex-col gap-2">
       <p className="section-label">Next Actions Due</p>
       {rows.length === 0 ? (
-        <p className="text-[12px] text-[var(--muted)]">Nothing due or overdue.</p>
+        <p className="text-[14px] text-[var(--muted)]">Nothing due or overdue.</p>
       ) : (
         <div className="flex flex-col divide-y divide-[var(--hairline)]">
           {rows.map((r) => {
@@ -44,8 +46,8 @@ export function NextActionsDue({ rows, todayIso }: { rows: OpportunityListRow[];
             return (
               <Link key={r.id} href={`/crm-pipeline/${r.id}`} className="row-hover-lift flex items-center justify-between gap-3 py-2.5">
                 <div>
-                  <p className="text-[12.5px] font-medium text-[var(--cream)]">{r.name}</p>
-                  <p className="text-[11px] text-[var(--muted)]">
+                  <p className="text-[14px] font-medium text-[var(--text)]">{r.name}</p>
+                  <p className="text-[12.5px] text-[var(--muted)]">
                     {r.orgName} · {r.next_action}
                   </p>
                 </div>

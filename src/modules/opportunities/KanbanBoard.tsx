@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/shared/ui/cn";
 import { Badge } from "@/shared/ui/Badge";
+import { Select } from "@/shared/ui/FormField";
 import { formatCurrency, formatDate } from "@/shared/format";
 import { PIPELINE_STAGES, STAGE_LABELS, STAGE_TONE, type PipelineStage } from "./labels";
 import type { OpportunityListRow } from "./types";
@@ -22,8 +23,14 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleDrop(targetStage: PipelineStage) {
-    const id = draggingId;
+  // New rows from the server (a filter changed, a card was saved elsewhere) replace the board; without this it kept showing the first list it ever got.
+  const [shownRows, setShownRows] = useState(rows);
+  if (rows !== shownRows) {
+    setShownRows(rows);
+    setBoard(groupByStage(rows));
+  }
+
+  async function moveCard(id: string | null, targetStage: PipelineStage) {
     setDraggingId(null);
     if (!id) return;
 
@@ -68,7 +75,7 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
 
   return (
     <div className="flex flex-col gap-3">
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--red)]">{error}</p> : null}
       {/* Escapes the page's own padding (.bleed-x cancels it exactly) so the
           board uses the full content width beside the sidebar, then
           reapplies that same padding as scroll-content inset — column one
@@ -76,7 +83,7 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
           scroll well past where the padded content would have stopped, and
           the browser's native horizontal scrollbar sits directly under it. */}
       <div className="bleed-x">
-        <div className="flex gap-4 overflow-x-auto px-12 pb-4">
+        <div className="flex gap-4 snap-x overflow-x-auto px-[var(--page-pad)] pb-4 [scroll-padding-inline:var(--page-pad)]">
           {PIPELINE_STAGES.map((stage) => {
             const cards = board[stage];
             const stageValue = cards.reduce((sum, c) => sum + Number(c.expected_value ?? 0), 0);
@@ -84,49 +91,58 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
               <div
                 key={stage}
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={() => handleDrop(stage)}
-                className="glass-panel flex w-72 shrink-0 flex-col gap-2.5 p-4"
+                onDrop={() => moveCard(draggingId, stage)}
+                className="glass-panel flex w-[min(80vw,300px)] shrink-0 snap-start flex-col gap-2.5 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <Badge tone={STAGE_TONE[stage]}>{STAGE_LABELS[stage]}</Badge>
-                  <span className="text-[11px] text-[var(--muted)]">{cards.length}</span>
+                  <span className="text-[12.5px] text-[var(--muted)]">{cards.length}</span>
                 </div>
-                <p className="font-tabular text-[11px] text-[var(--muted)]">{formatCurrency(stageValue)}</p>
+                <p className="font-tabular text-[12.5px] text-[var(--muted)]">{formatCurrency(stageValue)}</p>
 
                 <div className="flex flex-col gap-2">
                   {cards.map((card) => {
                     const overdue = Boolean(card.next_action_date && card.next_action_date < todayIso);
                     const dueToday = card.next_action_date === todayIso;
                     return (
-                      <Link
+                      <div
                         key={card.id}
-                        href={`/crm-pipeline/${card.id}`}
                         draggable
                         onDragStart={() => setDraggingId(card.id)}
                         onDragEnd={() => setDraggingId(null)}
                         className={cn(
-                          "glass-panel row-hover-lift flex cursor-grab flex-col gap-1.5 p-3.5 text-left active:cursor-grabbing",
+                          "glass-panel row-hover-lift flex cursor-grab rounded-[14px]! flex-col gap-1.5 p-3.5 text-left active:cursor-grabbing",
                           draggingId === card.id && "opacity-40"
                         )}
                       >
-                        <p className="text-[12.5px] font-medium text-[var(--cream)]">{card.name}</p>
-                        <p className="text-[11px] text-[var(--muted)]">{card.orgName}</p>
+                        <Link href={`/crm-pipeline/${card.id}`} draggable={false} className="text-[15px] font-semibold text-[var(--text)] hover:text-[var(--accent-text)]">
+                          {card.name}
+                        </Link>
+                        <p className="text-[12.5px] text-[var(--muted)]">{card.orgName}</p>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-tabular text-[12px] text-[var(--gold-light)]">{formatCurrency(card.expected_value)}</span>
-                          {card.ownerName ? <span className="text-[10.5px] text-[var(--muted)]">{card.ownerName}</span> : null}
+                          <span className="font-tabular text-[14px] text-[var(--accent-text)]">{formatCurrency(card.expected_value)}</span>
+                          {card.ownerName ? <span className="text-[12.5px] text-[var(--muted)]">{card.ownerName}</span> : null}
                         </div>
                         {card.next_action ? (
                           <div className="flex items-center gap-1.5">
                             <Badge tone={overdue ? "red" : dueToday ? "yellow" : "neutral"}>
                               {card.next_action_date ? formatDate(card.next_action_date) : "No date"}
                             </Badge>
-                            <span className="truncate text-[10.5px] text-[var(--muted)]">{card.next_action}</span>
+                            <span className="truncate text-[12.5px] text-[var(--muted)]">{card.next_action}</span>
                           </div>
                         ) : null}
-                      </Link>
+                        {/* The way to move a card without dragging: phones, tablets and the keyboard. */}
+                        <Select aria-label={`Stage of ${card.name}`} value={card.stage} onChange={(e) => moveCard(card.id, e.target.value as PipelineStage)} className="mt-1">
+                          {PIPELINE_STAGES.map((s) => (
+                            <option key={s} value={s}>
+                              {STAGE_LABELS[s]}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
                     );
                   })}
-                  {cards.length === 0 ? <p className="py-2 text-center text-[11px] text-[var(--muted)]">No opportunities</p> : null}
+                  {cards.length === 0 ? <p className="py-2 text-center text-[12.5px] text-[var(--muted)]">No deals</p> : null}
                 </div>
               </div>
             );

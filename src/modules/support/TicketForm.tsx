@@ -83,7 +83,7 @@ export function TicketForm({ orgOptions, defaultOrgId }: { orgOptions?: { id: st
         </FormField>
       </Card>
 
-      {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <Button type="submit" variant="primary" loading={submitting} className="self-start px-6 py-3 text-[14px]">
         Submit
