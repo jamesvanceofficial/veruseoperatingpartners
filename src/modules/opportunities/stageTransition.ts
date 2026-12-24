@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { stageAfter, type DealEvent } from "./moves";
 
 /**
  * The one place a stage actually changes. Used by both the kanban
@@ -30,4 +31,24 @@ export async function transitionStage(
     .from("opportunity_stage_history")
     .insert({ opportunity_id: opportunityId, from_stage: fromStage, to_stage: toStage, changed_by: changedBy });
   if (historyError) throw historyError;
+}
+
+/** Applies an event to a deal by the rules in moves.ts. Every automatic move goes through here. Returns true when the deal moved. */
+export async function advanceDeal(admin: SupabaseClient, opportunityId: string | null, event: DealEvent, changedBy: string | null = null): Promise<boolean> {
+  if (!opportunityId) return false;
+  const { data: deal, error } = await admin.from("opportunities").select("stage, lost_reason").eq("id", opportunityId).maybeSingle();
+  if (error) throw error;
+  const to = deal ? stageAfter(deal as { stage: string; lost_reason: string | null }, event) : null;
+  if (!to) return false;
+  await transitionStage(admin, opportunityId, deal!.stage as string, to, changedBy);
+  return true;
+}
+
+/** The same, for a public form or link: a deal that couldn't be moved must never fail the visitor's own request. */
+export async function advanceDealQuietly(admin: SupabaseClient, opportunityId: string | null, event: DealEvent, changedBy: string | null = null): Promise<void> {
+  try {
+    await advanceDeal(admin, opportunityId, event, changedBy);
+  } catch (err) {
+    console.error(`[pipeline] deal not moved after ${event}:`, err instanceof Error ? err.message : JSON.stringify(err));
+  }
 }

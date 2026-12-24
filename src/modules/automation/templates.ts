@@ -181,6 +181,82 @@ export function staffCallQuestion(p: StaffCall & { answerUrl: string }): EmailCo
   };
 }
 
+// ---------- proposals and client logins (Stage 58) ----------
+
+export function proposalReminder(step: 1 | 2, p: { name: string; company: string; url: string }): EmailContent {
+  const company = safeText(p.company);
+  const about = company ? ` for ${company}` : "";
+  return step === 1
+    ? {
+        subject: "Your VERUS proposal is ready to read",
+        body: [greeting(p.name), `Your proposal${about} is waiting for you. It covers what we'd build, how long it takes and what you get.`, "You can accept or decline at the bottom of the page."],
+        button: { label: "Open your proposal", url: p.url },
+        after: ["Questions first? Just reply to this email. It comes straight to me."],
+      }
+    : {
+        subject: "Any questions about your proposal?",
+        body: [greeting(p.name), `I wanted to check on the proposal${about}. If something in it isn't right for you, tell me and we'll change it.`, "If now isn't the time, you can decline on the same page and I won't send more reminders."],
+        button: { label: "Open your proposal", url: p.url },
+        after: ["Reply to this email with any question. It comes straight to me."],
+      };
+}
+
+export function proposalAccepted(p: { name: string; company: string; proposalUrl: string; paymentUrl: string | null }): EmailContent {
+  const company = safeText(p.company);
+  const signedCopy = { label: "Open your signed proposal", url: p.proposalUrl };
+  return {
+    subject: "Your VERUS proposal is signed",
+    body: [
+      greeting(p.name),
+      `Thank you for accepting the proposal${company ? ` for ${company}` : ""}.`,
+      p.paymentUrl ? "The next step is your payment, with the button below. Then we set your kickoff call." : "I'll be in touch to set your kickoff call and go over payment.",
+    ],
+    ...(p.paymentUrl ? { button: { label: "Make your payment", url: p.paymentUrl }, links: [signedCopy] } : { button: signedCopy }),
+    after: [REPLY],
+  };
+}
+
+export function staffProposalAccepted(p: { company: string; signedName: string | null; signedTitle: string | null; hasPaymentLink: boolean; clientEmail: string | null; url: string }): EmailContent {
+  return {
+    subject: `Proposal accepted: ${p.company}`,
+    body: [
+      `${p.company} accepted their proposal. The deal is now Client, the build package is made, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
+      p.hasPaymentLink ? "They were shown the payment button and it is in their confirmation email." : "No payment link was set on this proposal, so they have not been asked to pay. Send them one.",
+      ...(p.clientEmail ? [] : ["There was no client email on the proposal, so they did not get a confirmation email."]),
+    ],
+    facts: [["Signed by", [p.signedName, p.signedTitle].filter(Boolean).join(", ") || "—"], ["Payment link", p.hasPaymentLink ? "Set" : "Not set"]],
+    button: { label: "Open the proposal", url: p.url },
+  };
+}
+
+export function staffProposalDeclined(p: { company: string; reason: string | null; url: string }): EmailContent {
+  return {
+    subject: `Proposal declined: ${p.company}`,
+    body: [`${p.company} declined their proposal. The deal is now in Nurture.`],
+    facts: [["Reason", p.reason ?? "None given"]],
+    button: { label: "Open the proposal", url: p.url },
+  };
+}
+
+export function staffProposalUnsigned(p: { company: string; days: number; clientEmail: string | null; url: string }): EmailContent {
+  return {
+    subject: `Still unsigned after ${p.days} days: ${p.company}`,
+    body: [`${p.company} has not accepted or declined the proposal you sent ${p.days} days ago. No more reminders go to them, so a call from you is the next step.`],
+    facts: [["Client email", p.clientEmail ?? "Not on the proposal, so no reminders were sent"]],
+    button: { label: "Open the proposal", url: p.url },
+  };
+}
+
+export function clientInvite(p: { name: string; company: string; url: string }): EmailContent {
+  const company = safeText(p.company);
+  return {
+    subject: "Your VERUS login",
+    body: [greeting(p.name), `You now have a login to see your build${company ? ` for ${company}` : ""}: how far each part is, your next meeting, and your support tickets.`, "Set your password to get in. The button works once, for 24 hours."],
+    button: { label: "Set your password", url: p.url },
+    after: ["If the button has stopped working, reply to this email and I'll send a new one."],
+  };
+}
+
 // ---------- layout ----------
 
 /** Says only what the link does: confirmations and reminders for a call they book still arrive. */
@@ -188,10 +264,10 @@ const STOP_LABEL = "Stop follow-up email from VERUS";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-/** Builds the HTML and text versions, plus the copy kept in COMPASS (which carries no working links). stopUrl is set for visitors only. */
-export function renderEmail(c: EmailContent, stopUrl: string | null): { html: string; text: string; log: string } {
+/** Builds the HTML and text versions, plus the copy kept in COMPASS (which carries no working links). stopUrl is set for visitors only; `signed` adds the sign-off and address without it. */
+export function renderEmail(c: EmailContent, stopUrl: string | null, signed = Boolean(stopUrl)): { html: string; text: string; log: string } {
   const p = (s: string) => `<p style="margin:0 0 16px">${esc(s).replace(/\n/g, "<br>")}</p>`;
-  const sign = stopUrl ? `<p style="margin:24px 0 0">James Vance<br>VERUS Operating Partners</p>` : "";
+  const sign = signed ? `<p style="margin:24px 0 0">James Vance<br>VERUS Operating Partners</p>` : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(c.subject)}</title></head>
 <body style="margin:0;background:#f4f4f0;padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
@@ -205,7 +281,7 @@ ${(c.choices ?? []).map((b) => `<p style="margin:8px 0 12px"><a href="${esc(b.ur
 ${c.links?.length ? `<p style="margin:0 0 16px">${c.links.map((l) => `<a href="${esc(l.url)}" style="color:#08090b;font-weight:600">${esc(l.label)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</p>` : ""}
 ${(c.after ?? []).map(p).join("\n")}${sign}
 </td></tr>
-${stopUrl ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FONT};font-size:13px;line-height:1.5;color:#5a5c63">VERUS Operating Partners, ${SITE_ADDRESS}<br><a href="${esc(stopUrl)}" style="color:#5a5c63">${STOP_LABEL}</a></td></tr>` : ""}
+${signed ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FONT};font-size:13px;line-height:1.5;color:#5a5c63">VERUS Operating Partners, ${SITE_ADDRESS}${stopUrl ? `<br><a href="${esc(stopUrl)}" style="color:#5a5c63">${STOP_LABEL}</a>` : ""}</td></tr>` : ""}
 </table></td></tr></table></body></html>`;
 
   const lines = (withLinks: boolean) =>
@@ -217,8 +293,8 @@ ${stopUrl ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FON
       ...(c.links?.length ? [c.links.map((l) => (withLinks ? `${l.label}: ${l.url}` : `[${l.label}]`)).join("\n")] : []),
       ...(c.after ?? []),
     ].join("\n\n");
-  const text = stopUrl
-    ? `${lines(true)}\n\nJames Vance\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\n${STOP_LABEL}: ${stopUrl}\n`
+  const text = signed
+    ? `${lines(true)}\n\nJames Vance\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\n${stopUrl ? `${STOP_LABEL}: ${stopUrl}\n` : ""}`
     : `${lines(true)}\n`;
   return { html, text, log: lines(false) };
 }

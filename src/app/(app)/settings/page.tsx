@@ -10,22 +10,12 @@ import { getAutomationSettings, type AutomationSettings } from "@/modules/automa
 import { getSyncState, type SyncState } from "@/modules/marketingOps/data";
 import { getMarketingSettings, listCampaignChoices, type CampaignChoice, type MarketingSettings } from "@/modules/marketingOps/settings";
 import { MarketingSettingsForm } from "@/modules/marketingOps/ui/MarketingSettingsForm";
-import { BrandLogoUpload } from "@/modules/settings/BrandLogoUpload";
 
 export default async function SettingsPage() {
   await requireStaffPage();
   const user = await getSessionUser();
   const profileResult = user ? await getMyProfile(user.id) : { status: "not_configured" as const };
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
-
-  let logoUrl: string | null = null;
-  try {
-    const supabase = await createServerSupabase();
-    const { data } = await supabase.from("app_settings").select("logo_url").eq("id", 1).maybeSingle();
-    logoUrl = data?.logo_url ?? null;
-  } catch {
-    logoUrl = null;
-  }
 
   let automation: AutomationSettings | null = null;
   let daysOff: DayOff[] = [];
@@ -52,8 +42,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <PageShell title="Settings" subtitle="Brand and system configuration for COMPASS.">
-      <BrandLogoUpload initialLogoUrl={logoUrl} canEdit={canEdit} />
+    <PageShell title="Settings" subtitle="Email, calls, proposals and Facebook ads.">
       {automation ? <AutomationSettingsForm settings={automation} /> : null}
       {automation ? <DaysOffPanel days={daysOff} /> : null}
       {marketing ? <MarketingSettingsForm settings={marketing.settings} campaigns={marketing.campaigns} lastSync={marketing.sync.lastSuccessAt} lastError={marketing.sync.lastError} /> : null}

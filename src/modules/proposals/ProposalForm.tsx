@@ -7,20 +7,43 @@ import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/shared/ui/FormField";
 import { PROPOSAL_STATUSES, PAYMENT_TERMS } from "./types";
 import { STATUS_LABELS, PAYMENT_TERMS_LABELS } from "./labels";
-import type { Proposal } from "./types";
+import type { PaymentTerms, Proposal } from "./types";
+import { BUILD_TIER_INFO, SUPPORT_TIER_INFO, type BuildTier, type SupportTier } from "@/modules/assessments/buildTiers";
+import { formatCurrency } from "@/shared/format";
+import { computePaymentSplit, firstYearValueFor } from "./prices";
 
 /**
  * Every field here is an editable copy generated onto the proposal at
- * creation time — nothing here writes back to the source assessment.
- * Org/assessment/build tier are the only things NOT editable (they're
- * what the generated content was built from); everything else, including
- * every section of prose, is free-form text a staff member can adjust
- * per client before sending.
+ * creation time; nothing here writes back to the source assessment. A new
+ * build size or support tier recomputes the prices here from the tier
+ * config, and on saving, the sections nobody has edited (followTiers).
  */
 export function ProposalForm({ orgName, proposal }: { orgName: string; proposal: Proposal }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [buildTier, setBuildTier] = useState<BuildTier | "">(proposal.build_tier ?? "");
+  const [supportTier, setSupportTier] = useState<SupportTier | "">(proposal.support_tier ?? "");
+  const [buildPrice, setBuildPrice] = useState(String(proposal.build_price ?? ""));
+  const [supportPriceLabel, setSupportPriceLabel] = useState(proposal.support_price_label ?? "");
+  const [firstYearValue, setFirstYearValue] = useState(String(proposal.first_year_value ?? ""));
+  const [terms, setTerms] = useState<PaymentTerms>(proposal.payment_terms);
+  const priceOf = (value: string) => (value.trim() === "" || !Number.isFinite(Number(value)) ? null : Number(value));
+  const split = computePaymentSplit(priceOf(buildPrice), terms);
+  const recompute = (price: string, support: SupportTier | "") => setFirstYearValue(String(firstYearValueFor(priceOf(price), support || null) ?? ""));
+
+  function changeBuildTier(tier: BuildTier) {
+    const price = String(BUILD_TIER_INFO[tier].price ?? "");
+    setBuildTier(tier);
+    setBuildPrice(price);
+    recompute(price, supportTier);
+  }
+  function changeSupportTier(tier: SupportTier) {
+    setSupportTier(tier);
+    setSupportPriceLabel(SUPPORT_TIER_INFO[tier].priceLabel);
+    recompute(buildPrice, tier);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,6 +61,12 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
       includedText: String(form.get("includedText") ?? ""),
       excludedText: String(form.get("excludedText") ?? ""),
       timelineText: String(form.get("timelineText") ?? ""),
+      ...(buildTier ? { buildTier } : {}),
+      ...(supportTier ? { supportTier } : {}),
+      clientName: String(form.get("clientName") ?? ""),
+      clientEmail: String(form.get("clientEmail") ?? ""),
+      paymentLink: String(form.get("paymentLink") ?? ""),
+      callNotesText: String(form.get("callNotesText") ?? ""),
       buildPrice: String(form.get("buildPrice") ?? ""),
       paymentTerms: String(form.get("paymentTerms") ?? ""),
       supportPriceLabel: String(form.get("supportPriceLabel") ?? ""),
@@ -90,13 +119,49 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
               ))}
             </Select>
           </FormField>
+          <FormField label="Client name" htmlFor="clientName">
+            <Input id="clientName" name="clientName" defaultValue={proposal.client_name ?? ""} />
+          </FormField>
+          <FormField label="Client email (reminders and confirmation)" htmlFor="clientEmail">
+            <Input id="clientEmail" name="clientEmail" type="email" defaultValue={proposal.client_email ?? ""} />
+          </FormField>
         </div>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <p className="section-label">Build Size and Support</p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <FormField label="Build size" htmlFor="buildTier">
+            <Select id="buildTier" value={buildTier} required onChange={(e) => changeBuildTier(e.target.value as BuildTier)}>
+              {buildTier ? null : <option value="">Choose one</option>}
+              {(Object.keys(BUILD_TIER_INFO) as BuildTier[]).map((t) => (
+                <option key={t} value={t}>
+                  {BUILD_TIER_INFO[t].label} ({BUILD_TIER_INFO[t].priceLabel})
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="Monthly support tier" htmlFor="supportTier">
+            <Select id="supportTier" value={supportTier} required onChange={(e) => changeSupportTier(e.target.value as SupportTier)}>
+              {supportTier ? null : <option value="">Choose one</option>}
+              {(Object.keys(SUPPORT_TIER_INFO) as SupportTier[]).map((t) => (
+                <option key={t} value={t}>
+                  {SUPPORT_TIER_INFO[t].label} ({SUPPORT_TIER_INFO[t].priceLabel})
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+        <p className="text-[14px] text-[var(--muted)]">Changing either one updates the prices below. When you save, the recommendation, scope, included list, timeline and notes are rewritten to match, except any you have edited.</p>
       </Card>
 
       <Card className="flex flex-col gap-4">
         <p className="section-label">Where Things Stand</p>
         <FormField label="Constraints (in plain language)" htmlFor="constraintsText">
           <Textarea id="constraintsText" name="constraintsText" rows={8} defaultValue={proposal.constraints_text ?? ""} />
+        </FormField>
+        <FormField label="From our call (the client reads this; clear it to leave it out)" htmlFor="callNotesText">
+          <Textarea id="callNotesText" name="callNotesText" rows={5} defaultValue={proposal.call_notes_text ?? ""} />
         </FormField>
       </Card>
 
@@ -137,10 +202,10 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
         <p className="section-label">Investment</p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FormField label="Build price" htmlFor="buildPrice">
-            <Input id="buildPrice" name="buildPrice" type="number" min={0} required defaultValue={proposal.build_price ?? ""} />
+            <Input id="buildPrice" name="buildPrice" type="number" min={0} step="any" value={buildPrice} onChange={(e) => { setBuildPrice(e.target.value); recompute(e.target.value, supportTier); }} />
           </FormField>
           <FormField label="Payment terms" htmlFor="paymentTerms">
-            <Select id="paymentTerms" name="paymentTerms" required defaultValue={proposal.payment_terms}>
+            <Select id="paymentTerms" name="paymentTerms" required value={terms} onChange={(e) => setTerms(e.target.value as PaymentTerms)}>
               {PAYMENT_TERMS.map((t) => (
                 <option key={t} value={t}>
                   {PAYMENT_TERMS_LABELS[t]}
@@ -149,12 +214,20 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
             </Select>
           </FormField>
           <FormField label="Support subscription price label" htmlFor="supportPriceLabel">
-            <Input id="supportPriceLabel" name="supportPriceLabel" defaultValue={proposal.support_price_label ?? ""} />
+            <Input id="supportPriceLabel" name="supportPriceLabel" value={supportPriceLabel} onChange={(e) => setSupportPriceLabel(e.target.value)} />
           </FormField>
           <FormField label="Combined first-year value" htmlFor="firstYearValue">
-            <Input id="firstYearValue" name="firstYearValue" type="number" min={0} defaultValue={proposal.first_year_value ?? ""} />
+            <Input id="firstYearValue" name="firstYearValue" type="number" min={0} step="any" value={firstYearValue} onChange={(e) => setFirstYearValue(e.target.value)} />
           </FormField>
         </div>
+        <p className="text-[14px] text-[var(--muted)]">
+          {terms === "paid_in_full" ? "Due at signing" : "Due at kickoff"}: {formatCurrency(split.deposit)}
+          {split.balance !== null ? `. Due on completion: ${formatCurrency(split.balance)}` : ""}
+        </p>
+        <FormField label="Payment link (optional)" htmlFor="paymentLink">
+          <Input id="paymentLink" name="paymentLink" type="url" inputMode="url" placeholder="https://" defaultValue={proposal.payment_link ?? ""} />
+        </FormField>
+        <p className="text-[14px] text-[var(--muted)]">Make the link in Stripe and paste it here. The client gets a payment button after they accept. COMPASS never creates or changes anything in Stripe.</p>
         <FormField label="Investment notes" htmlFor="investmentNotes">
           <Textarea id="investmentNotes" name="investmentNotes" rows={4} defaultValue={proposal.investment_notes ?? ""} />
         </FormField>
@@ -179,7 +252,7 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
         </FormField>
       </Card>
 
-      {error ? <p className="text-[14px] text-[var(--red)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--red)]">{error}</p> : null}
 
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" loading={submitting}>

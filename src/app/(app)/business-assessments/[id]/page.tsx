@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getAssessmentById, getAssessmentReport, getCategories, getQuestionsForType, getAnswersMap, getCarriedForwardMap, getNotApplicableIds, getAnswerCount } from "@/modules/assessments/data";
 import { getFinancialProfile, getBusinessPresence, getWorkforce, getOperationalNeeds } from "@/modules/assessments/profileData";
@@ -22,6 +22,7 @@ import { DangerZone } from "@/shared/ui/DangerZone";
 import { LinkButton } from "@/shared/ui/LinkButton";
 
 export default async function AssessmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const assessment = await getAssessmentById(supabase, id);

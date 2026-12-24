@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/Button";
 import { LinkButton } from "@/shared/ui/LinkButton";
 
-/** One click, nothing retyped — score, band, constraints, recommended build/support tier and price, effective scope, and scope of work phases all come from the assessment's own already-computed report. Lands on the new proposal's detail page for review before sending. */
-export function GenerateProposalButton({ assessmentId }: { assessmentId: string }) {
+/** One click, nothing retyped: from a completed full assessment, or from a deal's finished assessment (the results call). Lands on the new proposal for review before sending. */
+export function GenerateProposalButton({ assessmentId, opportunityId, label = "Proposal", variant = "primary" }: { assessmentId?: string; opportunityId?: string; label?: string; variant?: "primary" | "secondary" }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +18,7 @@ export function GenerateProposalButton({ assessmentId }: { assessmentId: string 
       const res = await fetch("/api/proposals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assessmentId }),
+        body: JSON.stringify(assessmentId ? { assessmentId } : { opportunityId }),
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -35,8 +35,8 @@ export function GenerateProposalButton({ assessmentId }: { assessmentId: string 
 
   return (
     <div className="flex flex-col gap-1">
-      <Button type="button" variant="primary" loading={loading} onClick={handleClick}>
-        Proposal
+      <Button type="button" variant={variant} loading={loading} onClick={handleClick}>
+        {label}
       </Button>
       {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
     </div>

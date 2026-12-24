@@ -1,10 +1,10 @@
 // Server-only. Booking, moving and cancelling a call.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { submitContactInquiry } from "@/modules/marketing/data";
-import { SITE_URL } from "@/modules/marketing/seo";
+import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { createMeeting } from "@/modules/meetings/data";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
-import { transitionStage } from "@/modules/opportunities/stageTransition";
+import { advanceDealQuietly } from "@/modules/opportunities/stageTransition";
 import { listDaysOff } from "./daysOff";
 import { adminContact, newToken, normalizeEmail, queueEmail, senderAddress } from "./email";
 import { buildInvite } from "./ics";
@@ -35,6 +35,8 @@ export type Booking = {
   answer_token: string | null;
   invite_sequence: number;
   time_set_at: string;
+  /** When this call moved its deal to Call held, so it does that once. */
+  counted_held_at: string | null;
   created_at: string;
 };
 
@@ -205,17 +207,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
   const { error: lengthError } = await admin.from("meetings").update({ duration_minutes: CALL_MINUTES }).eq("id", meetingId);
   if (lengthError) console.error("[automation] call length not saved:", lengthError.message);
 
-  if (lead.opportunity_id) {
-    try {
-      const { data: opportunity } = await admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle();
-      // Forward only: a deal that is already further along keeps its stage.
-      if (opportunity && ["lead", "nurture", "lost"].includes(opportunity.stage as string)) {
-        await transitionStage(admin, lead.opportunity_id, opportunity.stage as string, "discovery_scheduled", null);
-      }
-    } catch (err) {
-      console.error("[automation] stage move after a booking failed:", err instanceof Error ? err.message : err);
-    }
-  }
+  await advanceDealQuietly(admin, lead.opportunity_id, "call_booked");
 
   await reconcileFunnel(admin);
   return { booking, emails: await queueCallEmails(admin, "booked", booking, lead, settings) };
@@ -227,7 +219,7 @@ export async function rescheduleCall(admin: SupabaseClient, booking: Booking, st
   if (!(await getOpenSlots(admin, settings, booking)).includes(startsAt)) throw new BookingError(TAKEN, 409, { taken: true });
   const { data, error } = await admin
     .from("call_bookings")
-    .update({ ...times(startsAt, settings.booking_gap_minutes), visitor_time_zone: timeZone, invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString(), answer_token: newToken(), answer_used_at: null })
+    .update({ ...times(startsAt, settings.booking_gap_minutes), visitor_time_zone: timeZone, invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString(), answer_token: newToken(), answer_used_at: null, counted_held_at: null })
     .eq("id", booking.id)
     .eq("status", "booked")
     .eq("invite_sequence", booking.invite_sequence)
@@ -282,7 +274,7 @@ export async function syncBookingWithMeeting(admin: SupabaseClient, meetingId: s
   const settings = await getAutomationSettings(admin);
   const { error } = await admin
     .from("call_bookings")
-    .update({ ...times(new Date(scheduledAt).toISOString(), settings.booking_gap_minutes), invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString(), answer_token: newToken(), answer_used_at: null })
+    .update({ ...times(new Date(scheduledAt).toISOString(), settings.booking_gap_minutes), invite_sequence: booking.invite_sequence + 1, time_set_at: new Date().toISOString(), answer_token: newToken(), answer_used_at: null, counted_held_at: null })
     .eq("id", booking.id);
   if (error) console.error("[automation] booking did not follow its meeting's new time:", error.message);
   // A new time is a new call: whatever was recorded about the old one no longer applies.

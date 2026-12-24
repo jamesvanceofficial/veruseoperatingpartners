@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull } from "@/shared/format";
-import { createBuildPackageFromAssessment, moveOpportunityToBuildPackageSold } from "@/modules/buildPackages/data";
+import { advanceDeal } from "@/modules/opportunities/stageTransition";
+import { createBuildPackageFromAssessment } from "@/modules/buildPackages/data";
 import { getAssessmentById } from "@/modules/assessments/data";
 
 /** The one creation path this stage builds: from a completed Full Assessment, one click, nothing retyped. */
@@ -20,9 +21,7 @@ export async function POST(request: Request) {
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
 
   const assessment = await getAssessmentById(admin, assessmentId);
-  if (assessment?.opportunity_id) {
-    await moveOpportunityToBuildPackageSold(admin, assessment.opportunity_id, guard.userId);
-  }
+  await advanceDeal(admin, assessment?.opportunity_id ?? null, "proposal_accepted", guard.userId);
 
   return NextResponse.json({ data: { id: result.id } });
 }

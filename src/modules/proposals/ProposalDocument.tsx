@@ -36,6 +36,7 @@ function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) 
  * exact existing light print stylesheet rather than a new one.
  */
 export function ProposalDocument({ proposal, preparedByName }: { proposal: Proposal; preparedByName: string | null }) {
+  const free = proposal.source === "free_assessment";
   const buildTierInfo = proposal.build_tier ? BUILD_TIER_INFO[proposal.build_tier] : null;
 
   return (
@@ -59,11 +60,11 @@ export function ProposalDocument({ proposal, preparedByName }: { proposal: Propo
 
       {/* WHERE THINGS STAND */}
       <section className="cr-page-break flex flex-col gap-4 py-10">
-        <SectionHeading eyebrow="Where Things Stand" title="Your assessment results" />
+        <SectionHeading eyebrow="Where Things Stand" title={free ? "Your free assessment results" : "Your assessment results"} />
         {proposal.enterprise_score !== null ? (
           <Card strong className="cr-avoid-break flex items-center justify-between gap-4">
             <div>
-              <p className="section-label">Enterprise Score</p>
+              <p className="section-label">{free ? "Your Score" : "Enterprise Score"}</p>
               <p className="text-[28px] font-semibold cr-tone-accent">
                 {proposal.enterprise_score} <span className="text-[14px] font-normal text-[var(--muted)]">/ 100</span>
               </p>
@@ -75,9 +76,15 @@ export function ProposalDocument({ proposal, preparedByName }: { proposal: Propo
           </Card>
         ) : null}
         <div>
-          <p className="section-label mb-2">Your Biggest Constraints</p>
+          <p className="section-label mb-2">{free ? "Your Three Weakest Areas" : "Your Biggest Constraints"}</p>
           <TextBlock text={proposal.constraints_text} />
         </div>
+        {proposal.call_notes_text ? (
+          <div>
+            <p className="section-label mb-2">From Our Call</p>
+            <TextBlock text={proposal.call_notes_text} />
+          </div>
+        ) : null}
       </section>
 
       {/* WHAT WE RECOMMEND */}

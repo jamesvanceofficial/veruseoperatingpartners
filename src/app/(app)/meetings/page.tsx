@@ -1,3 +1,4 @@
+import { ClientMeetings } from "@/modules/clientPortal/screens";
 import Link from "next/link";
 import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -5,7 +6,7 @@ import { Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, getViewer, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listOrgOptions } from "@/modules/organizations/data";
 import { listMeetings } from "@/modules/meetings/data";
@@ -18,6 +19,9 @@ export default async function MeetingsPage({
 }: {
   searchParams: Promise<{ org?: string; type?: string }>;
 }) {
+  const { clientOrgId } = await getViewer();
+  if (clientOrgId) return <ClientMeetings orgId={clientOrgId} />;
+  await requireStaffPage();
   const params = await searchParams;
 
   const user = await getSessionUser();

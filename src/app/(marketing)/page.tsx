@@ -242,7 +242,7 @@ export default function HomePage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/product/report-screenshot.webp"
-              alt="An example VERUS report showing an overall score, the scale and a ranked bottleneck list"
+              alt="An example VERUS report for a demo company, showing an overall score, the scale and the score for each part of the business"
               width={1400}
               height={1931}
               loading="lazy"

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { PageHeading } from "@/shared/ui/PageShell";
+import { ClientHome } from "@/modules/clientPortal/screens";
+import { PageHeading, PageShell } from "@/shared/ui/PageShell";
 import { Badge } from "@/shared/ui/Badge";
 import { Card } from "@/shared/ui/Card";
 import { LinkButton } from "@/shared/ui/LinkButton";
@@ -8,7 +9,7 @@ import { Stat } from "@/shared/ui/Stat";
 import { formatCurrency, formatDate, formatNumber, formatTime } from "@/shared/format";
 import { getViewer } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getClientSummary, getMarketing30, getToday, listOverdueTickets, listRecentMoves, section } from "@/modules/dashboard/data";
+import { getMarketing30, getToday, listOverdueTickets, listRecentMoves, section } from "@/modules/dashboard/data";
 import { money, per } from "@/modules/marketingOps/format";
 import { STAGE_LABELS } from "@/modules/opportunities/labels";
 import { getPipelineStats } from "@/modules/opportunities/data";
@@ -63,12 +64,14 @@ function ListCard({ title, empty, children }: { title: string; empty: React.Reac
 }
 
 export default async function DashboardPage() {
-  const { staff } = await getViewer();
+  const { staff, clientOrgId } = await getViewer();
+  if (clientOrgId) return <ClientHome orgId={clientOrgId} />;
+  if (!staff) return <PageShell title="No access" subtitle="This login can't see a company. If you think it should, reply to the last email you got from VERUS."><></></PageShell>;
   const supabase = await createServerSupabase();
   return (
     <div className="page-container flex flex-1 flex-col gap-10 py-7 sm:py-9">
-      <PageHeading title="Dashboard" subtitle={staff ? "What needs you today, and how the business is doing." : "Where your build and your support stand."} />
-      {staff ? <StaffDashboard supabase={supabase} /> : <ClientDashboard supabase={supabase} />}
+      <PageHeading title="Dashboard" subtitle="What needs you today, and how the business is doing." />
+      <StaffDashboard supabase={supabase} />
     </div>
   );
 }
@@ -202,10 +205,12 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
         }
       >
         {marketing ? (
-          <div className={`${GRID} md:grid-cols-3 xl:grid-cols-5`}>
+          <div className={`${GRID} md:grid-cols-3 xl:grid-cols-4`}>
             <Stat label="Spent" value={marketing.fromMeta ? money(marketing.total.spend, marketing.currency) : "—"} href="/marketing/campaigns" />
             <Stat label="Leads" value={formatNumber(marketing.total.leads)} href="/marketing/leads" />
             <Stat label="Cost per lead" value={marketing.fromMeta ? money(per(marketing.total.spend, marketing.fromAds.leads), marketing.currency) : "—"} href="/marketing" />
+            <Stat label="Qualified leads" value={formatNumber(marketing.total.qualified)} href="/marketing/leads?show=qualified" />
+            <Stat label="Cost per qualified lead" value={marketing.fromMeta ? money(per(marketing.total.spend, marketing.fromAds.qualified), marketing.currency) : "—"} href="/marketing" />
             <Stat label="Calls booked" value={formatNumber(marketing.total.booked)} href="/marketing/funnels" />
             <Stat label="Cost per booked call" value={marketing.fromMeta ? money(per(marketing.total.spend, marketing.fromAds.booked), marketing.currency) : "—"} href="/marketing" />
           </div>
@@ -260,12 +265,12 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
         {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, overdue tickets or failed syncs.</p> : null}
       </Section>
 
-      <SupportSection tickets={tickets} staff />
+      <SupportSection tickets={tickets} />
     </>
   );
 }
 
-function SupportSection({ tickets, staff }: { tickets: { open: number; overdue: number } | null; staff: boolean }) {
+function SupportSection({ tickets }: { tickets: { open: number; overdue: number } | null }) {
   return (
     <Section
       title="Support"
@@ -278,7 +283,7 @@ function SupportSection({ tickets, staff }: { tickets: { open: number; overdue: 
       {tickets ? (
         <div className={`${GRID} lg:grid-cols-4`}>
           <Stat label="Open tickets" value={tickets.open} href="/support-tickets" />
-          <Stat label={staff ? "Overdue tickets" : "Waiting longer than promised"} value={tickets.overdue} href="/support-tickets" tone={tickets.overdue ? "red" : "neutral"} />
+          <Stat label="Overdue tickets" value={tickets.overdue} href="/support-tickets" tone={tickets.overdue ? "red" : "neutral"} />
         </div>
       ) : (
         <NotLoaded />
@@ -297,7 +302,7 @@ function Revenue({ mrr }: { mrr: Awaited<ReturnType<typeof getStripeDashboardMet
         label="New this month"
         value={formatCurrency(mrr.newMRRThisMonth)}
         href="/subscriptions/stripe"
-        info={`${plural(mrr.newThisMonthCount, "Stripe subscription")} created this calendar month. The month starts and ends at midnight UTC.`}
+        info={`${plural(mrr.newThisMonthCount, "Stripe subscription")} created this calendar month. The month starts at midnight Eastern time on the 1st.`}
       />
       <Stat
         label="Products"
@@ -334,31 +339,5 @@ function Revenue({ mrr }: { mrr: Awaited<ReturnType<typeof getStripeDashboardMet
         info={`Active subscriptions whose next invoice falls in the next 30 days, ${formatCurrency(mrr.upcomingRenewalsAmount)} in total.`}
       />
     </div>
-  );
-}
-
-async function ClientDashboard({ supabase }: { supabase: Db }) {
-  const [summary, tickets] = await Promise.all([section("client summary", getClientSummary(supabase)), section("tickets", getOpenAndOverdueCounts(supabase))]);
-  return (
-    <>
-      <Section title="Your build">
-        {summary ? (
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-            <div className={GRID}>
-              <Stat label="Projects under way" value={summary.openProjects} href="/projects" />
-              <Stat label="Open tasks" value={summary.openTasks} href="/tasks" />
-            </div>
-            <ListCard title="Coming up" empty="No meetings scheduled.">
-              {summary.meetings.map((m) => (
-                <Row key={m.id} href={`/meetings/${m.id}`} title={m.title} end={<LocalTime value={m.scheduled_at} />} />
-              ))}
-            </ListCard>
-          </div>
-        ) : (
-          <NotLoaded />
-        )}
-      </Section>
-      <SupportSection tickets={tickets} staff={false} />
-    </>
   );
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SupportTier } from "@/modules/assessments/buildTiers";
-import { computeResponseDueDate } from "./sla";
+import { computeResponseDueDate, resolvedAtFor } from "./sla";
 import { OPEN_STATUSES } from "./labels";
 import type { SupportTicket, TicketListRow, TicketDetail, TicketReply, TicketStatus, TicketPriority } from "./types";
 
@@ -206,7 +206,9 @@ export async function updateTicketFields(
   const update: Record<string, unknown> = {};
   if (patch.status !== undefined) {
     update.status = patch.status;
-    update.resolved_at = patch.status === "resolved" || patch.status === "closed" ? new Date().toISOString() : null;
+    const { data: current, error: readError } = await admin.from("support_tickets").select("resolved_at").eq("id", id).maybeSingle();
+    if (readError) throw readError;
+    update.resolved_at = resolvedAtFor(patch.status, (current?.resolved_at as string | null) ?? null, new Date());
   }
   if (patch.priority !== undefined) update.priority = patch.priority;
   if (patch.assignedTo !== undefined) update.assigned_to = patch.assignedTo;
@@ -234,10 +236,11 @@ export async function deleteTicket(admin: SupabaseClient, id: string): Promise<v
 
 export async function getOpenAndOverdueCounts(supabase: SupabaseClient): Promise<{ open: number; overdue: number }> {
   const [openResult, overdueResult] = await Promise.all([
-    supabase.from("support_tickets").select("id", { count: "exact", head: true }).in("status", OPEN_STATUSES),
+    supabase.from("support_tickets").select("id, organization:organizations!inner(is_demo)", { count: "exact", head: true }).eq("organization.is_demo", false).in("status", OPEN_STATUSES),
     supabase
       .from("support_tickets")
-      .select("id", { count: "exact", head: true })
+      .select("id, organization:organizations!inner(is_demo)", { count: "exact", head: true })
+      .eq("organization.is_demo", false)
       .in("status", OPEN_STATUSES)
       .is("first_responded_at", null)
       .lt("response_due_at", new Date().toISOString()),

@@ -213,12 +213,13 @@ export const DEFAULT_SUPPORT_TIER_FOR_BUILD: Record<BuildTier, SupportTier> = {
   custom: "custom",
 };
 
-function subscriptionScopeLine(buildTier: BuildTier): string {
-  const supportTier = DEFAULT_SUPPORT_TIER_FOR_BUILD[buildTier];
+export function supportScopeLine(supportTier: SupportTier): string {
   const info = SUPPORT_TIER_INFO[supportTier];
   const billing = supportTier === "custom" ? `${info.label} support (${info.priceLabel})` : `${info.label} at ${info.priceLabel}`;
   return `${SUPPORT_SUBSCRIPTION_NAME} — first ${STABILIZATION_PERIOD_DAYS} days included, then ${billing}`;
 }
+
+const subscriptionScopeLine = (buildTier: BuildTier): string => supportScopeLine(DEFAULT_SUPPORT_TIER_FOR_BUILD[buildTier]);
 
 export type BuildTierInfo = {
   label: string;

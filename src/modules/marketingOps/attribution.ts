@@ -52,14 +52,18 @@ export function matcher(catalog: Catalog): (t: Tags) => Match | null {
   };
 }
 
-export type Counts = AdFigures & { visitors: number; leads: number; finished: number; booked: number; held: number; proposals: number; clients: number; monthly: number };
-export const noCounts = (): Counts => ({ ...ZERO, visitors: 0, leads: 0, finished: 0, booked: 0, held: 0, proposals: 0, clients: 0, monthly: 0 });
+export type Counts = AdFigures & { visitors: number; leads: number; disqualified: number; qualified: number; finished: number; booked: number; held: number; proposals: number; clients: number; monthly: number };
+export const noCounts = (): Counts => ({ ...ZERO, visitors: 0, leads: 0, disqualified: 0, qualified: 0, finished: 0, booked: 0, held: 0, proposals: 0, clients: 0, monthly: 0 });
 
 /** A lead is someone whose details were saved, counted on the day that happened. */
 export const isLeadIn = (p: Pick<ReportPerson, "leadDay">, from: string | null, to: string) => p.leadDay !== null && (from === null || p.leadDay >= from) && p.leadDay <= to;
 
 function addPerson(c: Counts, p: ReportPerson, lead: boolean): void {
-  if (lead) c.leads++;
+  if (lead) {
+    c.leads++;
+    if (p.disqualified) c.disqualified++;
+    else c.qualified++;
+  }
   if (p.steps.assessment_finished) c.finished++;
   if (p.steps.call_booked) c.booked++;
   if (p.steps.call_held) c.held++;

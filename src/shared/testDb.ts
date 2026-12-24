@@ -1,0 +1,70 @@
+// Tests only. A small in-memory stand-in for the database client: the filters our modules use, nothing more. Embedded selects return the plain row.
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export type Row = Record<string, unknown>;
+type Tables = Record<string, Row[]>;
+const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"] };
+
+class Query {
+  private filters: ((r: Row) => boolean)[] = [];
+  private action: { kind: "select" | "update" | "delete" | "insert"; rows?: Row[]; ignore?: boolean } = { kind: "select" };
+  private sorts: { key: string; up: boolean }[] = [];
+  private max = Infinity;
+  private one: "single" | "maybe" | null = null;
+  private tables: Tables;
+  private name: string;
+  constructor(tables: Tables, name: string) {
+    this.tables = tables;
+    this.name = name;
+  }
+  private where(f: (r: Row) => boolean) { this.filters.push(f); return this; }
+  select() { return this; }
+  insert(v: Row | Row[]) { this.action = { kind: "insert", rows: Array.isArray(v) ? v : [v] }; return this; }
+  upsert(v: Row | Row[]) { this.action = { kind: "insert", rows: Array.isArray(v) ? v : [v], ignore: true }; return this; }
+  update(v: Row) { this.action = { kind: "update", rows: [v] }; return this; }
+  delete() { this.action = { kind: "delete" }; return this; }
+  eq(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) === v); }
+  neq(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) !== v); }
+  is(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) === v); }
+  in(k: string, v: unknown[]) { return this.where((r) => v.includes(r[k])); }
+  gte(k: string, v: string) { return this.where((r) => String(r[k]) >= v); }
+  not(k: string, op: string, v: unknown) {
+    if (op !== "is") throw new Error(`testDb: not(${op})`);
+    return this.where((r) => (r[k] ?? null) !== v);
+  }
+  order(key: string, o: { ascending?: boolean } = {}) { this.sorts.push({ key, up: o.ascending !== false }); return this; }
+  limit(n: number) { this.max = n; return this; }
+  single() { this.one = "single"; return this; }
+  maybeSingle() { this.one = "maybe"; return this; }
+
+  private run(): { data: unknown; error: { message: string; code?: string } | null; count: number } {
+    const table = (this.tables[this.name] ??= []);
+    let hit: Row[];
+    if (this.action.kind === "insert") {
+      hit = [];
+      for (const v of this.action.rows!) {
+        if ((UNIQUE[this.name] ?? []).some((k) => v[k] != null && table.some((r) => r[k] === v[k]))) {
+          if (this.action.ignore) continue;
+          return { data: null, error: { message: "duplicate key", code: "23505" }, count: 0 };
+        }
+        const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...(this.name === "automated_emails" ? { status: "queued", attempts: 0 } : {}), ...v };
+        table.push(row);
+        hit.push(row);
+      }
+    } else {
+      hit = table.filter((r) => this.filters.every((f) => f(r)));
+      if (this.action.kind === "update") hit.forEach((r) => Object.assign(r, this.action.rows![0]));
+      if (this.action.kind === "delete") this.tables[this.name] = table.filter((r) => !hit.includes(r));
+    }
+    for (const { key, up } of [...this.sorts].reverse()) hit = [...hit].sort((a, b) => (String(a[key] ?? "") < String(b[key] ?? "") ? -1 : 1) * (up ? 1 : -1));
+    hit = hit.slice(0, this.max).map((r) => ({ ...r }));
+    if (this.one === "single" && hit.length !== 1) return { data: null, error: { message: `expected one ${this.name}, got ${hit.length}` }, count: 0 };
+    return { data: this.one ? (hit[0] ?? null) : hit, error: null, count: hit.length };
+  }
+  then(ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) { return Promise.resolve().then(() => this.run()).then(ok, bad); }
+}
+
+export function testDb(tables: Tables): { db: SupabaseClient; tables: Tables } {
+  const db = { from: (name: string) => new Query(tables, name), rpc: async () => ({ data: null, error: null }) };
+  return { db: db as unknown as SupabaseClient, tables };
+}

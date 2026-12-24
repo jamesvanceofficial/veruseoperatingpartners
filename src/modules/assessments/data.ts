@@ -1,3 +1,4 @@
+import { advanceDealQuietly } from "@/modules/opportunities/stageTransition";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeScores, findBandId } from "./scoring";
@@ -726,6 +727,8 @@ export async function submitQuickScan(admin: SupabaseClient, input: QuickScanInp
 
   const completed = await completeAssessment(admin, assessmentId);
   if (!completed.ok) throw new Error(completed.error);
+
+  await advanceDealQuietly(admin, opportunityId, "assessment_finished");
 
   const report = await getAssessmentReport(admin, assessmentId);
 

@@ -3,7 +3,7 @@ import { getAssessmentById, getAssessmentReport } from "@/modules/assessments/da
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { getOpportunityById } from "@/modules/opportunities/data";
 import { transitionStage } from "@/modules/opportunities/stageTransition";
-import { generateBuildPackagePlan } from "./generatePlan";
+import { generateBuildPackagePlan, type GeneratedPhase } from "./generatePlan";
 import { scopeItemStatusToTaskStatus } from "@/modules/tasks/scopeItemSync";
 import type { PaymentStatus } from "./labels";
 import type { BuildPackage, BuildPackageDetail, BuildPackageListRow, BuildPackagePhaseDetail, BuildPackageScopeItem } from "./types";
@@ -48,19 +48,25 @@ export async function createBuildPackageFromAssessment(
     operationalNeeds: report.operationalNeeds,
   });
 
-  const { data: pkg, error: insertError } = await admin
-    .from("build_packages")
-    .insert({
-      org_id: assessment.org_id,
-      opportunity_id: assessment.opportunity_id,
-      assessment_id: assessmentId,
-      tier: effectiveTier,
-      status: "sold",
-      price: BUILD_TIER_INFO[effectiveTier].price,
-    })
-    .select("id")
-    .single();
-  if (insertError) return { ok: false, error: insertError.message };
+  const created = await insertPackage(admin, {
+    org_id: assessment.org_id,
+    opportunity_id: assessment.opportunity_id,
+    assessment_id: assessmentId,
+    tier: effectiveTier,
+    status: "sold",
+    price: BUILD_TIER_INFO[effectiveTier].price,
+  }, plan);
+  return created.ok ? { ok: true, id: created.id } : { ok: false, error: created.error };
+}
+
+/** The package with its phases and scope items. Removed again if any part fails, so a retry never meets half a package. */
+export async function insertPackage(admin: SupabaseClient, fields: Record<string, unknown>, plan: GeneratedPhase[]): Promise<{ ok: true; id: string } | { ok: false; error: string; duplicate: boolean }> {
+  const { data: pkg, error: insertError } = await admin.from("build_packages").insert(fields).select("id").single();
+  if (insertError) return { ok: false, error: insertError.message, duplicate: insertError.code === "23505" };
+  const undo = async (message: string) => {
+    await admin.from("build_packages").delete().eq("id", pkg.id);
+    return { ok: false as const, error: message, duplicate: false };
+  };
 
   for (const phase of plan) {
     const { data: phaseRow, error: phaseError } = await admin
@@ -77,7 +83,7 @@ export async function createBuildPackageFromAssessment(
       })
       .select("id")
       .single();
-    if (phaseError) return { ok: false, error: phaseError.message };
+    if (phaseError) return undo(phaseError.message);
 
     if (phase.scopeItems.length > 0) {
       const { error: itemsError } = await admin.from("build_package_scope_items").insert(
@@ -89,18 +95,10 @@ export async function createBuildPackageFromAssessment(
           sort_order: i,
         }))
       );
-      if (itemsError) return { ok: false, error: itemsError.message };
+      if (itemsError) return undo(itemsError.message);
     }
   }
-
   return { ok: true, id: pkg.id as string };
-}
-
-/** Separate from creation so the API route can transition the opportunity with the acting staff member's id — createBuildPackageFromAssessment() has no notion of "who." */
-export async function moveOpportunityToBuildPackageSold(admin: SupabaseClient, opportunityId: string, changedBy: string): Promise<void> {
-  const opportunity = await getOpportunityById(admin, opportunityId);
-  if (!opportunity) return;
-  await transitionStage(admin, opportunityId, opportunity.stage, "build_package_sold", changedBy);
 }
 
 export async function getBuildPackageByAssessmentId(supabase: SupabaseClient, assessmentId: string): Promise<{ id: string } | null> {
@@ -352,7 +350,7 @@ export async function getBuildPackageDeletePreview(supabase: SupabaseClient, bui
   };
 }
 
-/** Deletes the package (phases/scope items cascade via their own FKs) and, if it was linked to an opportunity, moves that opportunity back to build_package_proposed — undoing the forward move creation made — logged in opportunity_stage_history like any other transition. */
+/** Deletes the package (phases/scope items cascade via their own FKs) and, if it was linked to an opportunity, moves a Client deal back to Proposal sent — undoing the move creation made — unless a signed proposal or another package still makes them a client. */
 export async function deleteBuildPackage(admin: SupabaseClient, buildPackageId: string, changedBy: string): Promise<void> {
   const { data: pkg, error: pkgError } = await admin.from("build_packages").select("opportunity_id").eq("id", buildPackageId).maybeSingle();
   if (pkgError) throw pkgError;
@@ -361,10 +359,13 @@ export async function deleteBuildPackage(admin: SupabaseClient, buildPackageId: 
   if (deleteError) throw deleteError;
 
   const opportunityId = pkg?.opportunity_id as string | null | undefined;
-  if (opportunityId) {
-    const opportunity = await getOpportunityById(admin, opportunityId);
-    if (opportunity) {
-      await transitionStage(admin, opportunityId, opportunity.stage, "build_package_proposed", changedBy);
-    }
-  }
+  if (!opportunityId) return;
+  const [opportunity, signed, others] = await Promise.all([
+    getOpportunityById(admin, opportunityId),
+    admin.from("proposals").select("id").eq("opportunity_id", opportunityId).eq("status", "accepted").limit(1),
+    admin.from("build_packages").select("id").eq("opportunity_id", opportunityId).limit(1),
+  ]);
+  if (signed.error) throw signed.error;
+  if (others.error) throw others.error;
+  if (opportunity?.stage === "client" && !signed.data.length && !others.data.length) await transitionStage(admin, opportunityId, "client", "proposal_sent", changedBy);
 }

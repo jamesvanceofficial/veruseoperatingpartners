@@ -145,16 +145,16 @@ export async function listOpportunityOptions(supabase: SupabaseClient, orgId: st
   return (data ?? []) as { id: string; name: string }[];
 }
 
-/** Total pipeline value (everything but Lost) and a per-stage breakdown — always over the WHOLE pipeline, independent of any board/table filters. */
+/** Total pipeline value (everything but Lost) and a per-stage breakdown — always over the WHOLE pipeline, independent of any board/table filters. Demo companies are left out. */
 export async function getPipelineStats(supabase: SupabaseClient): Promise<PipelineStats> {
-  const { data, error } = await supabase.from("opportunities").select("stage, expected_value");
+  const { data, error } = await supabase.from("opportunities").select("stage, expected_value, organization:organizations!inner(is_demo)").eq("organization.is_demo", false);
   if (error) throw error;
 
   const byStageMap = new Map<PipelineStage, { count: number; value: number }>();
   for (const stage of PIPELINE_STAGES) byStageMap.set(stage, { count: 0, value: 0 });
 
   let totalValue = 0;
-  for (const row of (data ?? []) as { stage: PipelineStage; expected_value: number | null }[]) {
+  for (const row of (data ?? []) as unknown as { stage: PipelineStage; expected_value: number | null }[]) {
     const bucket = byStageMap.get(row.stage);
     const value = Number(row.expected_value ?? 0);
     if (bucket) {
@@ -206,11 +206,12 @@ export async function getOpportunityDeletePreview(supabase: SupabaseClient, oppo
 export async function listDueNextActions(supabase: SupabaseClient, todayIso: string): Promise<OpportunityListRow[]> {
   const { data, error } = await supabase
     .from("opportunities")
-    .select("id, org_id, name, stage, owner, primary_contact_id, expected_value, probability, next_action, next_action_date")
+    .select("id, org_id, name, stage, owner, primary_contact_id, expected_value, probability, next_action, next_action_date, organization:organizations!inner(is_demo)")
+    .eq("organization.is_demo", false)
     .not("next_action_date", "is", null)
     .lte("next_action_date", todayIso)
     .neq("stage", "lost")
     .order("next_action_date", { ascending: true });
   if (error) throw error;
-  return toListRows(supabase, (data ?? []) as RawOpportunity[]);
+  return toListRows(supabase, (data ?? []) as unknown as RawOpportunity[]);
 }

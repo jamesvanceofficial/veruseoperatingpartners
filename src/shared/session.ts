@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
+import { clientOrgOf } from "@/modules/clientPortal/rules";
 import { createClient as createServerSupabase } from "./supabase/server";
 import { isVerusStaff, type Profile } from "./roles";
 
@@ -17,7 +18,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export type ProfileResult =
   | { status: "ok"; profile: Profile }
   | { status: "not_configured" } // profiles table doesn't exist yet — migrations not run
-  | { status: "not_found" }; // authenticated, but no profile row for this user
+  | { status: "not_found" }; // authenticated, but no profile row for this user, or their access was removed
 
 /**
  * `profiles` may not exist yet (migrations run manually by James in the
@@ -28,7 +29,7 @@ export async function getMyProfile(userId: string): Promise<ProfileResult> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, role, org_id")
+    .select("id, full_name, email, role, org_id, access_removed_at")
     .eq("id", userId)
     .maybeSingle();
 
@@ -44,16 +45,16 @@ export async function getMyProfile(userId: string): Promise<ProfileResult> {
     if (error.code === "42P01" || error.code === "PGRST205") return { status: "not_configured" };
     throw error;
   }
-  if (!data) return { status: "not_found" };
+  if (!data || data.access_removed_at) return { status: "not_found" };
   return { status: "ok", profile: data as Profile };
 }
 
 /** Who is looking at this page, asked once per request however many parts of the page need to know. */
-export const getViewer = cache(async (): Promise<{ staff: boolean; profile: Profile | null }> => {
+export const getViewer = cache(async (): Promise<{ staff: boolean; profile: Profile | null; clientOrgId: string | null }> => {
   const user = await getSessionUser();
   const result = user ? await getMyProfile(user.id) : null;
   const profile = result?.status === "ok" ? result.profile : null;
-  return { staff: isVerusStaff(profile?.role), profile };
+  return { staff: isVerusStaff(profile?.role), profile, clientOrgId: clientOrgOf(profile) };
 });
 
 /** First line of every VERUS-staff-only screen: anyone else gets "not found". Hiding the menu entry is not the check; this is. */

@@ -5,6 +5,9 @@ import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session
 import { isVerusStaff } from "@/shared/roles";
 import { getOpportunityDetail, getOpportunityDeletePreview } from "@/modules/opportunities/data";
 import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
+import { DisqualifyButton } from "@/modules/opportunities/DisqualifyButton";
+import { isDisqualified } from "@/modules/opportunities/moves";
+import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getLeadSource } from "@/modules/automation/data";
 import { CallPrepCard } from "@/modules/marketingOps/ui/CallPrepCard";
 import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
@@ -64,7 +67,13 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
             </Link>
           </div>
         </div>
-        {canEdit ? <LinkButton href={`/crm-pipeline/${id}/edit`}>Edit opportunity</LinkButton> : null}
+        {canEdit ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <DealProposal supabase={supabase} opportunityId={id} />
+            <LinkButton href={`/crm-pipeline/${id}/edit`}>Edit opportunity</LinkButton>
+            {opportunity.stage !== "client" && !isDisqualified(opportunity) ? <DisqualifyButton target={{ opportunityId: id }} /> : null}
+          </div>
+        ) : null}
       </div>
 
       <Card className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -83,7 +92,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
       </Card>
 
       {lead ? <LeadSourceCard lead={lead} /> : null}
-      {lead ? <CallPrepCard supabase={supabase} leadId={lead.id} /> : null}
+      {lead ? <CallPrepCard supabase={supabase} leadId={lead.id} hideProposal /> : null}
 
       <Card className="flex flex-col gap-3">
         <p className="section-label">Pain Points</p>
@@ -115,7 +124,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                 </div>
                 <div className="text-right">
                   <p className="text-[14px] text-[var(--text)]">{formatDate(h.changed_at)}</p>
-                  <p className="text-[12.5px] text-[var(--muted)]">{h.changedByName ?? "Unknown"}</p>
+                  <p className="text-[12.5px] text-[var(--muted)]">{h.changedByName ?? "Automatic"}</p>
                 </div>
               </div>
             ))}

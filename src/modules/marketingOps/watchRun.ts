@@ -1,7 +1,7 @@
 // Server-only. Runs the watch-list rules, then opens, emails and clears flags.
 import { Resend } from "resend";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL } from "@/modules/marketing/seo";
+import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { adminContact, senderAddress } from "@/modules/automation/email";
 import { getAutomationSettings } from "@/modules/automation/settings";
 import { renderEmail } from "@/modules/automation/templates";

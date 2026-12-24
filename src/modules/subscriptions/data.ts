@@ -7,8 +7,9 @@ import { ownerToday } from "@/shared/ownerTime";
 
 async function resolveEffectiveSupportTierForBuildPackage(
   supabase: SupabaseClient,
-  buildPackage: { tier: BuildTier; assessment_id: string | null }
+  buildPackage: { tier: BuildTier; assessment_id: string | null; support_tier: SupportTier | null }
 ): Promise<SupportTier> {
+  if (buildPackage.support_tier) return buildPackage.support_tier;
   if (buildPackage.assessment_id) {
     const { data, error } = await supabase
       .from("assessments")
@@ -39,7 +40,7 @@ export async function getSubscriptionByBuildPackageId(supabase: SupabaseClient, 
 export async function createSubscriptionFromBuildPackage(admin: SupabaseClient, buildPackageId: string): Promise<{ id: string }> {
   const { data: pkg, error: pkgError } = await admin
     .from("build_packages")
-    .select("org_id, tier, handover_date, assessment_id")
+    .select("org_id, tier, handover_date, assessment_id, support_tier")
     .eq("id", buildPackageId)
     .maybeSingle();
   if (pkgError) throw pkgError;
@@ -49,7 +50,7 @@ export async function createSubscriptionFromBuildPackage(admin: SupabaseClient, 
   const existing = await getSubscriptionByBuildPackageId(admin, buildPackageId);
   if (existing) throw new Error("This build package already has a subscription.");
 
-  const tier = await resolveEffectiveSupportTierForBuildPackage(admin, pkg as { tier: BuildTier; assessment_id: string | null });
+  const tier = await resolveEffectiveSupportTierForBuildPackage(admin, pkg as { tier: BuildTier; assessment_id: string | null; support_tier: SupportTier | null });
   const tierInfo = SUPPORT_TIER_INFO[tier];
   const firstBillingDate = computeFirstBillingDate(pkg.handover_date as string);
 

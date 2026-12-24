@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
-import { createProposalFromAssessment } from "@/modules/proposals/data";
+import { createProposalFromAssessment, createProposalFromDeal } from "@/modules/proposals/data";
 
 export async function POST(request: Request) {
   const guard = await requireStaff();
@@ -9,11 +9,12 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const assessmentId = typeof body?.assessmentId === "string" ? body.assessmentId : "";
-  if (!assessmentId) return NextResponse.json({ error: "An assessment is required." }, { status: 400 });
+  const opportunityId = typeof body?.opportunityId === "string" ? body.opportunityId : "";
+  if (!assessmentId && !opportunityId) return NextResponse.json({ error: "A deal or an assessment is required." }, { status: 400 });
 
   const admin = createAdminClient();
   try {
-    const { id } = await createProposalFromAssessment(admin, assessmentId, guard.userId);
+    const { id } = assessmentId ? await createProposalFromAssessment(admin, assessmentId, guard.userId) : await createProposalFromDeal(admin, opportunityId, guard.userId);
     return NextResponse.json({ data: { id } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to generate the proposal.";

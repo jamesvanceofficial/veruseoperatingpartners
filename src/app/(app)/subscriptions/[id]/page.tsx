@@ -6,7 +6,7 @@ import { Stat } from "@/shared/ui/Stat";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { DangerZone } from "@/shared/ui/DangerZone";
 import { formatCurrency, formatDate } from "@/shared/format";
-import { getViewer } from "@/shared/session";
+import { getViewer, requireStaffPage } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getSubscriptionDetail, getSubscriptionDeletePreview } from "@/modules/subscriptions/data";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/subscriptions/labels";
@@ -25,6 +25,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default async function SubscriptionDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const detail = await getSubscriptionDetail(supabase, id);

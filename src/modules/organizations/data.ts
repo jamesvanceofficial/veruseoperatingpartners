@@ -116,11 +116,12 @@ async function getLifetimeRevenue(supabase: SupabaseClient, orgId: string): Prom
 // ===========================================================
 
 export async function listOrganizations(supabase: SupabaseClient, filters: OrgFilters): Promise<OrganizationListRow[]> {
-  let query = supabase.from("organizations").select("id, name, type, industry, assigned_owner").order("name", { ascending: true });
+  let query = supabase.from("organizations").select("id, name, type, status, is_demo, industry, assigned_owner").order("name", { ascending: true });
 
   if (filters.q) query = query.ilike("name", `%${filters.q}%`);
   if (filters.type) query = query.eq("type", filters.type);
-  if (filters.status) query = query.eq("status", filters.status);
+  // Inactive companies stay out of sight unless asked for.
+  if (filters.status !== "all") query = query.eq("status", filters.status || "active");
 
   const { data: orgs, error } = await query;
   if (error) throw error;
@@ -142,6 +143,8 @@ export async function listOrganizations(supabase: SupabaseClient, filters: OrgFi
     return {
       id: o.id as string,
       name: o.name as string,
+      status: o.status,
+      isDemo: Boolean(o.is_demo),
       type: o.type,
       industry: o.industry,
       ownerName: o.assigned_owner ? (ownerMap.get(o.assigned_owner as string) ?? null) : null,

@@ -62,7 +62,7 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
   const hasFilters = Boolean(params.stage || params.owner);
 
   return (
-    <PageShell title="CRM Pipeline" subtitle="Every opportunity from first contact through signed build package.">
+    <PageShell title="CRM Pipeline" subtitle="Every opportunity from first contact to paying client.">
       {loadError ? (
         <EmptyState
           title="Pipeline isn't available yet"

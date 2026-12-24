@@ -1,3 +1,5 @@
+import { dateIn, zonedToUtc } from "@/modules/automation/time";
+import { DEFAULT_ZONE } from "@/shared/ownerTime";
 import { SERVICE_CATEGORY_METADATA_KEY, SERVICE_CATEGORY_VALUE, SERVICE_KEY_METADATA_KEY } from "./config";
 import { serviceKeyFromText } from "./services";
 
@@ -57,6 +59,12 @@ function unitAmountDollars(price: StripePrice): number {
   if (price.unit_amount !== null && price.unit_amount !== undefined) return price.unit_amount / 100;
   if (price.unit_amount_decimal) return Number(price.unit_amount_decimal) / 100;
   return 0;
+}
+
+/** The first instant of the current month in Eastern time. */
+export function monthStartOf(now: Date, zone: string = DEFAULT_ZONE): Date {
+  const [y, m] = dateIn(now, zone).split("-").map(Number);
+  return zonedToUtc(y, m, 1, 0, 0, zone)!;
 }
 
 /** Multiplier from one billing interval's amount to a monthly amount. */

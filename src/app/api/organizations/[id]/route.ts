@@ -60,7 +60,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const admin = createAdminClient();
   // A client login must belong to a company (a rule in the database), so the
   // delete would fail there with a raw error. Say what's in the way instead.
-  const { count, error: loginError } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("org_id", id);
+  const { count, error: loginError } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("org_id", id).is("access_removed_at", null);
   if (loginError) return NextResponse.json({ error: "Could not check this company's logins. Try again." }, { status: 500 });
   if (count) return NextResponse.json({ error: `This company has ${count} client ${count === 1 ? "login" : "logins"}. Remove ${count === 1 ? "it" : "them"} first, then delete the company.` }, { status: 409 });
   // Every org-scoped table's org_id FK is ON DELETE CASCADE — the DB

@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/shared/session";
 import Link from "next/link";
 import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -15,6 +16,7 @@ export default async function BuildPackagesPage({
 }: {
   searchParams: Promise<{ org?: string; status?: string }>;
 }) {
+  await requireStaffPage();
   const params = await searchParams;
 
   let rows: BuildPackageListRow[] = [];

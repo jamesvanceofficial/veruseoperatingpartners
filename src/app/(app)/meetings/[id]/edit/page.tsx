@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { PageShell } from "@/shared/ui/PageShell";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getMeetingDetail, getMeetingAttendeesForEdit } from "@/modules/meetings/data";
 import { listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
@@ -11,6 +11,7 @@ import { listProjectOptions } from "@/modules/projects/data";
 import { MeetingForm } from "@/modules/meetings/MeetingForm";
 
 export default async function EditMeetingPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
 
   const user = await getSessionUser();

@@ -157,8 +157,8 @@ Four roles (`src/shared/roles.ts`): `verus_admin`, `verus_staff`,
   `0001` — copy that pattern for every new table, never a bespoke
   predicate.
 - Enforce role checks server-side (API routes / Server Components), never
-  in the client only — see `src/app/api/settings/brand-logo/route.ts` for
-  the pattern (get session → look up `profiles.role` → reject before doing
+  in the client only — see `requireStaff()` in
+  `src/shared/apiGuards.ts` for the pattern (get session → look up `profiles.role` → reject before doing
   anything with the admin/secret-key client).
 
 ## Delete
@@ -2308,6 +2308,56 @@ in `automation/templates.ts` (light background, readable in light-mode apps);
 
 *Tests*: `npm test` also runs `src/shared/shared.test.ts`.
 
+## Call to client, client access (Stage 58)
+
+Supersedes older notes on stages, proposals, client access, the menu, the
+uploaded logo and support due times.
+
+*Stages*: eight (`opportunities/labels.ts`): Lead, Assessment finished, Call
+booked, Call held, Proposal sent, Client, Lost, Nurture. `moves.ts` (pure) has
+the old-name mapping and `stageAfter()`, the only rule for automatic moves:
+never backwards; Lost and Nurture are left only for a new booking, a proposal
+sent or a signature. Every automatic move goes through `advanceDeal()`.
+Follow-ups run in `FOLLOW_UP_STAGES`. `counted_held_at` on a booking makes
+"counted as held" move the deal once.
+
+*Disqualify*: `opportunities/disqualify.ts`, one route (`/api/disqualify`) for
+a lead, deal or company. It means Lost with a reason starting "Disqualified",
+the addresses on the stop list, the company inactive. Marketing counts Leads
+(everyone), Disqualified and Qualified. Companies flagged `is_demo` are left
+out of every count: a new count or total must leave them out too.
+
+*Proposals*: `createProposalFromDeal()` writes one from a finished free
+assessment (`source = 'free_assessment'`, which must never claim a full
+Business Assessment); the full-assessment path is unchanged. `prices.ts` holds
+the money rules, shared by form and server. A new build size or support tier
+rewrites only the sections nobody edited (`followTiers`). `payment_link` is
+pasted by staff; COMPASS never writes to Stripe. "Mark as sent" does not email
+the proposal: staff send the link. After an answer, `finishAnswer()` in
+`afterAnswer.ts` does the rest (stage, build package from the signed scope,
+kickoff task, emails); it is safe to repeat and the 5-minute job finishes any
+that were cut short. Reminder days are in Settings; `reminders.ts` decides.
+
+*Client access*: the database refuses client logins every table except their
+own profile, projects, client meetings, tickets and non-internal replies
+(migration `0067`). Everything else a client sees is read in
+`clientPortal/data.ts` with the admin client: name the columns, filter by the
+org id from `getViewer().clientOrgId`, never add notes or values. Client pages
+are `/dashboard`, `/projects`, `/meetings`, `/support-tickets` and a released
+report; every other app page starts with `requireStaffPage()`. A new table
+gets a staff-only policy unless a client is meant to read it.
+Client logins are managed on the company's Client Logins tab
+(`clientPortal/logins.ts`). Removing access sets `profiles.access_removed_at`
+and bans the sign-in; it never deletes anyone. Invite links carry the code
+after the `#` and spend it only when the button is pressed.
+
+*Also*: the compass is the only mark (the logo upload is gone; a stored file
+is kept but unused). Support due times count 9 to 5 Eastern on business days,
+skipping federal holidays (`automation/businessDays.ts`).
+
+*Tests*: `modules/callToClient.test.ts` uses `shared/testDb.ts`, an in-memory
+stand-in for the database client.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2475,7 +2525,7 @@ other table below is still staff-write-only, no exceptions.
   row but a trigger (`fn_prevent_self_role_change`) blocks changing their
   own `role`/`org_id`.
 - `app_settings` — singleton row (`id = 1`), `logo_url`, `updated_at`.
-  Publicly readable — writes go through `/api/settings/brand-logo` (service
+  Publicly readable, no longer written: the logo upload went in Stage 58 (service
   role, bypasses RLS; no RLS write policy needed or added).
 - `contacts` — org_id, full_name, title, contact_role, email, phone,
   is_primary, notes.
@@ -2810,5 +2860,12 @@ other table below is still staff-write-only, no exceptions.
   write policy**, except `marketing_secrets`, which has no policy at all. The
   same migration added `page_views.fbclid` and
   `leads.utm_content`/`utm_term`/`fbclid`/`person_id`.
-- Storage bucket `brand` (public) — the one working Settings feature this
-  stage: brand logo upload, staff-only write.
+- Stage 58, migration `0067`: `profiles.access_removed_at` and the client
+  access rules. `0068`: the eight stages, `call_bookings.counted_held_at`,
+  proposal columns (`source`, `call_notes_text`, `client_name`,
+  `client_email`, `payment_link`, `stop_token`, `kickoff_task_id`,
+  `answered_done_at`), `build_packages.proposal_id`/`support_tier`, the
+  proposal reminder settings, and new versions of the marketing functions.
+  The "default RLS shape" above no longer gives clients a read of most tables.
+- Storage bucket `brand` (public): holds an old uploaded logo, unused since
+  Stage 58.

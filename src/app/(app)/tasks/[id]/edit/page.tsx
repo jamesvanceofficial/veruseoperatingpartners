@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { PageShell } from "@/shared/ui/PageShell";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getTaskById, getTaskDeletePreview } from "@/modules/tasks/data";
 import { listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
@@ -12,6 +12,7 @@ import { TaskForm } from "@/modules/tasks/TaskForm";
 import { DangerZone } from "@/shared/ui/DangerZone";
 
 export default async function EditTaskPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
 
   const user = await getSessionUser();

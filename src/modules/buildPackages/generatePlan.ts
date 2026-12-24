@@ -18,7 +18,7 @@
 // create flow never silently drops data for Custom.
 
 import { computeScopeOfWork, type ScopePhase } from "@/modules/assessments/scopeOfWork";
-import { CATEGORY_BUILD_DELIVERABLES } from "@/modules/assessments/reportCopy";
+import { CATEGORY_BUILD_DELIVERABLES, CATEGORY_PHASE_NAME } from "@/modules/assessments/reportCopy";
 import { AUTOMATION_TASK_LABELS } from "@/modules/assessments/labels";
 import type { BuildTier } from "@/modules/assessments/buildTiers";
 import type { OperationalNeeds } from "@/modules/assessments/types";
@@ -196,4 +196,48 @@ export function generateBuildPackagePlan(input: {
       scopeItems: items,
     };
   });
+}
+
+/**
+ * The phases of a signed proposal, read back from its scope text: blocks
+ * split by a blank line, a "Name (Weeks 2-4)" heading, then "• item" lines
+ * (the format generate.ts writes, and staff may have edited). Null when no
+ * block has an item, so the caller can fall back to a generated plan.
+ */
+export function phasesFromScopeText(text: string | null, scores: { categoryName: string; rawScore: number }[]): GeneratedPhase[] | null {
+  const phases: GeneratedPhase[] = [];
+  let lastWeek = 0;
+  for (const block of (text ?? "").replace(/\r\n/g, "\n").split(/\n\s*\n/)) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    const items = lines.filter((l) => /^[•*-]\s*\S/.test(l)).map((l) => l.replace(/^[•*-]\s*/, ""));
+    if (!items.length) continue;
+    const heading = /^[•*-]/.test(lines[0]) ? "" : lines[0];
+    const weeks = heading.match(/\(weeks?\s+(\d+)(?:\s*[-–]\s*(\d+))?\)\s*$/i);
+    const name = (weeks ? heading.slice(0, weeks.index) : heading).trim() || `Phase ${phases.length + 1}`;
+    const weekStart = weeks ? Number(weeks[1]) : lastWeek + 1;
+    const weekEnd = Math.max(weekStart, weeks ? Number(weeks[2] ?? weeks[1]) : weekStart);
+    lastWeek = weekEnd;
+    const categoryName = Object.keys(CATEGORY_PHASE_NAME).find((c) => CATEGORY_PHASE_NAME[c] === name) ?? null;
+    const kind: GeneratedPhase["kind"] = categoryName ? "bottleneck" : name === "Foundation & Scope Lock" ? "scope-lock" : name === "Client & Partner Portal" ? "portal" : name === "Training & Handover" ? "handover" : "custom";
+    phases.push({
+      phaseNumber: phases.length + 1,
+      name,
+      weekStart,
+      weekEnd,
+      kind,
+      categoryName,
+      categoryScore: scores.find((s) => s.categoryName === categoryName)?.rawScore ?? null,
+      scopeItems: items.map((description) => ({ category: categorizeScopeItem(description, kind), description })),
+    });
+  }
+  return phases.length ? phases : null;
+}
+
+/** The plan for an accepted proposal: its own scope text, plus the automations it lists as included (they have no phase of their own there). */
+export function planFromProposal(input: { scopeText: string | null; includedText: string | null; buildTier: BuildTier; ranked: { categoryName: string; rawScore: number }[]; operationalNeeds: OperationalNeeds | null }): GeneratedPhase[] {
+  const phases = phasesFromScopeText(input.scopeText, input.ranked);
+  if (!phases) return generateBuildPackagePlan({ buildTier: input.buildTier, rankedBottlenecks: input.ranked, operationalNeeds: input.operationalNeeds });
+  const listed = automationDeliverables(input.operationalNeeds).filter((a) => input.includedText?.includes(a.description) && !phases.some((p) => p.scopeItems.some((i) => i.description === a.description)));
+  phases[phases.length - 1].scopeItems.push(...listed);
+  return phases;
 }

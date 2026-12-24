@@ -52,7 +52,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
     const form = new FormData(e.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(form.entries());
     body.booking_days = form.getAll("booking_days").map(Number);
-    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled", "block_federal_holidays"]) body[key] = form.has(key);
+    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled", "proposal_reminders_enabled", "block_federal_holidays"]) body[key] = form.has(key);
     setSaving(true);
     setMessage(null);
     const res = await fetch("/api/settings/automation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -113,7 +113,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
 
       <Group
         title="Follow-up for leads who haven't booked"
-        note="Stops when they book, use the stop link, or their opportunity leaves the Lead stage."
+        note="Stops when they book, use the stop link, or their deal moves past Assessment finished."
         toggle={<Toggle name="followup_enabled" on={settings.followup_enabled} />}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -129,6 +129,18 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
         toggle={<Toggle name="missed_enabled" on={settings.missed_enabled} />}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{time("missed_send_time", "Sending starts at")}</div>
+      </Group>
+
+      <Group
+        title="Unsigned proposals"
+        note="Two reminders to the client after you mark a proposal sent, then an alert to you. Stops when they accept or decline, or when you revoke the link or delete the proposal."
+        toggle={<Toggle name="proposal_reminders_enabled" on={settings.proposal_reminders_enabled} />}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {number("proposal_first_days", "First (days after)", 1, 90)}
+          {number("proposal_second_days", "Second (days after)", 1, 90)}
+          {number("proposal_alert_days", "Alert to you (days after)", 1, 90)}
+        </div>
       </Group>
 
       <Group title="Ad tracking" note="Optional. Each tag loads on the public pages only while its ID is filled in, and reports form submissions and booked calls.">

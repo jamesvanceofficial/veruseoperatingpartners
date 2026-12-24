@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getBuildPackageDetail, getBuildPackageDeletePreview } from "@/modules/buildPackages/data";
 import { BUILD_PACKAGE_STATUS_LABELS, BUILD_PACKAGE_STATUS_TONE, PAYMENT_STATUS_LABELS } from "@/modules/buildPackages/labels";
@@ -30,6 +30,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default async function BuildPackageDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const detail = await getBuildPackageDetail(supabase, id);
@@ -58,7 +59,7 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
         `Note: ${preview.itemsWithProgressCount} of those scope item${preview.itemsWithProgressCount === 1 ? "" : "s"} already ${preview.itemsWithProgressCount === 1 ? "has" : "have"} progress recorded (in progress or complete) — that progress will be lost.`
       );
     }
-    lines.push("The linked opportunity (if any) will move back to Build Package Proposed. The source assessment is not affected.");
+    lines.push("The linked deal (if any) moves back to Proposal sent, unless it has a signed proposal. The source assessment is not affected.");
     deleteConfirmMessage = lines.join("\n");
   }
 

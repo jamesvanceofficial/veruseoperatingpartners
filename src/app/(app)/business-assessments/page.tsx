@@ -5,7 +5,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listOrgOptions } from "@/modules/organizations/data";
 import { listAssessments } from "@/modules/assessments/data";
@@ -18,6 +18,7 @@ export default async function BusinessAssessmentsPage({
 }: {
   searchParams: Promise<{ org?: string; type?: string; status?: string }>;
 }) {
+  await requireStaffPage();
   const params = await searchParams;
 
   const user = await getSessionUser();

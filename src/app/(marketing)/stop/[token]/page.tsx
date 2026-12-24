@@ -10,7 +10,7 @@ export const metadata = {
 export default async function StopPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   return (
-    <BookingStage title="Stop our follow-up email." lead="This ends our automatic follow-up and missed-call email to your address. If you book a call yourself, you still get the email about that call.">
+    <BookingStage title="Stop our follow-up email." lead="This ends our automatic follow-up, proposal reminder and missed-call email to your address. If you book a call yourself, you still get the email about that call.">
       <StopEmails token={token} />
     </BookingStage>
   );

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getOrganizationOverview, getOrganizationDeletePreview } from "@/modules/organizations/data";
 import { ORG_TYPE_LABELS, ORG_STATUS_LABELS, HEALTH_LABELS } from "@/modules/organizations/labels";
@@ -23,6 +23,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default async function OrganizationOverviewPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const overview = await getOrganizationOverview(supabase, id);

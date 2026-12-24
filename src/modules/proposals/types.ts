@@ -6,6 +6,9 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 export const PAYMENT_TERMS = ["paid_in_full", "half_upfront"] as const;
 export type PaymentTerms = (typeof PAYMENT_TERMS)[number];
 
+/** What it was generated from. */
+export type ProposalSource = "full_assessment" | "free_assessment";
+
 export type Proposal = {
   id: string;
   org_id: string;
@@ -41,6 +44,18 @@ export type Proposal = {
   accepted_at: string | null;
   declined_at: string | null;
   decline_reason: string | null;
+  source: ProposalSource;
+  /** What was said on the results call, shown to the client. */
+  call_notes_text: string | null;
+  /** Who the reminders and the confirmation go to. */
+  client_name: string | null;
+  client_email: string | null;
+  /** A link the owner made in Stripe and pasted in. COMPASS never creates one. */
+  payment_link: string | null;
+  stop_token: string;
+  kickoff_task_id: string | null;
+  /** Set once everything that follows an answer has been done (see afterAnswer.ts). */
+  answered_done_at: string | null;
   share_token: string | null;
   share_token_expires_at: string | null;
   share_token_revoked_at: string | null;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge } from "@/shared/ui/Badge";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { Table } from "@/shared/ui/Table";
 import type { Catalog, Match } from "../attribution";
@@ -58,7 +59,7 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
               <span className="text-[var(--muted)]">Not finished</span>
             ),
         },
-        { key: "step", header: "Step", sort: (l) => currentStep(l), render: (l) => currentStep(l) },
+        { key: "step", header: "Step", sort: (l) => (l.disqualified ? "Disqualified" : currentStep(l)), render: (l) => (l.disqualified ? <div><Badge tone="red">Disqualified</Badge><Under>{currentStep(l)}</Under></div> : currentStep(l)) },
         {
           key: "next",
           header: "Next automatic action",

@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { getProposalByToken } from "@/modules/proposals/data";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
-import { ProposalAcceptDeclineWidget } from "@/modules/proposals/ProposalAcceptDeclineWidget";
+import { AcceptedNotice, ProposalAcceptDeclineWidget } from "@/modules/proposals/ProposalAcceptDeclineWidget";
 import { OwnerZone } from "@/shared/ui/OwnerZone";
 import { loadOwnerZone } from "@/shared/ownerTimeServer";
 import { PrintButton } from "@/shared/ui/PrintButton";
 
-export const metadata: Metadata = { title: "Proposal | VERUS", robots: { index: false } };
+export const metadata: Metadata = { title: "Proposal | VERUS", robots: { index: false }, referrer: "no-referrer" };
 
 // Public, unauthenticated — same pattern as /assessment/[token]. The
 // token, resolved once by getProposalByToken (which already checks
@@ -52,9 +52,7 @@ export default async function PublicProposalPage({ params }: { params: Promise<{
             <ProposalAcceptDeclineWidget token={token} />
           </div>
         ) : proposal.status === "accepted" ? (
-          <div className="no-print rounded-[var(--radius-sm)] border border-[var(--hairline)] px-4 py-3 text-center text-[14px] text-[var(--muted)]">
-            This proposal has been accepted.
-          </div>
+          <AcceptedNotice paymentUrl={proposal.payment_link} />
         ) : proposal.status === "declined" ? (
           <div className="no-print rounded-[var(--radius-sm)] border border-[var(--hairline)] px-4 py-3 text-center text-[14px] text-[var(--muted)]">
             This proposal has been declined.

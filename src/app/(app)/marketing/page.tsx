@@ -42,6 +42,8 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
     { label: "Link clicks", value: meta ? formatNumber(t.linkClicks) : none, rate: meta ? of(t.linkClicks, t.impressions, "impressions") : null },
     { label: "Visitors", value: formatNumber(t.visitors), rate: meta ? of(a.visitors, t.linkClicks, "link clicks") : null, ads: a.visitors },
     { label: "Leads", value: formatNumber(t.leads), rate: of(t.leads, t.visitors, "visitors"), ads: a.leads },
+    { label: "Disqualified", value: formatNumber(t.disqualified), rate: of(t.disqualified, t.leads, "leads"), ads: a.disqualified },
+    { label: "Qualified leads", value: formatNumber(t.qualified), rate: of(t.qualified, t.leads, "leads"), ads: a.qualified },
     { label: "Assessments finished", value: formatNumber(t.finished), rate: of(t.finished, t.leads, "leads"), ads: a.finished },
     { label: "Calls booked", value: formatNumber(t.booked), rate: of(t.booked, t.finished, "finished"), ads: a.booked },
     { label: "Calls held", value: formatNumber(t.held), rate: of(t.held, t.booked, "booked"), ads: a.held },
@@ -49,7 +51,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
     { label: "New clients", value: formatNumber(t.clients), rate: of(t.clients, t.proposals, "proposals"), ads: a.clients },
     { label: "New monthly revenue", value: money(t.monthly, "USD"), rate: t.clients ? `${money(t.monthly / t.clients, "USD")} per client` : null },
   ];
-  const costs: [string, number][] = [["click", t.linkClicks], ["lead", a.leads], ["finished assessment", a.finished], ["booked call", a.booked], ["held call", a.held], ["client", a.clients]];
+  const costs: [string, number][] = [["click", t.linkClicks], ["lead, all leads", a.leads], ["qualified lead", a.qualified], ["finished assessment", a.finished], ["booked call", a.booked], ["held call", a.held], ["client", a.clients]];
   const points = trend(report, ctx.range);
 
   return (
@@ -59,8 +61,8 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
       <Panel title="Funnel" note={`Everyone who came to the site ${inPeriod(ctx.period)}. "From ads" is how many of them came from one of your ads or campaigns.`}>
         <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:flex sm:gap-0 sm:overflow-x-auto sm:pb-3" tabIndex={0} aria-label="Funnel, left to right">
           {steps.map((s) => (
-            <li key={s.label} className="flex min-w-0 flex-col gap-1 sm:min-w-[96px] sm:flex-1 sm:border-l sm:border-[var(--hairline)] sm:px-2.5 sm:first:border-0 sm:first:pl-0">
-              <span className="text-[14px] leading-tight text-[var(--muted)] sm:min-h-[3.9em]">{s.label}</span>
+            <li key={s.label} className="flex min-w-0 flex-col gap-1 sm:min-w-[82px] sm:flex-1 sm:border-l sm:border-[var(--hairline)] sm:px-2 sm:first:border-0 sm:first:pl-0">
+              <span className="text-[14px] leading-tight text-[var(--muted)] sm:min-h-[3.9em] sm:text-[13px]">{s.label}</span>
               <span className="text-[28px] sm:text-[clamp(20px,1.7vw,28px)] font-bold leading-none tracking-[-0.03em] tabular-nums">{s.value}</span>
               <span className="text-[14px] leading-snug text-[var(--muted)]">{s.rate ?? " "}</span>
               {s.ads !== undefined ? <span className="text-[14px] leading-snug text-[var(--muted)]">{formatNumber(s.ads)} from ads</span> : null}
@@ -71,7 +73,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
 
       <Panel title="Cost" note="Ad spend divided by the people who came from ads.">
         {meta ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-7">
             {costs.map(([label, n]) => (
               <div key={label} className="flex flex-col-reverse justify-end gap-1">
                 <dd className="text-[24px] font-bold leading-none tracking-[-0.03em] tabular-nums">{money(per(t.spend, n), cur)}</dd>

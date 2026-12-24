@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { PageShell } from "@/shared/ui/PageShell";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getProjectDetail } from "@/modules/projects/data";
 import { listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
@@ -9,6 +9,7 @@ import { listBuildPackageOptions, listPhaseOptions } from "@/modules/buildPackag
 import { ProjectForm } from "@/modules/projects/ProjectForm";
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
 
   const user = await getSessionUser();

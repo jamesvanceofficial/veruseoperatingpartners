@@ -7,10 +7,10 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { Input, Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listOrganizations } from "@/modules/organizations/data";
-import { ORG_TYPES, ORG_TYPE_LABELS, ORG_STATUSES, ORG_STATUS_LABELS, HEALTH_LABELS } from "@/modules/organizations/labels";
+import { ORG_TYPES, ORG_TYPE_LABELS, HEALTH_LABELS } from "@/modules/organizations/labels";
 import { formatCurrency } from "@/shared/format";
 import type { OrganizationListRow } from "@/modules/organizations/types";
 
@@ -19,6 +19,7 @@ export default async function OrganizationsPage({
 }: {
   searchParams: Promise<{ q?: string; type?: string; status?: string }>;
 }) {
+  await requireStaffPage();
   const params = await searchParams;
 
   const user = await getSessionUser();
@@ -44,6 +45,8 @@ export default async function OrganizationsPage({
       render: (row) => (
         <Link href={`/organizations/${row.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent-text)]">
           {row.name}
+          {row.isDemo ? <span className="ml-2"><Badge tone="yellow">Demo</Badge></span> : null}
+          {row.status === "inactive" ? <span className="ml-2"><Badge>Inactive</Badge></span> : null}
         </Link>
       ),
     },
@@ -79,12 +82,9 @@ export default async function OrganizationsPage({
             ))}
           </Select>
           <Select name="status" defaultValue={params.status ?? ""}>
-            <option value="">All statuses</option>
-            {ORG_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {ORG_STATUS_LABELS[s]}
-              </option>
-            ))}
+            <option value="">Active companies</option>
+            <option value="inactive">Inactive companies</option>
+            <option value="all">Active and inactive</option>
           </Select>
           <Button type="submit" variant="secondary">
             Filter
@@ -109,7 +109,7 @@ export default async function OrganizationsPage({
         />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={hasFilters ? "No organizations match your filters" : "No organizations yet"}
+          title={hasFilters ? "No organizations match your filters" : "No active organizations"}
           description={hasFilters ? "Try a different search or clear your filters." : "Add the first company VERUS is working with."}
           actionLabel={!hasFilters && canCreate ? "Add a company" : undefined}
           actionHref="/organizations/new"

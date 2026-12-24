@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { listTickets } from "@/modules/support/data";
 import { TicketListTable } from "@/modules/support/TicketListTable";
@@ -5,6 +6,7 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 import { EmptyState } from "@/shared/ui/EmptyState";
 
 export default async function OrganizationSupportTicketsPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const rows = await listTickets(supabase, { orgId: id });

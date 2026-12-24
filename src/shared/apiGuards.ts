@@ -5,8 +5,7 @@ import type { Profile } from "@/shared/roles";
 
 /**
  * The standing pattern for every mutation route: get session → look up
- * profiles.role → reject before doing anything with the admin client. See
- * /api/settings/brand-logo/route.ts, the original example this factors out.
+ * profiles.role → reject before doing anything with the admin client.
  */
 export async function requireStaff(): Promise<{ ok: true; userId: string } | { ok: false; response: NextResponse }> {
   const user = await getSessionUser();

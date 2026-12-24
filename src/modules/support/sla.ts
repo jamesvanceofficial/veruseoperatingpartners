@@ -1,67 +1,62 @@
 import type { SupportTier } from "@/modules/assessments/buildTiers";
+import { addBusinessDays, isBusinessDay } from "@/modules/automation/businessDays";
+import { dateIn, zonedToUtc } from "@/modules/automation/time";
+import { DEFAULT_ZONE } from "@/shared/ownerTime";
 
-const BUSINESS_DAY_END_HOUR = 17;
+/** Support is measured in VERUS's own business hours: 9 AM to 5 PM Eastern, Monday to Friday, never on a federal holiday. */
+const ZONE = DEFAULT_ZONE;
+const OPENS = 9;
+const CLOSES = 17;
+const HOUR = 60 * 60_000;
 
-function isWeekend(date: Date): boolean {
-  const day = date.getDay();
-  return day === 0 || day === 6;
-}
+const at = (date: string, hour: number): Date => {
+  const [y, m, d] = date.split("-").map(Number);
+  return zonedToUtc(y, m, d, hour, 0, ZONE)!;
+};
 
-function atHour(date: Date, hour: number): Date {
-  const d = new Date(date);
-  d.setHours(hour, 0, 0, 0);
-  return d;
-}
-
-/** Walks forward one calendar day at a time, skipping weekends, until `days` business days have passed. */
-function addBusinessDays(from: Date, days: number): Date {
-  const d = new Date(from);
-  let remaining = days;
-  while (remaining > 0) {
-    d.setDate(d.getDate() + 1);
-    if (!isWeekend(d)) remaining--;
+/** Adds business time, carrying what is left of it into the next business day. */
+function addBusinessHours(from: Date, hours: number): Date {
+  let date = dateIn(from, ZONE);
+  let left = hours * HOUR;
+  for (;;) {
+    if (isBusinessDay(date)) {
+      const start = Math.max(from.getTime(), at(date, OPENS).getTime());
+      const room = at(date, CLOSES).getTime() - start;
+      if (room >= left) return new Date(start + left);
+      if (room > 0) left -= room;
+    }
+    date = addBusinessDays(date, 1);
   }
-  return d;
-}
-
-/** The end of the next business day on/after `from` — `from` itself if it's already a weekday and this is "same business day". */
-function endOfBusinessDay(from: Date, rollToNextIfWeekend: boolean): Date {
-  if (isWeekend(from) && rollToNextIfWeekend) {
-    const next = addBusinessDays(from, 1);
-    return atHour(next, BUSINESS_DAY_END_HOUR);
-  }
-  return atHour(from, BUSINESS_DAY_END_HOUR);
 }
 
 /**
  * A ticket's response-due timestamp, computed once at creation from the
- * org's support tier — see each tier's `responseTime` label in
- * buildTiers.ts, which this must stay consistent with:
+ * company's support tier. Must match each tier's `responseTime` in
+ * buildTiers.ts:
  *   base: "2 business days", growth: "Next business day",
- *   pro: "Same business day", enterprise: "Same day, with a dedicated
- *   contact" (tighter than pro's own same-day promise — a flat 4-hour
- *   window rather than end-of-day, since "dedicated contact" implies
- *   faster than the general same-day tier below it), custom: "Defined
- *   per engagement" (no fixed SLA — returns null).
+ *   pro: "Same business day" (the next one when it arrives after 5 PM or on
+ *   a day off), enterprise: "Same day, with a dedicated contact" (4 business
+ *   hours), custom: "Defined per engagement" (null: no fixed promise).
  */
 export function computeResponseDueDate(tier: SupportTier | null, createdAt: Date): Date | null {
+  const today = dateIn(createdAt, ZONE);
   switch (tier) {
     case "base":
-      return endOfBusinessDay(addBusinessDays(createdAt, 2), false);
+      return at(addBusinessDays(today, 2), CLOSES);
     case "growth":
-      return endOfBusinessDay(addBusinessDays(createdAt, 1), false);
+      return at(addBusinessDays(today, 1), CLOSES);
     case "pro":
-      return endOfBusinessDay(createdAt, true);
-    case "enterprise": {
-      const due = new Date(createdAt);
-      due.setHours(due.getHours() + 4);
-      return due;
-    }
-    case "custom":
-    case null:
+      return isBusinessDay(today) && createdAt < at(today, CLOSES) ? at(today, CLOSES) : at(addBusinessDays(today, 1), CLOSES);
+    case "enterprise":
+      return addBusinessHours(createdAt, 4);
     default:
       return null;
   }
+}
+
+/** When a ticket counts as resolved: closing a resolved one keeps the day it was resolved; reopening clears it. */
+export function resolvedAtFor(status: string, current: string | null, now: Date): string | null {
+  return status === "resolved" || status === "closed" ? (current ?? now.toISOString()) : null;
 }
 
 export type SlaState = { kind: "no_sla" } | { kind: "met" } | { kind: "overdue"; overdueBy: string } | { kind: "due_soon"; dueIn: string } | { kind: "on_track"; dueIn: string };

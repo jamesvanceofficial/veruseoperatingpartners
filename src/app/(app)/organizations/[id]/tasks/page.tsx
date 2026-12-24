@@ -1,5 +1,5 @@
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listTasks } from "@/modules/tasks/data";
 import { TaskListTable } from "@/modules/tasks/TaskListTable";
@@ -7,6 +7,7 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 import { EmptyState } from "@/shared/ui/EmptyState";
 
 export default async function OrganizationTasksPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const rows = await listTasks(supabase, { orgId: id });

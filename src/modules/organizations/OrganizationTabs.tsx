@@ -5,13 +5,13 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/shared/ui/cn";
 import { visibleTabs } from "./tabs";
 
-export function OrganizationTabs({ orgId, staff }: { orgId: string; staff: boolean }) {
+export function OrganizationTabs({ orgId }: { orgId: string }) {
   const pathname = usePathname();
   const base = `/organizations/${orgId}`;
 
   return (
     <nav aria-label="Company sections" className="-mx-1 flex gap-1 overflow-x-auto border-b border-[var(--hairline)] px-1 pb-px">
-      {visibleTabs(staff).map((tab) => {
+      {visibleTabs().map((tab) => {
         const href = tab.slug ? `${base}/${tab.slug}` : base;
         const active = pathname === href;
         return (

@@ -9,7 +9,7 @@ import type { AutomationSettings } from "../automation/settings";
 import type { MarketingLead, MarketingReport, MetaAd, ReportPerson } from "./types";
 
 const ad = (id: string, campaignId: string, over: Partial<MetaAd> = {}): MetaAd => ({ id, name: `Ad ${id}`, status: "ACTIVE", campaignId, adSetId: `s-${campaignId}`, thumbnail: null, spend: 0, impressions: 0, clicks: 0, linkClicks: 0, metaLeads: 0, ...over });
-const person = (id: string, over: Partial<ReportPerson> = {}): ReportPerson => ({ id, utmCampaign: null, utmContent: null, steps: {}, answers: [], score: null, band: null, leadDay: null, monthly: 0, categories: [], ...over });
+const person = (id: string, over: Partial<ReportPerson> = {}): ReportPerson => ({ id, utmCampaign: null, utmContent: null, steps: {}, answers: [], score: null, band: null, leadDay: null, disqualified: false, monthly: 0, categories: [], ...over });
 const report = (over: Partial<MarketingReport> = {}): MarketingReport => ({ visitors: [], people: [], campaigns: [], adSets: [], ads: [], spendByDay: [], ...over });
 const RANGE = { from: "2026-12-01", to: "2026-12-31" };
 
@@ -103,7 +103,7 @@ const ago = (h: number) => new Date(NOW - h * H).toISOString();
 const S = { reminders_enabled: true, reminder_first_hours: 24, reminder_second_hours: 1, followup_enabled: true, followup_first_days: 1, followup_second_days: 3, followup_third_days: 7 } as AutomationSettings;
 const lead = (over: Partial<MarketingLead> = {}): MarketingLead => ({
   id: "l", orgId: "o", opportunityId: "op", origin: "contact_form", name: "A", company: "B", email: "a@example.com", phone: null, createdAt: ago(30), source: null, utmSource: null, utmCampaign: null, utmContent: null,
-  stage: "lead", orgNotes: null, hasNewer: false, stopped: false, steps: { form_submitted: "x" }, assessment: { id: "as", score: 50, band: "B", completedAt: ago(30) }, bookings: [], emails: [], ...over,
+  disqualified: false, lostReason: null, stage: "lead", orgNotes: null, hasNewer: false, stopped: false, steps: { form_submitted: "x" }, assessment: { id: "as", score: 50, band: "B", completedAt: ago(30) }, bookings: [], emails: [], ...over,
 });
 const booking = (startsInHours: number, over = {}) => ({ id: "b", meetingId: "m", status: "booked" as const, startsAt: ago(-startsInHours), endsAt: ago(-startsInHours - 0.5), timeSetAt: ago(200), heldAt: null, missedAt: null, ...over });
 const email = (kind: string, status: "queued" | "sent" | "failed" | "stopped" = "sent", over = {}) => ({ id: kind, kind, audience: "visitor" as const, subject: "s", status, bookingId: null, createdAt: ago(5), sentAt: null, notBefore: null, ...over });

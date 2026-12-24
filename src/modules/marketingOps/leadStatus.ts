@@ -2,6 +2,8 @@
 // rules in automation/job.ts and isStillWaiting() in automation/leads.ts:
 // change them together.
 import type { AutomationSettings } from "../automation/settings";
+import { STAGE_LABELS, type PipelineStage } from "../opportunities/labels";
+import { FOLLOW_UP_STAGES } from "../opportunities/moves";
 import { FUNNEL_STEPS } from "./funnel";
 import type { LeadBooking, MarketingLead, Step } from "./types";
 
@@ -31,7 +33,7 @@ export type FollowUp = { step: 1 | 2 | 3; at: number };
 
 /** The next no-booking follow-up that will really go out, or null. */
 export function nextFollowUp(lead: MarketingLead, s: Sequences, now: number): FollowUp | null {
-  if (!s.followup_enabled || !lead.opportunityId || lead.stage !== "lead" || lead.hasNewer || lead.stopped || lead.bookings.length > 0) return null;
+  if (!s.followup_enabled || !lead.opportunityId || !FOLLOW_UP_STAGES.includes(lead.stage ?? "") || lead.hasNewer || lead.stopped || lead.bookings.length > 0) return null;
   const created = Date.parse(lead.createdAt);
   for (const [i, days] of [s.followup_first_days, s.followup_second_days, s.followup_third_days].entries()) {
     const at = created + days * DAY;
@@ -72,7 +74,8 @@ export function nextAction(lead: MarketingLead, s: Sequences, now: number): Next
 
 function whyNothing(lead: MarketingLead, s: Sequences): string {
   if (lead.steps.client_won) return "They're a client.";
-  if (lead.stage && lead.stage !== "lead") return "Their deal has left the Lead stage.";
+  if (lead.disqualified) return "They are disqualified.";
+  if (lead.stage && !FOLLOW_UP_STAGES.includes(lead.stage)) return `Their deal is at ${STAGE_LABELS[lead.stage as PipelineStage] ?? "a later stage"}.`;
   if (lead.hasNewer) return "They sent a newer form.";
   if (lead.stopped) return "They asked for no more follow-up email.";
   if (lead.bookings.length) return "They have booked before.";
@@ -91,11 +94,15 @@ export const LEAD_FILTERS = [
   { key: "not-booked", label: "Finished, not booked" },
   { key: "booked", label: "Booked" },
   { key: "no-show", label: "No-show" },
+  { key: "qualified", label: "Qualified" },
+  { key: "disqualified", label: "Disqualified" },
 ] as const;
 
 export function passesFilter(lead: MarketingLead, filter: string): boolean {
   if (filter === "not-booked") return Boolean(lead.assessment) && !lead.bookings.some((b) => b.status === "booked");
   if (filter === "booked") return lead.bookings.some((b) => b.status === "booked") && !isNoShow(lead);
   if (filter === "no-show") return isNoShow(lead);
+  if (filter === "qualified") return !lead.disqualified;
+  if (filter === "disqualified") return lead.disqualified;
   return true;
 }

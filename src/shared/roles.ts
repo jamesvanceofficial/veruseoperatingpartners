@@ -11,4 +11,6 @@ export type Profile = {
   email: string | null;
   role: Role;
   org_id: string | null;
+  /** Set when staff removed this login. getMyProfile() then treats it as no profile at all. */
+  access_removed_at?: string | null;
 };

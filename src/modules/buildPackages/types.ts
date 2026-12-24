@@ -1,4 +1,4 @@
-import type { BuildTier } from "@/modules/assessments/buildTiers";
+import type { BuildTier, SupportTier } from "@/modules/assessments/buildTiers";
 import type { BuildPackageStatus, ScopeItemStatus, ScopeCategory, PaymentStatus } from "./labels";
 
 export type BuildPackage = {
@@ -6,6 +6,9 @@ export type BuildPackage = {
   org_id: string;
   opportunity_id: string | null;
   assessment_id: string | null;
+  proposal_id: string | null;
+  /** The monthly plan the client signed for; null on a package made straight from an assessment. */
+  support_tier: SupportTier | null;
   tier: BuildTier;
   status: BuildPackageStatus;
   price: number | null;

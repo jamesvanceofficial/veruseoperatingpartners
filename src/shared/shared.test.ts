@@ -7,7 +7,6 @@ import { isBrokenRecordPath, isPublicPath } from "./publicPaths";
 import { sortRows } from "./ui/tableSort";
 import { amount, day, firstProblem, safeNext, text } from "./validate";
 import { dayBounds } from "../modules/dashboard/data";
-import { visibleTabs } from "../modules/organizations/tabs";
 import { hasBusinessProfile } from "../modules/assessments/profileData";
 
 const NOW = new Date("2026-12-24T18:30:00Z");
@@ -70,10 +69,10 @@ test("access: an impossible record id is not found", () => {
   for (const p of ["/projects", "/projects/new", "/subscriptions/stripe", "/projects/00000000-0000-4000-8000-000000000000"]) assert.ok(!isBrokenRecordPath(p), p);
 });
 
-test("menu: clients never see a staff section; empty sections sit last in one group", () => {
-  const client = navFor("client_owner").map((e) => e.key);
-  for (const k of ["marketing", "crm-pipeline", "proposals", "settings", "kpis", "client-health"]) assert.ok(!client.includes(k), k);
-  assert.deepEqual(navFor(null).map((e) => e.key), client);
+test("menu: a client gets four entries, a login with no access gets none; empty sections sit last in one group", () => {
+  for (const role of ["client_owner", "client_user"]) assert.deepEqual(navFor(role).map((e) => e.label), ["Home", "Projects", "Meetings", "Support"]);
+  assert.deepEqual(navFor(null), []);
+  assert.equal(navFor("verus_staff"), NAV_REGISTRY);
   const groups = NAV_REGISTRY.map((e) => e.group);
   assert.ok(groups.slice(groups.indexOf(NOT_BUILT_GROUP)).every((g) => g === NOT_BUILT_GROUP));
 });
@@ -83,12 +82,6 @@ test("menu: the longest match is the one marked", () => {
   assert.equal(activeKey(NAV_REGISTRY, "/marketing"), "marketing");
   assert.equal(activeKey(NAV_REGISTRY, "/projects/1/edit"), "projects");
   assert.equal(activeKey(NAV_REGISTRY, "/nowhere"), null);
-});
-
-test("company tabs: deals are for staff only", () => {
-  const slugs = (staff: boolean) => visibleTabs(staff).map((t) => t.slug);
-  assert.ok(slugs(true).includes("opportunities"));
-  assert.ok(!slugs(false).includes("opportunities"));
 });
 
 test("tables: blanks go last both ways, numbers sort as numbers", () => {

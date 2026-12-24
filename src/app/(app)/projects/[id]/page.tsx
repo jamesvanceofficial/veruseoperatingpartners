@@ -1,7 +1,8 @@
+import { ClientProject } from "@/modules/clientPortal/screens";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, getViewer, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getProjectDetail, getProjectDeletePreview } from "@/modules/projects/data";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONE, PRIORITY_LABELS, PRIORITY_TONE } from "@/modules/projects/labels";
@@ -25,6 +26,9 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { clientOrgId } = await getViewer();
+  if (clientOrgId) return <ClientProject orgId={clientOrgId} id={id} />;
+  await requireStaffPage();
   const supabase = await createServerSupabase();
   const detail = await getProjectDetail(supabase, id);
   if (!detail) notFound();

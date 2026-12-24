@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
+import { finishAnswer } from "@/modules/proposals/afterAnswer";
 import { getProposalByToken, recordProposalDecline } from "@/modules/proposals/data";
 import { emptyToNull } from "@/shared/format";
 
@@ -12,14 +13,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (proposal.status === "accepted") return NextResponse.json({ error: "This proposal has already been accepted." }, { status: 400 });
   if (proposal.status === "declined") return NextResponse.json({ error: "This proposal was already declined." }, { status: 400 });
 
+  if (proposal.status !== "sent") return NextResponse.json({ error: "This proposal isn't ready to answer yet." }, { status: 400 });
+
   const body = await request.json().catch(() => null);
-  const reason = emptyToNull(body?.reason);
+  const reason = emptyToNull(body?.reason)?.slice(0, 2000) ?? null;
 
   try {
-    await recordProposalDecline(admin, proposal.id, reason);
-    return NextResponse.json({ data: { ok: true } });
+    if (!(await recordProposalDecline(admin, proposal.id, reason))) return NextResponse.json({ error: "This proposal has already been answered. Reload the page to see it." }, { status: 409 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to record the decline.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[proposals] decline not saved:", err instanceof Error ? err.message : JSON.stringify(err));
+    return NextResponse.json({ error: "We couldn't record that. Please try again." }, { status: 500 });
   }
+  after(() => finishAnswer(admin, proposal.id).catch((err) => console.error("[proposals] decline steps failed:", err instanceof Error ? err.message : JSON.stringify(err))));
+  return NextResponse.json({ data: { ok: true } });
 }

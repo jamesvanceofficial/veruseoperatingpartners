@@ -1,3 +1,4 @@
+import { ClientTicketPage } from "@/modules/clientPortal/screens";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/shared/ui/Card";
@@ -6,7 +7,7 @@ import { Stat } from "@/shared/ui/Stat";
 import { DangerZone } from "@/shared/ui/DangerZone";
 import { formatDateTime } from "@/shared/format";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, getViewer, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { getTicketDetail, getTicketDeletePreview, listStaffOptions } from "@/modules/support/data";
 import { STATUS_LABELS, STATUS_TONE, PRIORITY_LABELS, PRIORITY_TONE } from "@/modules/support/labels";
@@ -17,6 +18,9 @@ import { TicketReplyForm } from "@/modules/support/TicketReplyForm";
 
 export default async function SupportTicketDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { clientOrgId } = await getViewer();
+  if (clientOrgId) return <ClientTicketPage orgId={clientOrgId} id={id} />;
+  await requireStaffPage();
 
   const user = await getSessionUser();
   if (!user) redirect(`/login?next=/support-tickets/${id}`);

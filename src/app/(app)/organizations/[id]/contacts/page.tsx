@@ -1,10 +1,11 @@
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listContacts } from "@/modules/organizations/data";
 import { ContactsPanel } from "@/modules/organizations/ContactsPanel";
 
 export default async function OrganizationContactsPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const contacts = await listContacts(supabase, id);

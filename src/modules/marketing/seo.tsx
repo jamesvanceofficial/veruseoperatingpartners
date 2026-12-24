@@ -1,7 +1,8 @@
+import { SITE_URL } from "./siteUrl";
 import type { Metadata } from "next";
 import { HERO, IDENTITY, SIX_LINES } from "./positioning";
 
-export const SITE_URL = "https://verusoperatingpartners.com";
+export { SITE_URL };
 const ORG_ID = `${SITE_URL}/#organization`;
 
 /**

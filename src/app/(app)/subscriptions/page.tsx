@@ -4,7 +4,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 import { LinkButton } from "@/shared/ui/LinkButton";
-import { getViewer } from "@/shared/session";
+import { getViewer, requireStaffPage } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { listSubscriptions } from "@/modules/subscriptions/data";
 import { SUBSCRIPTION_STATUSES, type SubscriptionStatus } from "@/modules/subscriptions/types";
@@ -13,6 +13,7 @@ import { SubscriptionListTable } from "@/modules/subscriptions/SubscriptionListT
 import { SUPPORT_TIERS, SUPPORT_TIER_INFO, type SupportTier } from "@/modules/assessments/buildTiers";
 
 export default async function SubscriptionsPage({ searchParams }: { searchParams: Promise<{ status?: string; tier?: string }> }) {
+  await requireStaffPage();
   const params = await searchParams;
   const { staff } = await getViewer();
   const status = SUBSCRIPTION_STATUSES.includes(params.status as SubscriptionStatus) ? (params.status as SubscriptionStatus) : undefined;

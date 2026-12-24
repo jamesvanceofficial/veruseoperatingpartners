@@ -1,42 +1,151 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
+import { ownerToday } from "@/shared/ownerTime";
 import { getAssessmentReport } from "@/modules/assessments/data";
-import { transitionStage } from "@/modules/opportunities/stageTransition";
-import { generateProposalContent, investmentNoteFor } from "./generate";
-import type { Proposal, ProposalListRow, ProposalDetail, ProposalStatus, PaymentTerms } from "./types";
+import { DEFAULT_SUPPORT_TIER_FOR_BUILD, type BuildTier, type SupportTier } from "@/modules/assessments/buildTiers";
+import { computeBuildRecommendation } from "@/modules/assessments/buildRecommendation";
+import type { AssessmentReport } from "@/modules/assessments/types";
+import { advanceDeal } from "@/modules/opportunities/stageTransition";
+import { getBuildPackageByAssessmentId } from "@/modules/buildPackages/data";
+import { basisFrom, followTiers, generateProposalContent, type ProposalBasis, type TieredValues } from "./generate";
+import { computePaymentSplit } from "./prices";
+import type { Proposal, ProposalSource, ProposalListRow, ProposalDetail, ProposalStatus, PaymentTerms } from "./types";
 
-function computePaymentSplit(buildPrice: number | null, terms: PaymentTerms): { deposit: number | null; balance: number | null } {
-  if (buildPrice === null) return { deposit: null, balance: null };
-  if (terms === "paid_in_full") return { deposit: buildPrice, balance: null };
-  const half = Math.round((buildPrice / 2) * 100) / 100;
-  return { deposit: half, balance: buildPrice - half };
-}
+/** Something staff can fix; the message is shown as it is. */
+export class ProposalError extends Error {}
 
-export async function createProposalFromAssessment(admin: SupabaseClient, assessmentId: string, preparedBy: string | null): Promise<{ id: string }> {
+export async function createProposalFromAssessment(admin: SupabaseClient, assessmentId: string, preparedBy: string | null, dealId?: string): Promise<{ id: string }> {
   const { data: assessment, error: assessmentError } = await admin
     .from("assessments")
     .select("assessment_type, status, opportunity_id")
     .eq("id", assessmentId)
     .maybeSingle();
   if (assessmentError) throw assessmentError;
-  if (!assessment) throw new Error("Assessment not found.");
+  if (!assessment) throw new ProposalError("Assessment not found.");
   if (assessment.assessment_type !== "full" || assessment.status !== "completed") {
-    throw new Error("A proposal can only be generated from a completed Full Assessment.");
+    throw new ProposalError("A proposal can only be generated from a completed Full Assessment.");
   }
 
   const report = await getAssessmentReport(admin, assessmentId);
-  if (!report) throw new Error("Could not load this assessment's report.");
+  if (!report) throw new ProposalError("Could not load this assessment's report.");
+  return insertProposal(admin, { report, source: "full_assessment", opportunityId: (assessment.opportunity_id as string | null) ?? dealId ?? null, preparedBy });
+}
 
-  const content = generateProposalContent(report);
+/**
+ * Stage 58 — straight from the results call. Uses the deal's finished free
+ * assessment, or its completed full Business Assessment when there is one.
+ */
+export async function createProposalFromDeal(admin: SupabaseClient, opportunityId: string, preparedBy: string | null): Promise<{ id: string }> {
+  const { data: deal, error } = await admin.from("opportunities").select("id, org_id").eq("id", opportunityId).maybeSingle();
+  if (error) throw error;
+  if (!deal) throw new ProposalError("Deal not found.");
+  const assessment = await finishedAssessment(admin, deal as { id: string; org_id: string });
+  if (!assessment) throw new ProposalError("This deal has no finished assessment yet. The proposal is written from their free assessment.");
+  if (assessment.type === "full") return createProposalFromAssessment(admin, assessment.id, preparedBy, opportunityId);
+
+  const [report, org, call] = await Promise.all([
+    getAssessmentReport(admin, assessment.id),
+    admin.from("organizations").select("annual_revenue_estimate, employee_count_estimate, location_count").eq("id", deal.org_id).maybeSingle(),
+    admin.from("meetings").select("notes").eq("opportunity_id", opportunityId).eq("meeting_type", "discovery_call").is("cancelled_at", null).not("notes", "is", null).order("scheduled_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (!report) throw new ProposalError("Could not load this deal's free assessment.");
+  if (org.error) throw org.error;
+  if (call.error) throw call.error;
+  return insertProposal(admin, {
+    report,
+    source: "free_assessment",
+    opportunityId,
+    preparedBy,
+    tiers: tiersForFreeAssessment(report, org.data),
+    callNotes: (call.data?.notes as string | null)?.trim() || null,
+  });
+}
+
+/** The recommendation logic where the company's size is known; otherwise Foundation Build with its paired support tier. */
+export function tiersForFreeAssessment(
+  report: Pick<AssessmentReport, "orgName" | "categoryScores"> & { assessment: Pick<AssessmentReport["assessment"], "enterprise_score"> },
+  org: { annual_revenue_estimate: number | null; employee_count_estimate: number | null; location_count: number | null } | null
+): { buildTier: BuildTier; supportTier: SupportTier } {
+  if (!org || (org.annual_revenue_estimate === null && org.employee_count_estimate === null)) return { buildTier: "foundation", supportTier: DEFAULT_SUPPORT_TIER_FOR_BUILD.foundation };
+  const { buildTier, supportTier } = computeBuildRecommendation({
+    orgName: report.orgName,
+    enterpriseScore: report.assessment.enterprise_score ?? 0,
+    categoryScores: report.categoryScores,
+    annualRevenueEstimate: org.annual_revenue_estimate,
+    employeeCountEstimate: org.employee_count_estimate,
+    locationCount: org.location_count,
+    realRevenue: null,
+    netProfitMarginPct: null,
+    realHeadcount: null,
+    hasWebsite: null,
+    hasGoogleBusinessProfile: false,
+    hasPortalNeed: false,
+    automationTaskCount: 0,
+  });
+  return { buildTier, supportTier };
+}
+
+/** The assessment a deal's proposal is written from: this deal's own first, then its company's; a completed full one before a free one. */
+async function finishedAssessment(supabase: SupabaseClient, deal: { id: string; org_id: string }): Promise<{ id: string; type: "quick_scan" | "full" } | null> {
+  const { data, error } = await supabase.from("assessments").select("id, assessment_type, opportunity_id").eq("org_id", deal.org_id).eq("status", "completed").order("completed_at", { ascending: false });
+  if (error) throw error;
+  const rows = (data ?? []).filter((a) => a.opportunity_id === deal.id || a.opportunity_id === null || !(data ?? []).some((o) => o.opportunity_id === deal.id));
+  const pick = rows.find((a) => a.assessment_type === "full") ?? rows[0];
+  return pick ? { id: pick.id as string, type: pick.assessment_type as "quick_scan" | "full" } : null;
+}
+
+export type DealProposalState = { ready: boolean; latest: { id: string; status: ProposalStatus } | null };
+
+/** What the "Create proposal" control on a deal, lead or meeting shows. */
+export async function getDealProposalState(supabase: SupabaseClient, opportunityId: string): Promise<DealProposalState | null> {
+  const { data: deal, error } = await supabase.from("opportunities").select("id, org_id").eq("id", opportunityId).maybeSingle();
+  if (error) throw error;
+  if (!deal) return null;
+  const [assessment, latest] = await Promise.all([
+    finishedAssessment(supabase, deal as { id: string; org_id: string }),
+    supabase.from("proposals").select("id, status").eq("opportunity_id", opportunityId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (latest.error) throw latest.error;
+  return { ready: Boolean(assessment), latest: (latest.data as { id: string; status: ProposalStatus } | null) ?? null };
+}
+
+/** Who the proposal's email goes to: the person who filled in the form, else the deal's contact, else the company's. */
+async function recipientFor(admin: SupabaseClient, orgId: string, opportunityId: string | null): Promise<{ client_name: string | null; client_email: string | null }> {
+  if (opportunityId) {
+    const { data: lead, error } = await admin.from("leads").select("full_name, email").eq("opportunity_id", opportunityId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    if (lead) return { client_name: lead.full_name as string, client_email: lead.email as string };
+  }
+  const [deal, contacts] = await Promise.all([
+    opportunityId ? admin.from("opportunities").select("primary_contact_id").eq("id", opportunityId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    admin.from("contacts").select("id, full_name, email, is_primary").eq("org_id", orgId).not("email", "is", null).order("is_primary", { ascending: false }).order("created_at", { ascending: true }),
+  ]);
+  if (deal.error) throw deal.error;
+  if (contacts.error) throw contacts.error;
+  const rows = contacts.data ?? [];
+  const contact = rows.find((c) => c.id === deal.data?.primary_contact_id) ?? rows[0];
+  return { client_name: (contact?.full_name as string) ?? null, client_email: (contact?.email as string) ?? null };
+}
+
+async function insertProposal(
+  admin: SupabaseClient,
+  p: { report: AssessmentReport; source: ProposalSource; opportunityId: string | null; preparedBy: string | null; tiers?: { buildTier: BuildTier; supportTier: SupportTier }; callNotes?: string | null }
+): Promise<{ id: string }> {
+  const content = generateProposalContent(p.report, p.source, p.tiers);
   const { deposit, balance } = computePaymentSplit(content.buildPrice, "paid_in_full");
+  const recipient = await recipientFor(admin, p.report.assessment.org_id, p.opportunityId);
 
   const { data, error } = await admin
     .from("proposals")
     .insert({
-      org_id: report.assessment.org_id,
-      assessment_id: assessmentId,
-      opportunity_id: assessment.opportunity_id,
-      prepared_by: preparedBy,
+      org_id: p.report.assessment.org_id,
+      assessment_id: p.report.assessment.id,
+      opportunity_id: p.opportunityId,
+      prepared_by: p.preparedBy,
+      proposal_date: ownerToday(),
+      source: p.source,
+      call_notes_text: p.callNotes ?? null,
+      ...recipient,
       company_name: content.companyName,
       enterprise_score: content.enterpriseScore,
       band_label: content.bandLabel,
@@ -54,7 +163,7 @@ export async function createProposalFromAssessment(admin: SupabaseClient, assess
       support_tier: content.supportTier,
       support_price_label: content.supportPriceLabel,
       first_year_value: content.firstYearValue,
-      investment_notes: investmentNoteFor(content.supportTier),
+      investment_notes: content.investmentNotes,
       verus_responsibilities_text: content.verusResponsibilitiesText,
       client_responsibilities_text: content.clientResponsibilitiesText,
       next_steps_text: content.nextStepsText,
@@ -63,6 +172,12 @@ export async function createProposalFromAssessment(admin: SupabaseClient, assess
     .single();
   if (error) throw error;
   return { id: data.id as string };
+}
+
+/** What the tier-dependent text was written from, read back from the source assessment. Null when that is gone. */
+export async function basisOf(admin: SupabaseClient, proposal: Pick<Proposal, "assessment_id" | "source">): Promise<ProposalBasis | null> {
+  const report = proposal.assessment_id ? await getAssessmentReport(admin, proposal.assessment_id) : null;
+  return report ? basisFrom(report, proposal.source) : null;
 }
 
 export async function getProposalByAssessmentId(supabase: SupabaseClient, assessmentId: string): Promise<{ id: string } | null> {
@@ -128,9 +243,7 @@ export async function getProposalByToken(admin: SupabaseClient, token: string): 
   if (error) throw error;
   if (!data) return null;
   const proposal = data as Proposal;
-  if (proposal.share_token_revoked_at) return null;
-  if (proposal.share_token_expires_at && new Date(proposal.share_token_expires_at).getTime() < Date.now()) return null;
-  return proposal;
+  return linkWorks(proposal) ? proposal : null;
 }
 
 export type ProposalUpdateInput = Partial<{
@@ -154,7 +267,10 @@ export type ProposalUpdateInput = Partial<{
   verusResponsibilitiesText: string | null;
   clientResponsibilitiesText: string | null;
   nextStepsText: string | null;
-  status: ProposalStatus;
+  callNotesText: string | null;
+  clientName: string | null;
+  clientEmail: string | null;
+  paymentLink: string | null;
 }>;
 
 const FIELD_MAP: Record<string, string> = {
@@ -177,27 +293,46 @@ const FIELD_MAP: Record<string, string> = {
   verusResponsibilitiesText: "verus_responsibilities_text",
   clientResponsibilitiesText: "client_responsibilities_text",
   nextStepsText: "next_steps_text",
-  status: "status",
+  callNotesText: "call_notes_text",
+  clientName: "client_name",
+  clientEmail: "client_email",
+  paymentLink: "payment_link",
 };
 
 export async function updateProposal(admin: SupabaseClient, id: string, input: ProposalUpdateInput): Promise<void> {
-  const patch: Record<string, unknown> = {};
-  for (const [key, column] of Object.entries(FIELD_MAP)) {
-    const value = (input as Record<string, unknown>)[key];
-    if (value !== undefined) patch[column] = value;
-  }
+  const { data, error: readError } = await admin.from("proposals").select("*").eq("id", id).maybeSingle();
+  if (readError) throw readError;
+  if (!data) throw new ProposalError("Proposal not found.");
+  const current = data as Proposal;
 
-  // Payment terms changes recompute the split from whichever build price ends up in effect (the patch's own, or the current stored one).
-  if (input.paymentTerms !== undefined) {
-    patch.payment_terms = input.paymentTerms;
-    const effectivePrice = input.buildPrice !== undefined ? input.buildPrice : (await admin.from("proposals").select("build_price").eq("id", id).maybeSingle()).data?.build_price ?? null;
-    const { deposit, balance } = computePaymentSplit(effectivePrice, input.paymentTerms);
-    patch.deposit_amount = deposit;
-    patch.balance_amount = balance;
-  } else if (input.buildPrice !== undefined) {
-    const { data: current } = await admin.from("proposals").select("payment_terms").eq("id", id).maybeSingle();
-    const terms = (current?.payment_terms as PaymentTerms | undefined) ?? "paid_in_full";
-    const { deposit, balance } = computePaymentSplit(input.buildPrice, terms);
+  // Stage 58 — a new build size, support tier or price carries through to everything that depends on it.
+  const stored: TieredValues = {
+    buildTier: current.build_tier,
+    supportTier: current.support_tier,
+    buildPrice: current.build_price === null ? null : Number(current.build_price),
+    supportPriceLabel: current.support_price_label,
+    firstYearValue: current.first_year_value === null ? null : Number(current.first_year_value),
+    investmentNotes: current.investment_notes ?? "",
+    recommendationText: current.recommendation_text ?? "",
+    scopeOfWorkText: current.scope_of_work_text ?? "",
+    includedText: current.included_text ?? "",
+    excludedText: current.excluded_text ?? "",
+    timelineText: current.timeline_text ?? "",
+  };
+  const submitted = Object.fromEntries(Object.entries(stored).map(([key, value]) => {
+    const given = (input as Record<string, unknown>)[key];
+    return [key, given === undefined ? value : typeof value === "string" && given === null ? "" : given];
+  })) as TieredValues;
+  const changed = submitted.buildTier !== stored.buildTier || submitted.supportTier !== stored.supportTier || submitted.buildPrice !== stored.buildPrice;
+  const values: Record<string, unknown> = { ...input, ...(changed ? followTiers(await basisOf(admin, current), stored, submitted) : {}) };
+
+  const patch: Record<string, unknown> = {};
+  for (const [key, column] of Object.entries(FIELD_MAP)) if (values[key] !== undefined) patch[column] = values[key] === "" ? null : values[key];
+
+  if (input.paymentTerms !== undefined) patch.payment_terms = input.paymentTerms;
+  if (input.paymentTerms !== undefined || patch.build_price !== undefined) {
+    const price = patch.build_price !== undefined ? (patch.build_price as number | null) : stored.buildPrice;
+    const { deposit, balance } = computePaymentSplit(price, input.paymentTerms ?? current.payment_terms);
     patch.deposit_amount = deposit;
     patch.balance_amount = balance;
   }
@@ -207,33 +342,63 @@ export async function updateProposal(admin: SupabaseClient, id: string, input: P
   if (error) throw error;
 }
 
-export async function markProposalSent(admin: SupabaseClient, id: string): Promise<void> {
-  const { error } = await admin.from("proposals").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", id);
-  if (error) throw error;
-}
+const linkWorks = (p: Pick<Proposal, "share_token" | "share_token_revoked_at" | "share_token_expires_at">) =>
+  Boolean(p.share_token) && !p.share_token_revoked_at && (!p.share_token_expires_at || Date.parse(p.share_token_expires_at) > Date.now());
 
-/** Called from the public share-link page when a client accepts — also moves the linked opportunity to Build Package Sold, same stage a build package creation would move it to (a no-op if it's already there by the time one actually gets created). changedBy is null here since a client accepting has no staff profile. */
-export async function recordProposalAcceptance(admin: SupabaseClient, id: string, input: { signedName: string; signedTitle: string }): Promise<void> {
-  const { data: proposal, error: fetchError } = await admin.from("proposals").select("opportunity_id").eq("id", id).maybeSingle();
-  if (fetchError) throw fetchError;
-
+/** Starts the reminder clock, makes sure there is a private link to open, and moves the deal to Proposal sent. */
+export async function markProposalSent(admin: SupabaseClient, id: string, changedBy: string | null): Promise<void> {
+  const { data, error: readError } = await admin.from("proposals").select("*").eq("id", id).maybeSingle();
+  if (readError) throw readError;
+  if (!data) throw new ProposalError("Proposal not found.");
+  const proposal = data as Proposal;
+  if (proposal.status === "sent") return;
+  if (proposal.build_price === null) throw new ProposalError("Set a build price before sending this proposal.");
+  if (!linkWorks(proposal)) await generateProposalShareLink(admin, id, 30);
   const { error } = await admin
     .from("proposals")
-    .update({ status: "accepted", accepted_at: new Date().toISOString(), signed_name: input.signedName, signed_title: input.signedTitle })
+    .update({ status: "sent", sent_at: new Date().toISOString(), accepted_at: null, declined_at: null, decline_reason: null, signed_name: null, signed_title: null, answered_done_at: null })
     .eq("id", id);
   if (error) throw error;
-
-  if (proposal?.opportunity_id) {
-    const { data: opportunity } = await admin.from("opportunities").select("stage").eq("id", proposal.opportunity_id).maybeSingle();
-    if (opportunity) {
-      await transitionStage(admin, proposal.opportunity_id, opportunity.stage as string, "build_package_sold", null);
-    }
-  }
+  await advanceDeal(admin, proposal.opportunity_id, "proposal_sent", changedBy);
 }
 
-export async function recordProposalDecline(admin: SupabaseClient, id: string, reason: string | null): Promise<void> {
-  const { error } = await admin.from("proposals").update({ status: "declined", declined_at: new Date().toISOString(), decline_reason: reason }).eq("id", id);
+/** Back to a draft, by hand. Nothing already done after an answer is undone. */
+export async function returnProposalToDraft(admin: SupabaseClient, id: string): Promise<void> {
+  const { error } = await admin.from("proposals").update({ status: "draft", answered_done_at: null }).eq("id", id);
   if (error) throw error;
+}
+
+/**
+ * Records the answer. From the private link only a sent proposal can be
+ * answered, and only once: matching on the status means a double click or
+ * two open tabs can't both win. Returns false when it was already answered.
+ * What follows is done by finishAnswer() in afterAnswer.ts.
+ */
+export async function recordProposalAcceptance(admin: SupabaseClient, id: string, input: { signedName: string; signedTitle: string } | null): Promise<boolean> {
+  let query = admin
+    .from("proposals")
+    // The signed document's link goes in the confirmation email, so it stops expiring.
+    .update({ status: "accepted", accepted_at: new Date().toISOString(), declined_at: null, decline_reason: null, answered_done_at: null, share_token_expires_at: null, signed_name: input?.signedName ?? null, signed_title: input?.signedTitle || null })
+    .eq("id", id);
+  query = input ? query.eq("status", "sent") : query.neq("status", "accepted");
+  const { data, error } = await query.select("id");
+  if (error) throw error;
+  return Boolean(data?.length);
+}
+
+export async function recordProposalDecline(admin: SupabaseClient, id: string, reason: string | null, byStaff = false): Promise<boolean> {
+  let query = admin.from("proposals").update({ status: "declined", declined_at: new Date().toISOString(), decline_reason: reason, answered_done_at: null }).eq("id", id);
+  query = byStaff ? query.neq("status", "declined") : query.eq("status", "sent");
+  const { data, error } = await query.select("id");
+  if (error) throw error;
+  return Boolean(data?.length);
+}
+
+/** The build package an accepted proposal led to. */
+export async function getProposalPackage(supabase: SupabaseClient, proposal: Pick<Proposal, "id" | "assessment_id">): Promise<{ id: string } | null> {
+  const { data, error } = await supabase.from("build_packages").select("id").eq("proposal_id", proposal.id).maybeSingle();
+  if (error) throw error;
+  return (data as { id: string } | null) ?? (proposal.assessment_id ? getBuildPackageByAssessmentId(supabase, proposal.assessment_id) : null);
 }
 
 export async function generateProposalShareLink(admin: SupabaseClient, proposalId: string, expiresInDays: number | null): Promise<string> {

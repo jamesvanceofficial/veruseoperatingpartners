@@ -3,12 +3,11 @@ import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
-import { getProposalDetail, getProposalDeletePreview } from "@/modules/proposals/data";
+import { getProposalDetail, getProposalDeletePreview, getProposalPackage } from "@/modules/proposals/data";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/proposals/labels";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
 import { ProposalShareLinkPanel } from "@/modules/proposals/ProposalShareLinkPanel";
 import { MarkSentButton } from "@/modules/proposals/MarkSentButton";
-import { getBuildPackageByAssessmentId } from "@/modules/buildPackages/data";
 import { CreateBuildPackageButton } from "@/modules/buildPackages/CreateBuildPackageButton";
 import { Badge } from "@/shared/ui/Badge";
 import { Card } from "@/shared/ui/Card";
@@ -28,7 +27,7 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
 
-  const existingBuildPackage = proposal.assessment_id ? await getBuildPackageByAssessmentId(supabase, proposal.assessment_id) : null;
+  const existingBuildPackage = await getProposalPackage(supabase, proposal);
 
   const isActive = shareLinkActive(proposal);
 
@@ -65,20 +64,33 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         <ProposalShareLinkPanel proposalId={id} initialToken={proposal.share_token} initialExpiresAt={proposal.share_token_expires_at} initialActive={isActive} />
       ) : null}
 
+      {canEdit && (proposal.status === "draft" || proposal.status === "sent") ? (
+        <Card className="flex flex-col gap-2 text-[14px] leading-relaxed text-[var(--muted)]">
+          {proposal.status === "draft" ? <p>COMPASS does not email the proposal itself. Mark it as sent, then send the client the private link below.</p> : null}
+          <p>
+            {proposal.client_email ? <>Reminders and the signed confirmation go to <span className="text-[var(--text)]">{proposal.client_email}</span>.</> : <span className="text-[var(--yellow)]">No client email is set, so reminders and the confirmation can&apos;t be sent. Add one with Edit proposal.</span>}
+          </p>
+          <p>{proposal.payment_link ? "A payment link is set. They see the payment button after they accept." : "No payment link is set. You can paste one in with Edit proposal; without it they are told you'll be in touch about payment."}</p>
+          {proposal.call_notes_text ? <p className="text-[var(--yellow)]">Your call notes are in this document under &quot;From Our Call&quot;, and the client will read them. Edit or clear them first.</p> : null}
+        </Card>
+      ) : null}
+
       {proposal.status === "accepted" ? (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           {existingBuildPackage ? (
             <>
-              <p className="text-[14px] text-[var(--muted)]">This proposal&apos;s build package has already been created.</p>
+              <p className="text-[14px] text-[var(--muted)]">
+                Accepted{proposal.signed_name ? ` by ${proposal.signed_name}` : ""}. The build package was made from this proposal.{proposal.payment_link ? "" : " No payment link was set, so they have not been asked to pay."}
+              </p>
               <LinkButton href={`/build-packages/${existingBuildPackage.id}`}>View build package →</LinkButton>
             </>
-          ) : proposal.assessment_id ? (
+          ) : proposal.answered_done_at && proposal.assessment_id && proposal.source === "full_assessment" ? (
             <>
-              <p className="text-[14px] text-[var(--muted)]">Accepted — create the build package from the source assessment.</p>
+              <p className="text-[14px] text-[var(--muted)]">Accepted, and its build package is no longer there. You can make a new one from the assessment.</p>
               {canEdit ? <CreateBuildPackageButton assessmentId={proposal.assessment_id} /> : null}
             </>
           ) : (
-            <p className="text-[14px] text-[var(--muted)]">Accepted — no source assessment on file, so no build package can be generated automatically.</p>
+            <p className="text-[14px] text-[var(--muted)]">{proposal.answered_done_at ? "Accepted. It has no build package." : "Accepted. The build package is being made; reload in a few minutes."}</p>
           )}
         </Card>
       ) : null}

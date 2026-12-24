@@ -2,6 +2,8 @@
 // (the buttons in his email, or the meeting page) can mark a no-show, and
 // only a no-show emails the visitor. Silence counts as held.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { BEFORE_CALL_HELD } from "@/modules/opportunities/moves";
+import { advanceDeal, transitionStage } from "@/modules/opportunities/stageTransition";
 import { BookingError, getUpcomingBooking, leadOf, type Booking } from "./booking";
 import { hasStopped, queueEmail } from "./email";
 import { bookUrl, isToken } from "./leads";
@@ -33,7 +35,7 @@ export async function dealMovedOn(admin: SupabaseClient, opportunityId: string |
   if (!opportunityId) return false;
   const { data, error } = await admin.from("opportunities").select("stage").eq("id", opportunityId).maybeSingle();
   if (error) throw error;
-  return Boolean(data) && !["lead", "discovery_scheduled"].includes(data!.stage as string);
+  return Boolean(data) && !BEFORE_CALL_HELD.includes(data!.stage as string);
 }
 
 /** Why a no-show's email must not go out, or null when it may. Checked when it is recorded and again when it is sent. */
@@ -88,8 +90,36 @@ async function bookingOfMeeting(admin: SupabaseClient, meetingId: string): Promi
   return (data as Booking) ?? null;
 }
 
+/** Moves the call's deal to Call held, once per booked time: moving the deal back by hand afterwards sticks. */
+export async function countHeld(admin: SupabaseClient, booking: Pick<Booking, "id" | "lead_id">, changedBy: string | null = null): Promise<void> {
+  const { data: claimed, error } = await admin.from("call_bookings").update({ counted_held_at: new Date().toISOString() }).eq("id", booking.id).is("counted_held_at", null).select("lead_id");
+  if (error) throw error;
+  if (!claimed?.length || !booking.lead_id) return;
+  const { data: lead, error: leadError } = await admin.from("leads").select("opportunity_id").eq("id", booking.lead_id).maybeSingle();
+  if (leadError) throw leadError;
+  try {
+    await advanceDeal(admin, (lead?.opportunity_id as string) ?? null, "call_held", changedBy);
+  } catch (err) {
+    // Not moved, so the next pass must try again.
+    await admin.from("call_bookings").update({ counted_held_at: null }).eq("id", booking.id);
+    throw err;
+  }
+}
+
+/** "It was a no-show after all": the one step back, and only for a deal this same call had moved to Call held. */
+async function uncountHeld(admin: SupabaseClient, booking: Booking, changedBy: string | null): Promise<void> {
+  const { data: undone, error } = await admin.from("call_bookings").update({ counted_held_at: null }).eq("id", booking.id).not("counted_held_at", "is", null).select("lead_id");
+  if (error) throw error;
+  if (!undone?.length) return;
+  const lead = await leadOf(admin, booking);
+  if (!lead?.opportunity_id) return;
+  const { data: deal, error: dealError } = await admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle();
+  if (dealError) throw dealError;
+  if (deal?.stage === "call_held") await transitionStage(admin, lead.opportunity_id, "call_held", "call_booked", changedBy);
+}
+
 /** Records the outcome on the meeting and, for a no-show, the visitor's email. The caller delivers `emailId`. */
-export async function recordOutcome(admin: SupabaseClient, meetingId: string, outcome: Outcome): Promise<OutcomeResult> {
+export async function recordOutcome(admin: SupabaseClient, meetingId: string, outcome: Outcome, changedBy: string | null = null): Promise<OutcomeResult> {
   const booking = await bookingOfMeeting(admin, meetingId);
   if (outcome === "no_show") {
     if (!booking) throw new BookingError("Only a call booked online can be marked as a no-show.", 409);
@@ -111,9 +141,14 @@ export async function recordOutcome(admin: SupabaseClient, meetingId: string, ou
     if (booking) {
       const { error: dropError } = await admin.from("automated_emails").delete().eq("booking_id", booking.id).eq("kind", "missed_call").eq("status", "queued");
       if (dropError) throw dropError;
+      await countHeld(admin, booking, changedBy);
+    } else {
+      const { data: meeting } = await admin.from("meetings").select("opportunity_id, meeting_type").eq("id", meetingId).maybeSingle();
+      if (meeting?.meeting_type === "discovery_call") await advanceDeal(admin, meeting.opportunity_id as string | null, "call_held", changedBy);
     }
     return { outcome, email: "none", emailId: null, visitor, already: false };
   }
+  await uncountHeld(admin, booking!, changedBy);
   return { outcome, ...(await queueMissedCall(admin, booking!)), visitor, already: false };
 }
 

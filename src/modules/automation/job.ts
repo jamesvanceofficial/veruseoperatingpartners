@@ -2,13 +2,14 @@
 // happen?" and retries. Safe to run twice, or twice at once — every email is recorded
 // under a unique key before it is sent (see email.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL } from "@/modules/marketing/seo";
+import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
+import { finishOpenAnswers, queueProposalReminders, reminderStillApplies } from "@/modules/proposals/afterAnswer";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { leadOf, manageUrl, type Booking } from "./booking";
 import { deliverEmail, dropEmail, listOpenEmails, queueEmail } from "./email";
 import { bookUrl, isStillWaiting, type Lead } from "./leads";
-import { dealMovedOn, missedEmailBlocked } from "./outcome";
+import { countHeld, dealMovedOn, missedEmailBlocked } from "./outcome";
 import { getAutomationSettings, type AutomationSettings } from "./settings";
 import { callReminder, followUp, staffCallQuestion, staffCallSoon } from "./templates";
 
@@ -139,6 +140,14 @@ async function queueOutcomeQuestions(admin: SupabaseClient, s: AutomationSetting
   }
 }
 
+/** A call nobody has answered for counts as held a day after it ends, and its deal moves to Call held. Marked calls were moved when they were marked. */
+async function countSilentCalls(admin: SupabaseClient, _s: AutomationSettings, now: number): Promise<void> {
+  for (const { booking, meeting } of await bookingsBetween(admin, new Date(now - 14 * DAY), new Date(now - DAY))) {
+    if (booking.counted_held_at || meeting.cancelled_at || meeting.missed_at || now < Date.parse(booking.ends_at) + DAY) continue;
+    await countHeld(admin, booking);
+  }
+}
+
 /** Sends everything recorded and unsent, rechecking first that each one still applies. */
 async function deliverOpen(admin: SupabaseClient): Promise<number> {
   const open = await listOpenEmails(admin);
@@ -149,6 +158,10 @@ async function deliverOpen(admin: SupabaseClient): Promise<number> {
         await dropEmail(admin, email.id, "No longer applies");
         continue;
       }
+    }
+    if ((email.kind.startsWith("proposal_reminder_") || email.kind === "staff_proposal_unsigned") && !(await reminderStillApplies(admin, email.dedupe_key))) {
+      await dropEmail(admin, email.id, "No longer applies");
+      continue;
     }
     if ((email.kind.startsWith("reminder_") || email.kind === "staff_call_soon" || email.kind === "staff_call_outcome" || email.kind === "missed_call") && email.booking_id) {
       const { data } = await admin.from("call_bookings").select("*, meetings!inner(id, scheduled_at, held_at, missed_at, cancelled_at)").eq("id", email.booking_id).maybeSingle();
@@ -193,6 +206,9 @@ async function pass(): Promise<number> {
     ["reminders", queueReminders],
     ["follow-ups", queueFollowUps],
     ["call questions", queueOutcomeQuestions],
+    ["held calls", countSilentCalls],
+    ["proposal answers", finishOpenAnswers],
+    ["proposal reminders", queueProposalReminders],
   ] as const) {
     try {
       await step(admin, settings, now);

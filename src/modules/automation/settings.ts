@@ -21,12 +21,16 @@ export type AutomationSettings = {
   followup_third_days: number;
   missed_enabled: boolean;
   missed_send_time: string;
+  proposal_reminders_enabled: boolean;
+  proposal_first_days: number;
+  proposal_second_days: number;
+  proposal_alert_days: number;
   meta_pixel_id: string | null;
   google_tag_id: string | null;
 };
 
 const COLUMNS =
-  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, meta_pixel_id, google_tag_id";
+  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, proposal_reminders_enabled, proposal_first_days, proposal_second_days, proposal_alert_days, meta_pixel_id, google_tag_id";
 
 export async function getAutomationSettings(supabase: SupabaseClient): Promise<AutomationSettings> {
   const { data, error } = await supabase.from("automation_settings").select(COLUMNS).eq("id", 1).single();
@@ -65,6 +69,9 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
   if (!(f[0]! < f[1]! && f[1]! < f[2]!)) return fail("Each follow-up must come later than the one before it.");
   const missedTime = String(body.missed_send_time ?? "").slice(0, 5);
   if (!TIME.test(missedTime)) return fail("Enter a time for the missed-call email.");
+  const p = [whole("proposal_first_days", 1, 90), whole("proposal_second_days", 1, 90), whole("proposal_alert_days", 1, 90)];
+  if (p.some((d) => d === null)) return fail("Proposal reminder timings must be whole days from 1 to 90.");
+  if (!(p[0]! < p[1]! && p[1]! < p[2]!)) return fail("Each proposal reminder must come later than the one before it, and your alert after both.");
   const pixel = String(body.meta_pixel_id ?? "").trim();
   if (pixel && !/^\d{5,20}$/.test(pixel)) return fail("A Meta Pixel ID is a number, for example 123456789012345.");
   const tag = String(body.google_tag_id ?? "").trim().toUpperCase();
@@ -89,6 +96,10 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
       followup_third_days: f[2]!,
       missed_enabled: body.missed_enabled === true,
       missed_send_time: missedTime,
+      proposal_reminders_enabled: body.proposal_reminders_enabled === true,
+      proposal_first_days: p[0]!,
+      proposal_second_days: p[1]!,
+      proposal_alert_days: p[2]!,
       meta_pixel_id: pixel || null,
       google_tag_id: tag || null,
     },

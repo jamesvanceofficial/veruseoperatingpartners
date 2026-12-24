@@ -1,8 +1,9 @@
 // Server-only. The lead record that sits beside the CRM records a website
 // form creates: where they came from, and the private links their emails use.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL } from "@/modules/marketing/seo";
+import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
+import { FOLLOW_UP_STAGES } from "@/modules/opportunities/moves";
 import { publicPath } from "@/modules/tracking/paths";
 import { hasStopped, newToken, normalizeEmail, queueEmail } from "./email";
 import { instantReply, scanResult, type EmailContent } from "./templates";
@@ -145,21 +146,35 @@ export async function getLeadPhone(admin: SupabaseClient, lead: Lead): Promise<s
   return (data?.phone as string) || null;
 }
 
+/** Ends follow-up, missed-call and proposal-reminder email to these addresses (see isStoppable). */
+export async function stopAddresses(admin: SupabaseClient, emails: string[]): Promise<void> {
+  const rows = [...new Set(emails.map(normalizeEmail).filter(Boolean))].map((email) => ({ email }));
+  if (!rows.length) return;
+  const { error } = await admin.from("email_stops").upsert(rows, { onConflict: "email", ignoreDuplicates: true });
+  if (error) throw error;
+}
+
 /** The stop link: ends follow-up and missed-call email to the address behind the token (see isStoppable). Returns false for a token we don't know. */
 export async function stopEmails(admin: SupabaseClient, token: string): Promise<boolean> {
   if (!isToken(token)) return false;
   const { data, error } = await admin.from("leads").select("email").eq("stop_token", token).maybeSingle();
   if (error) throw error;
-  if (!data) return false;
-  const { error: stopError } = await admin.from("email_stops").upsert({ email: data.email as string }, { onConflict: "email", ignoreDuplicates: true });
-  if (stopError) throw stopError;
+  let email = data?.email as string | undefined;
+  if (!email) {
+    // The stop link in a proposal reminder, which may go to someone who never filled in a form.
+    const { data: proposal, error: proposalError } = await admin.from("proposals").select("client_email").eq("stop_token", token).maybeSingle();
+    if (proposalError) throw proposalError;
+    email = (proposal?.client_email as string | null) ?? undefined;
+  }
+  if (!email) return false;
+  await stopAddresses(admin, [email]);
   return true;
 }
 
 /**
  * Whether the no-booking follow-ups still apply. They end the moment the
  * lead books, uses the stop link, sends a newer form, or the opportunity
- * leaves the Lead stage (won, lost, parked, or already being worked).
+ * leaves Lead and Assessment finished (won, lost, parked, or being worked).
  */
 export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise<boolean> {
   if (!lead.opportunity_id) return false;
@@ -170,5 +185,5 @@ export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise
     hasStopped(admin, lead.email),
   ]);
   for (const r of [opportunity, newer, booked]) if (r.error) throw r.error;
-  return opportunity.data?.stage === "lead" && !newer.count && !booked.count && !stopped;
+  return FOLLOW_UP_STAGES.includes(opportunity.data?.stage as string) && !newer.count && !booked.count && !stopped;
 }

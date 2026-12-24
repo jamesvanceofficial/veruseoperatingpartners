@@ -11,7 +11,7 @@
 import { randomBytes } from "node:crypto";
 import { Resend } from "resend";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL } from "@/modules/marketing/seo";
+import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { renderEmail, type EmailContent } from "./templates";
 
 const FROM_NAME = "James Vance, VERUS Operating Partners";
@@ -35,7 +35,7 @@ export async function adminContact(admin: SupabaseClient): Promise<{ id: string 
 }
 
 /** What the stop link ends. Anything about a call the person booked themselves, and the first reply to a form they sent, still arrives. */
-export const isStoppable = (kind: string) => kind.startsWith("followup_") || kind === "missed_call";
+export const isStoppable = (kind: string) => kind.startsWith("followup_") || kind.startsWith("proposal_reminder_") || kind === "missed_call";
 
 export async function hasStopped(admin: SupabaseClient, email: string): Promise<boolean> {
   const { data, error } = await admin.from("email_stops").select("email").eq("email", normalizeEmail(email)).maybeSingle();
@@ -57,23 +57,28 @@ export type QueueInput = {
   expiresAt: Date;
   /** Hold it until then; the background job sends it. */
   notBefore?: Date;
-} & ({ audience: "visitor"; to: string; stopToken: string } | { audience: "staff" });
+} & (
+  | { audience: "visitor"; to: string; stopToken: string }
+  /** About an agreement or a login they already have, so it carries no stop link. Recorded as "visitor". */
+  | { audience: "client"; to: string }
+  | { audience: "staff" }
+);
 
 type Payload = { html: string; text: string; log: string; stopToken: string | null; invite: { ics: string; method: string } | null };
 
 /** Records one email. Returns its id, or null when it was already recorded or there is nobody to send to. */
 export async function queueEmail(admin: SupabaseClient, input: QueueInput): Promise<string | null> {
-  const to = input.audience === "visitor" ? normalizeEmail(input.to) : (await adminContact(admin)).email;
+  const to = input.audience !== "staff" ? normalizeEmail(input.to) : (await adminContact(admin)).email;
   if (!to) return null;
   const stopToken = input.audience === "visitor" ? input.stopToken : null;
-  const rendered = renderEmail(input.content, stopToken ? `${SITE_URL}/stop/${stopToken}` : null);
+  const rendered = renderEmail(input.content, stopToken ? `${SITE_URL}/stop/${stopToken}` : null, input.audience !== "staff");
   const payload: Payload = { ...rendered, stopToken, invite: input.invite ?? null };
   const { data, error } = await admin
     .from("automated_emails")
     .insert({
       dedupe_key: input.key,
       kind: input.kind,
-      audience: input.audience,
+      audience: input.audience === "staff" ? "staff" : "visitor",
       org_id: input.orgId,
       lead_id: input.leadId ?? null,
       booking_id: input.bookingId ?? null,
@@ -231,13 +236,13 @@ export async function sendNow(admin: SupabaseClient, input: QueueInput): Promise
   return true;
 }
 
-export type OpenEmail = { id: string; kind: string; lead_id: string | null; booking_id: string | null; created_at: string };
+export type OpenEmail = { id: string; dedupe_key: string; kind: string; lead_id: string | null; booking_id: string | null; created_at: string };
 
 /** Everything recorded, due and not yet sent: new, failed, or interrupted mid-send. */
 export async function listOpenEmails(admin: SupabaseClient): Promise<OpenEmail[]> {
   const { data, error } = await admin
     .from("automated_emails")
-    .select("id, kind, lead_id, booking_id, created_at")
+    .select("id, dedupe_key, kind, lead_id, booking_id, created_at")
     .in("status", ["queued", "sending", "failed"])
     .lt("attempts", MAX_ATTEMPTS)
     .or(`not_before.is.null,not_before.lte."${new Date().toISOString()}"`)

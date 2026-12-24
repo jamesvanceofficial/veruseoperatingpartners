@@ -5,6 +5,7 @@ import { LocalTime } from "@/shared/ui/LocalTime";
 import { getAssessmentReport } from "@/modules/assessments/data";
 import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { categoryScoreTone } from "@/modules/assessments/scoreTone";
+import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getAutomationSettings } from "@/modules/automation/settings";
 import { getLead, listAnswers } from "../data";
 import { currentStep, nextAction, revenueRange } from "../leadStatus";
@@ -21,7 +22,7 @@ async function load(supabase: SupabaseClient, leadId: string) {
  * lead page and on the lead's CRM records; it takes its colors from the
  * page it is on. Staff only: every table behind it is.
  */
-export async function CallPrepCard({ supabase, leadId }: { supabase: SupabaseClient; leadId: string }) {
+export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabase: SupabaseClient; leadId: string; /** The page already has the button. */ hideProposal?: boolean }) {
   const prep = await load(supabase, leadId).catch((err) => {
     console.error("[marketing] call prep failed:", err instanceof Error ? err.message : JSON.stringify(err));
     return undefined;
@@ -49,7 +50,10 @@ export async function CallPrepCard({ supabase, leadId }: { supabase: SupabaseCli
   ];
   return (
     <Card className="flex flex-col gap-6">
-      <h2 className="text-[17px] font-semibold text-[var(--text)]">Call prep</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Call prep</h2>
+        {lead.opportunityId && !hideProposal ? <DealProposal supabase={supabase} opportunityId={lead.opportunityId} /> : null}
+      </div>
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {facts.map(([label, value]) => (
           <div key={label} className="min-w-0">

@@ -1,13 +1,34 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
+import { buttonClassName } from "@/shared/ui/buttonStyles";
 import { FormField, Input, Textarea } from "@/shared/ui/FormField";
 
+/** After signing, and every time the signed proposal is opened again. */
+export function AcceptedNotice({ paymentUrl }: { paymentUrl: string | null }) {
+  return (
+    <Card strong className="no-print flex flex-col items-center gap-3 text-center">
+      <p role="status" className="text-[19px] font-semibold text-[var(--text)]">Thank you. This proposal is accepted.</p>
+      <p className="max-w-xl text-[14px] leading-relaxed text-[var(--muted)]">
+        {paymentUrl ? "The next step is your payment. Then we set your kickoff call." : "We'll be in touch to set your kickoff call and go over payment."} We email you a copy of the link to this page.
+      </p>
+      {paymentUrl ? (
+        <a href={paymentUrl} className={buttonClassName({ variant: "primary", className: "btn-lg" })}>
+          Make your payment
+        </a>
+      ) : null}
+    </Card>
+  );
+}
+
 export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
+  const router = useRouter();
   const [mode, setMode] = useState<"choose" | "accept" | "decline" | "done">("choose");
   const [outcome, setOutcome] = useState<"accepted" | "declined" | null>(null);
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   const [signedName, setSignedName] = useState("");
   const [signedTitle, setSignedTitle] = useState("");
   const [reason, setReason] = useState("");
@@ -34,8 +55,10 @@ export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
         setSubmitting(false);
         return;
       }
+      setPaymentUrl(payload.data?.paymentUrl ?? null);
       setOutcome("accepted");
       setMode("done");
+      router.refresh(); // the signature on the page above
     } catch {
       setError("Something went wrong — check your connection and try again.");
       setSubmitting(false);
@@ -67,12 +90,12 @@ export function ProposalAcceptDeclineWidget({ token }: { token: string }) {
   }
 
   if (mode === "done") {
-    return (
+    return outcome === "accepted" ? (
+      <AcceptedNotice paymentUrl={paymentUrl} />
+    ) : (
       <Card strong className="no-print flex flex-col gap-1 text-center">
-        <p className="text-[17px] font-semibold text-[var(--text)]">
-          {outcome === "accepted" ? "Thank you — this proposal has been accepted." : "This proposal has been marked as declined."}
-        </p>
-        <p className="text-[14px] text-[var(--muted)]">You can close this page.</p>
+        <p role="status" className="text-[17px] font-semibold text-[var(--text)]">Thank you for telling us.</p>
+        <p className="text-[14px] text-[var(--muted)]">This proposal is declined. You can close this page.</p>
       </Card>
     );
   }

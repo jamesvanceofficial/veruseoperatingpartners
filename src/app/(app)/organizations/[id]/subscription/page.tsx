@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getViewer } from "@/shared/session";
+import { getViewer, requireStaffPage } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { listSubscriptionsForOrg } from "@/modules/subscriptions/data";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/subscriptions/labels";
@@ -13,6 +13,7 @@ import { SUPPORT_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { listStripeSubscriptionsForOrg } from "@/modules/stripe/data";
 
 export default async function OrganizationSubscriptionPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
   const { staff } = await getViewer();

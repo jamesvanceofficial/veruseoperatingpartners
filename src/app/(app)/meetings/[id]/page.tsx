@@ -1,12 +1,14 @@
+import { ClientMeetingPage } from "@/modules/clientPortal/screens";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, getViewer, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listStaffProfiles } from "@/modules/organizations/data";
 import { getMeetingDetail, getMeetingDeletePreview } from "@/modules/meetings/data";
 import { MEETING_TYPE_LABELS, MEETING_TYPE_TONE } from "@/modules/meetings/labels";
 import { MeetingActionItemsPanel } from "@/modules/meetings/MeetingActionItemsPanel";
+import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getMeetingBooking } from "@/modules/automation/data";
 import { CallPanel } from "@/modules/automation/CallPanel";
 import { Badge } from "@/shared/ui/Badge";
@@ -27,6 +29,9 @@ function RecordSection({ label, content }: { label: string; content: string | nu
 
 export default async function MeetingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { clientOrgId } = await getViewer();
+  if (clientOrgId) return <ClientMeetingPage orgId={clientOrgId} id={id} />;
+  await requireStaffPage();
   const supabase = await createServerSupabase();
   const detail = await getMeetingDetail(supabase, id);
   if (!detail) notFound();
@@ -96,6 +101,13 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
           </div>
         )}
       </Card>
+
+      {canEdit && meeting.opportunity_id && !meeting.cancelled_at ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[14px] text-[var(--muted)]">The proposal is written from their assessment and the notes on this page. Save your notes first.</p>
+          <DealProposal supabase={supabase} opportunityId={meeting.opportunity_id} />
+        </Card>
+      ) : null}
 
       {booking ? <CallPanel meetingId={id} booking={booking} outcome={meeting.held_at ? "held" : meeting.missed_at ? "no_show" : null} started={new Date(booking.starts_at) <= new Date()} cancelled={Boolean(meeting.cancelled_at)} /> : null}
 

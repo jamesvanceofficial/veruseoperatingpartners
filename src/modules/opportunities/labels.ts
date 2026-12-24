@@ -1,40 +1,25 @@
-export const PIPELINE_STAGES = [
-  "lead",
-  "discovery_scheduled",
-  "discovery_completed",
-  "assessment_proposed",
-  "assessment_sold",
-  "build_package_proposed",
-  "build_package_sold",
-  "support_subscription_active",
-  "lost",
-  "nurture",
-] as const;
+export const PIPELINE_STAGES = ["lead", "assessment_finished", "call_booked", "call_held", "proposal_sent", "client", "lost", "nurture"] as const;
 export type PipelineStage = (typeof PIPELINE_STAGES)[number];
 
 export const STAGE_LABELS: Record<PipelineStage, string> = {
   lead: "Lead",
-  discovery_scheduled: "Discovery Scheduled",
-  discovery_completed: "Discovery Completed",
-  assessment_proposed: "Assessment Proposed",
-  assessment_sold: "Assessment Sold",
-  build_package_proposed: "Build Package Proposed",
-  build_package_sold: "Build Package Sold",
-  support_subscription_active: "Support Subscription Active",
+  assessment_finished: "Assessment finished",
+  call_booked: "Call booked",
+  call_held: "Call held",
+  proposal_sent: "Proposal sent",
+  client: "Client",
   lost: "Lost",
   nurture: "Nurture",
 };
 
-/** Won/active stages read green, dead reads red, parked reads yellow, everything still in motion reads gold. */
+/** Won reads green, dead reads red, parked reads yellow, everything still in motion wears the accent. */
 export const STAGE_TONE: Record<PipelineStage, "neutral" | "accent" | "green" | "yellow" | "red"> = {
   lead: "accent",
-  discovery_scheduled: "accent",
-  discovery_completed: "accent",
-  assessment_proposed: "accent",
-  assessment_sold: "green",
-  build_package_proposed: "accent",
-  build_package_sold: "green",
-  support_subscription_active: "green",
+  assessment_finished: "accent",
+  call_booked: "accent",
+  call_held: "accent",
+  proposal_sent: "accent",
+  client: "green",
   lost: "red",
   nurture: "yellow",
 };

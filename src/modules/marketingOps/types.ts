@@ -1,4 +1,4 @@
-// What fn_marketing_report and fn_marketing_leads return (migration 0066).
+// What fn_marketing_report and fn_marketing_leads return (migrations 0066 and 0068).
 
 export type Step =
   | "landing_viewed"
@@ -27,6 +27,8 @@ export type ReportPerson = Tags & {
   band: string | null;
   /** The day their first lead was saved, whether or not it is inside the period. */
   leadDay: string | null;
+  /** Their latest deal is Lost as "Disqualified". */
+  disqualified: boolean;
   /** Active Stripe monthly revenue of their company, when they became a client in the period. */
   monthly: number;
   categories: { categoryName: string; rawScore: number; weight: number }[];
@@ -64,6 +66,8 @@ export type MarketingLead = {
   utmCampaign: string | null;
   utmContent: string | null;
   stage: string | null;
+  disqualified: boolean;
+  lostReason: string | null;
   orgNotes: string | null;
   hasNewer: boolean;
   stopped: boolean;

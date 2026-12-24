@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listAssessments } from "@/modules/assessments/data";
 import { listBuildPackages } from "@/modules/buildPackages/data";
@@ -13,6 +13,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { formatDate } from "@/shared/format";
 
 export default async function OrganizationBuildPackagesPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const supabase = await createServerSupabase();
 

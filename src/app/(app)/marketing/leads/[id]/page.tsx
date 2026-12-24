@@ -4,6 +4,8 @@ import { getLead } from "@/modules/marketingOps/data";
 import { requireMarketing } from "@/modules/marketingOps/load";
 import { CallPrepCard } from "@/modules/marketingOps/ui/CallPrepCard";
 import { Panel, Screen } from "@/modules/marketingOps/ui/Screen";
+import { DisqualifyButton } from "@/modules/opportunities/DisqualifyButton";
+import { Badge } from "@/shared/ui/Badge";
 import { createClient } from "@/shared/supabase/server";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { LocalTime } from "@/shared/ui/LocalTime";
@@ -23,7 +25,9 @@ export default async function MarketingLeadPage({ params }: { params: Promise<{ 
       <div className="flex flex-wrap gap-3">
         {lead.opportunityId ? <LinkButton href={`/crm-pipeline/${lead.opportunityId}`}>Open the deal</LinkButton> : null}
         <LinkButton href={`/organizations/${lead.orgId}`}>Open the company</LinkButton>
+        {lead.disqualified || lead.stage === "client" ? null : <DisqualifyButton target={{ leadId: id }} />}
       </div>
+      {lead.disqualified ? <p className="text-[14px] text-[var(--muted)]"><Badge tone="red">Disqualified</Badge> <span className="ml-2">{lead.lostReason?.replace(/^disqualified:?\s*/i, "") || "No reason given."}</span></p> : null}
       <CallPrepCard supabase={supabase} leadId={id} />
       <Panel title="Where they came from">
         <dl className="grid grid-cols-1 gap-4 text-[14px] sm:grid-cols-3">

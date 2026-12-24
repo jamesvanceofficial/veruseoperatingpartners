@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const admin = createAdminClient();
   try {
-    const { emailId, ...data } = await recordOutcome(admin, id, body.outcome);
+    const { emailId, ...data } = await recordOutcome(admin, id, body.outcome, guard.userId);
     if (emailId) after(() => deliverEmail(admin, emailId));
     return NextResponse.json({ data });
   } catch (err) {

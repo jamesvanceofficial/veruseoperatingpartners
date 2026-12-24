@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MRR_STATUSES } from "./config";
-import { splitMonthly, type SyncedItem } from "./compute";
+import { monthStartOf, splitMonthly, type SyncedItem } from "./compute";
 import { computeServicesBreakdown, type CompassServiceLine, type ServicesBreakdown, type StripeServiceLine, type SuspectedDuplicate } from "./services";
 
 export type StripeSubscriptionRow = {
@@ -139,12 +139,12 @@ function stripeServiceLines(live: StripeSubscriptionRow[]): StripeServiceLine[] 
 async function listCompassServiceLines(supabase: SupabaseClient): Promise<CompassServiceLine[]> {
   const { data, error } = await supabase
     .from("subscription_line_items")
-    .select("id, subscription_id, description, monthly_price, quantity, subscription:subscriptions(org_id, organization:organizations(name))")
+    .select("id, subscription_id, description, monthly_price, quantity, subscription:subscriptions(org_id, organization:organizations(name, is_demo))")
     .eq("revenue_category", "service")
     .is("end_date", null);
   if (error) throw error;
-  type Joined = { id: string; subscription_id: string; description: string; monthly_price: number; quantity: number; subscription: { org_id: string | null; organization: { name: string } | null } | null };
-  return ((data ?? []) as unknown as Joined[]).map((li) => ({
+  type Joined = { id: string; subscription_id: string; description: string; monthly_price: number; quantity: number; subscription: { org_id: string | null; organization: { name: string; is_demo: boolean } | null } | null };
+  return ((data ?? []) as unknown as Joined[]).filter((li) => !li.subscription?.organization?.is_demo).map((li) => ({
     id: li.id,
     subscriptionId: li.subscription_id,
     orgId: li.subscription?.org_id ?? null,
@@ -194,7 +194,7 @@ export type StripeDashboardMetrics = {
  * Services also includes COMPASS service line items billed outside
  * Stripe, minus suspected duplicates of a counted Stripe line (see
  * services.ts). Total = Product + Client + Services.
- * "This month" / "next 30 days" are UTC, the server's clock.
+ * "This month" starts at midnight Eastern on the 1st.
  */
 export async function getStripeDashboardMetrics(supabase: SupabaseClient, now = new Date()): Promise<StripeDashboardMetrics> {
   const [rows, runs, lastOk] = await Promise.all([
@@ -216,7 +216,7 @@ export async function getStripeDashboardMetrics(supabase: SupabaseClient, now = 
 
   const in30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
   const renewals = live.filter((r) => r.next_invoice_date && new Date(r.next_invoice_date) >= now && new Date(r.next_invoice_date) <= in30);
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const monthStart = monthStartOf(now);
   const newThisMonth = live.filter((r) => new Date(r.stripe_created_at) >= monthStart && countedPart(r, "now") > 0);
 
   return {

@@ -5,7 +5,7 @@ import { Select } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/Button";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
+import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
 import { listOrgOptions } from "@/modules/organizations/data";
 import { listTasks } from "@/modules/tasks/data";
@@ -20,6 +20,7 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<{ org?: string; buildPackage?: string; mine?: string; overdue?: string }>;
 }) {
+  await requireStaffPage();
   const params = await searchParams;
   const mine = params.mine === "1";
   const overdue = params.overdue === "1";

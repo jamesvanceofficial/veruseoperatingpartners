@@ -18,12 +18,16 @@ export type Organization = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  /** A made-up company for screenshots: left out of every count. */
+  is_demo: boolean;
 };
 
 export type OrganizationListRow = {
   id: string;
   name: string;
   type: OrganizationType;
+  status: OrganizationStatus;
+  isDemo: boolean;
   industry: string | null;
   ownerName: string | null;
   latestScore: number | null;

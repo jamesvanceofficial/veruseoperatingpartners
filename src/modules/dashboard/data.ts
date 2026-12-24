@@ -28,6 +28,9 @@ export function dayBounds(day: string, timeZone: string): { from: string; to: st
   return { from: start(day), to: start(addDays(day, 1)) };
 }
 
+/** The made-up demo company never counts on the dashboard. */
+const real = (row: { organization: { is_demo: boolean } | null }) => !row.organization?.is_demo;
+
 export type TodayCall = { id: string; title: string; at: string; orgName: string | null };
 
 export async function getToday(supabase: SupabaseClient) {
@@ -39,24 +42,25 @@ export async function getToday(supabase: SupabaseClient) {
     getReport(supabase, range, zone),
     supabase
       .from("meetings")
-      .select("id, title, scheduled_at, organization:organizations(name)")
+      .select("id, title, scheduled_at, organization:organizations(name, is_demo)")
       .gte("scheduled_at", bounds.from)
       .lt("scheduled_at", bounds.to)
       .is("cancelled_at", null)
       .order("scheduled_at"),
-    supabase.from("tasks").select("due_date").lte("due_date", today).not("status", "in", "(complete,cancelled)"),
+    supabase.from("tasks").select("due_date, organization:organizations(is_demo)").lte("due_date", today).not("status", "in", "(complete,cancelled)"),
     listOpenFlags(supabase),
   ]);
   if (calls.error) throw calls.error;
   if (tasks.error) throw tasks.error;
+  const dueTasks = (tasks.data as unknown as { due_date: string; organization: { is_demo: boolean } | null }[]).filter(real);
   const { total } = tally(report, buildCatalog(report), range);
   return {
     leads: total.leads,
     finished: total.finished,
     booked: total.booked,
-    calls: (calls.data as unknown as { id: string; title: string; scheduled_at: string; organization: { name: string } | null }[]).map((m) => ({ id: m.id, title: m.title, at: m.scheduled_at, orgName: m.organization?.name ?? null })) as TodayCall[],
-    tasksDue: tasks.data.filter((t) => t.due_date === today).length,
-    tasksOverdue: tasks.data.filter((t) => t.due_date < today).length,
+    calls: (calls.data as unknown as { id: string; title: string; scheduled_at: string; organization: { name: string; is_demo: boolean } | null }[]).filter(real).map((m) => ({ id: m.id, title: m.title, at: m.scheduled_at, orgName: m.organization?.name ?? null })) as TodayCall[],
+    tasksDue: dueTasks.filter((t) => t.due_date === today).length,
+    tasksOverdue: dueTasks.filter((t) => t.due_date < today).length,
     flags,
   };
 }
@@ -76,7 +80,8 @@ export type StageMove = { id: string; opportunityId: string; name: string; from:
 export async function listRecentMoves(supabase: SupabaseClient, now = new Date()): Promise<StageMove[]> {
   const { data, error } = await supabase
     .from("opportunity_stage_history")
-    .select("id, opportunity_id, from_stage, to_stage, changed_at, opportunity:opportunities(name)")
+    .select("id, opportunity_id, from_stage, to_stage, changed_at, opportunity:opportunities!inner(name, organization:organizations!inner(is_demo))")
+    .eq("opportunity.organization.is_demo", false)
     .gte("changed_at", new Date(now.getTime() - 7 * 86_400_000).toISOString())
     .order("changed_at", { ascending: false })
     .limit(50);
@@ -88,22 +93,12 @@ export async function listRecentMoves(supabase: SupabaseClient, now = new Date()
 export async function listOverdueTickets(supabase: SupabaseClient): Promise<{ id: string; subject: string; dueAt: string; orgName: string | null }[]> {
   const { data, error } = await supabase
     .from("support_tickets")
-    .select("id, subject, response_due_at, organization:organizations(name)")
+    .select("id, subject, response_due_at, organization:organizations!inner(name)")
+    .eq("organization.is_demo", false)
     .in("status", OPEN_STATUSES)
     .is("first_responded_at", null)
     .lt("response_due_at", new Date().toISOString())
     .order("response_due_at");
   if (error) throw error;
   return (data as unknown as { id: string; subject: string; response_due_at: string; organization: { name: string } | null }[]).map((t) => ({ id: t.id, subject: t.subject, dueAt: t.response_due_at, orgName: t.organization?.name ?? null }));
-}
-
-/** What a client login sees: its own company's work, by RLS. */
-export async function getClientSummary(supabase: SupabaseClient, now = new Date()) {
-  const [meetings, tasks, projects] = await Promise.all([
-    supabase.from("meetings").select("id, title, scheduled_at").gte("scheduled_at", now.toISOString()).is("cancelled_at", null).order("scheduled_at").limit(5),
-    supabase.from("tasks").select("id", { count: "exact", head: true }).not("status", "in", "(complete,cancelled)"),
-    supabase.from("projects").select("id", { count: "exact", head: true }).not("status", "in", "(complete,cancelled)"),
-  ]);
-  for (const r of [meetings, tasks, projects]) if (r.error) throw r.error;
-  return { meetings: meetings.data as { id: string; title: string; scheduled_at: string }[], openTasks: tasks.count ?? 0, openProjects: projects.count ?? 0 };
 }

@@ -4,6 +4,7 @@ export type OrgTab = { slug: string; label: string };
 export const ORG_TABS: OrgTab[] = [
   { slug: "", label: "Overview" },
   { slug: "contacts", label: "Contacts" },
+  { slug: "logins", label: "Client Logins" },
   { slug: "opportunities", label: "Opportunities" },
   { slug: "assessments", label: "Assessments" },
   { slug: "build-packages", label: "Build Packages" },
@@ -19,12 +20,10 @@ export const ORG_TABS: OrgTab[] = [
 ];
 
 /** Tabs with a real page today (routed by their own folder, not the [tab] catch-all). */
-const BUILT_TAB_SLUGS = new Set(["", "contacts", "opportunities", "assessments", "build-packages", "projects", "tasks", "meetings", "support-tickets", "subscription"]);
+const BUILT_TAB_SLUGS = new Set(["", "contacts", "logins", "opportunities", "assessments", "build-packages", "projects", "tasks", "meetings", "support-tickets", "subscription"]);
 
-/** The tab bar: only tabs with a real page. The unbuilt ones keep their addresses. Deals are VERUS's own view of a client, so clients don't get that tab. */
-export function visibleTabs(staff: boolean): OrgTab[] {
-  return ORG_TABS.filter((t) => BUILT_TAB_SLUGS.has(t.slug) && (staff || t.slug !== "opportunities"));
-}
+/** The tab bar: only tabs with a real page. The unbuilt ones keep their addresses. Company pages are staff only. */
+export const visibleTabs = (): OrgTab[] => ORG_TABS.filter((t) => BUILT_TAB_SLUGS.has(t.slug));
 
 /** Everything else renders the generic "comes later" stub via [tab]/page.tsx. */
 export const STUB_TAB_LABELS: Map<string, string> = new Map(
