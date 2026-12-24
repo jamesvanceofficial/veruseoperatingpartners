@@ -2088,8 +2088,7 @@ layout, `/scan` and `/start`; any new public page outside that layout needs
 it, and its path must be in `INDEXED_ROUTES` (`marketing/routes.ts`) or
 `tracking/paths.ts`. No names, no IP addresses, referrer host only, and
 private-link tokens are cut from the path. Ad tags load only when an ID is
-set, and never on a private-link address. `/traffic` is staff only (nav
-`staffOnly` plus a role check) and reads `fn_traffic_report()`, which runs
+set, and never on a private-link address. `/marketing/traffic` (Stage 54) is staff only and reads `fn_traffic_report()`, which runs
 under the caller's RLS.
 
 *Times*: the server runs in UTC, so a server-formatted time is hours off.
@@ -2215,6 +2214,58 @@ figures blurred) and shown in the browser frame at their own shape
 the same slot. Generated images never go in a case-study hero. An empty slot
 waits for a real screenshot from the owner — never fill it with a generated
 image.
+## Marketing section (Stage 54)
+
+`/marketing` (Overview), `/marketing/{campaigns,funnels,leads,traffic}`,
+`/marketing/campaigns/ad?id=`, `/marketing/leads/[id]`. Code is
+`src/modules/marketingOps/`; the old `modules/marketing/` is the public site.
+VERUS staff only: the section layout AND every page call `requireMarketing()`
+(not found for anyone else), and signed out `proxy.ts` answers a real 404,
+not the login redirect. `/traffic` redirects to `/marketing/traffic`. The
+screens wear the public site's look through `.mkt` in that layout, whose
+`contain: inline-size` keeps wide tables from stretching the app frame.
+Nothing here ever shows an invented number: a figure we can't know is a dash.
+
+*Counting*: `funnel_events` holds one row per person per step (per question
+for `question_answered`), enforced by the `funnel_events_once` constraint. A
+person is a lead's email if known, else the anonymous visit id. The browser
+reports only what the server can't see (`tracking/funnel.ts` ->
+`/api/public/funnel`); every other step is derived from our own records by
+`fn_funnel_reconcile()`, which is safe to run any number of times and runs
+after a form, an assessment, a booking, and in the 5-minute automation job.
+Never insert a server-side step by hand: add it to that function. A call with
+no answer counts as held 24 hours after it ends. Steps count on the day they
+happened, in the booking time zone. `tracking_started_at` marks when live
+tracking began; earlier rows carry `backfilled`.
+
+*Joining* (`attribution.ts`, pure): first visit wins; `utm_content` = the Meta
+ad ID, else `utm_campaign` = the campaign's ID or name, else Unattributed.
+Until Meta is connected the utm values themselves stand in for campaigns.
+Revenue is the active linked Stripe MRR of the lead's company. Counts on the
+Overview are everyone; costs divide by the people from ads only.
+
+*Meta* (`meta/`): GET only. `client.ts` has no POST or DELETE helper; keep it
+that way. API version is pinned there. The key is typed in Settings >
+Marketing, encrypted (`secret.ts`, keyed from `SUPABASE_SECRET_KEY`, so
+changing that secret means pasting the Meta key again) into
+`marketing_secrets`, which no login can read. It is sent in a header, never
+in an address, and cut out of every error. Only ticked campaigns
+(`meta_campaigns.included`) have ad sets, ads and daily figures; every sync
+re-reads the last 28 days.
+
+*Hourly job* (`scheduler.ts`): reconcile, Meta sync if there is a key, watch
+list. The rules are pure functions in `watch.ts`, judged on running ads and on
+spend since tracking began. `watchRun.ts` opens, emails and clears
+`marketing_flags`: one email per item, sent again only for a funnel drop after
+7 days or a broken sync after a day.
+
+*Call prep*: `CallPrepCard` is on the lead page and on the lead's deal and
+company pages. `leadStatus.ts` mirrors the follow-up rules in
+`automation/job.ts`: change them together.
+
+*Tests*: `npm test` runs the pure logic (`marketingOps.test.ts`) with Node's
+own test runner; `scripts/test-hooks.mjs` resolves the imports.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2710,6 +2761,13 @@ other table below is still staff-write-only, no exceptions.
   `automation_settings.block_federal_holidays`.
 - `assessment_questions.question_set`/`struggle_reply` (Stage 53, migration
   `0065`) — see "Free assessment questions, replies, results call" above.
+- Stage 54, migration `0066`: `funnel_people`, `funnel_events`,
+  `marketing_settings` (one row), `marketing_secrets`, `meta_campaigns`,
+  `meta_ad_sets`, `meta_ads`, `meta_ad_daily`, `meta_sync_runs`,
+  `marketing_flags`; see "Marketing section" above. **All staff-only read, no
+  write policy**, except `marketing_secrets`, which has no policy at all. The
+  same migration added `page_views.fbclid` and
+  `leads.utm_content`/`utm_term`/`fbclid`/`person_id`.
 - Storage bucket `brand` (public) — the one working Settings feature this
   stage: brand logo upload, staff-only write.
 

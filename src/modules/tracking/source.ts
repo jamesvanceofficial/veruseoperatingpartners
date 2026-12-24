@@ -22,6 +22,9 @@ export function cleanTag(value: unknown): string | null {
   return v && !v.includes("@") ? v : null;
 }
 
+/** Facebook's click id. Longer than a utm tag, and always one unbroken run of these characters. */
+export const cleanClickId = (value: unknown): string | null => (typeof value === "string" && /^[A-Za-z0-9_.-]{1,500}$/.test(value) ? value : null);
+
 /** The referring site's host, without "www.". Its full address is never kept. */
 export function referrerHost(referrer: unknown): string | null {
   if (typeof referrer !== "string" || !referrer) return null;

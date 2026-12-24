@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/shared/supabase/client";
 import { cn } from "./cn";
@@ -55,7 +55,7 @@ export function AppShell({
           // .fixed in the same cascade layer, so it wins at lg+), but
           // structuring it this way removes any doubt and survives future
           // edits that could reorder generated utilities.
-          "glass-panel-strong plane-edge z-50 flex h-screen flex-col justify-between rounded-none border-y-0 border-l-0 px-4 py-5 transition-transform duration-200 ease-out",
+          "glass-panel-strong plane-edge z-50 flex h-screen flex-col justify-between gap-4 overflow-y-auto rounded-none border-y-0 border-l-0 px-4 py-5 transition-transform duration-200 ease-out",
           "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-64",
           "lg:sticky lg:top-0 lg:w-60",
           navOpen ? "translate-x-0" : "max-lg:-translate-x-full"
@@ -76,15 +76,18 @@ export function AppShell({
             </button>
           </div>
           <nav className="flex flex-col gap-0.5">
-            {navEntries.map((entry) => {
+            {navEntries.map((entry, i) => {
+              const group = navEntries[i - 1]?.group;
               const active = pathname === entry.href;
               return (
+                <Fragment key={entry.key}>
+                {entry.group && entry.group !== group ? <p className="section-label px-3 pb-1 pt-3">{entry.group}</p> : null}
                 <a
-                  key={entry.key}
                   href={entry.href}
                   onClick={() => setNavOpen(false)}
                   className={cn(
                     "relative rounded-[var(--radius-sm)] px-3 py-2.5 text-[12.5px] font-medium transition-colors duration-150 lg:py-2",
+                    entry.group ? "pl-6" : group && "mt-3",
                     active ? "text-[var(--cream)]" : "text-[var(--muted)] hover:text-[var(--cream)]"
                   )}
                 >
@@ -96,6 +99,7 @@ export function AppShell({
                   ) : null}
                   {entry.label}
                 </a>
+                </Fragment>
               );
             })}
           </nav>

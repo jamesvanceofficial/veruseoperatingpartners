@@ -6,6 +6,7 @@ import { isVerusStaff } from "@/shared/roles";
 import { getOpportunityDetail, getOpportunityDeletePreview } from "@/modules/opportunities/data";
 import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
 import { getLeadSource } from "@/modules/automation/data";
+import { CallPrepCard } from "@/modules/marketingOps/ui/CallPrepCard";
 import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
 import { Card } from "@/shared/ui/Card";
 import { Badge } from "@/shared/ui/Badge";
@@ -81,6 +82,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
       </Card>
 
       {lead ? <LeadSourceCard lead={lead} /> : null}
+      {lead ? <CallPrepCard supabase={supabase} leadId={lead.id} /> : null}
 
       <Card className="flex flex-col gap-3">
         <p className="section-label">Pain Points</p>

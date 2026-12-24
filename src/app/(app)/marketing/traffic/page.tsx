@@ -1,56 +1,46 @@
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile } from "@/shared/session";
-import { isVerusStaff } from "@/shared/roles";
-import { getTrafficReport, type TrafficReport } from "@/modules/automation/data";
-import { getAutomationSettings } from "@/modules/automation/settings";
+import { getTrafficReport } from "@/modules/automation/data";
 import { VisitorsChart } from "@/modules/automation/VisitorsChart";
+import { dateIn } from "@/modules/automation/time";
+import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
+import { daysBetween, inPeriod } from "@/modules/marketingOps/period";
+import { LoadFailed, Screen } from "@/modules/marketingOps/ui/Screen";
 import { Card } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { PageShell } from "@/shared/ui/PageShell";
+import { LocalTime } from "@/shared/ui/LocalTime";
 import { Stat } from "@/shared/ui/Stat";
 import { Table } from "@/shared/ui/Table";
-import { buttonClassName } from "@/shared/ui/buttonStyles";
-import { LocalTime } from "@/shared/ui/LocalTime";
 import { formatNumber } from "@/shared/format";
 
-const PERIODS = [7, 30, 90];
+const HEAD = { title: "Traffic", subtitle: "Who visits the public site, where they come from, and how many book a call.", path: "/marketing/traffic" };
 
 const rate = (part: number, whole: number) => (whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—");
 const plural = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1 ? "" : "s"}`;
 
-/** Stage 50 — VERUS staff only. Every figure is counted from our own page views, leads and bookings. */
-export default async function TrafficPage({ searchParams }: { searchParams: Promise<{ days?: string | string[] }> }) {
-  const user = await getSessionUser();
-  const profile = user ? await getMyProfile(user.id) : null;
-  if (profile?.status !== "ok" || !isVerusStaff(profile.profile.role)) notFound();
-
-  const asked = Number((await searchParams).days);
-  const days = PERIODS.includes(asked) ? asked : 30;
-
-  let report: TrafficReport | null = null;
-  let timeZone = "";
+async function load(searchParams: SearchParams) {
+  const ctx = await loadMarketing(searchParams);
   try {
-    const supabase = await createServerSupabase();
-    timeZone = (await getAutomationSettings(supabase)).booking_time_zone;
-    report = await getTrafficReport(supabase, days, timeZone);
+    let days = Number(ctx.period);
+    if (ctx.period === "all") {
+      // All time: back to the day counting started.
+      const { data, error } = await ctx.supabase.from("page_views").select("viewed_at").order("viewed_at", { ascending: true }).limit(1).maybeSingle();
+      if (error) throw error;
+      days = data ? daysBetween(dateIn(new Date(data.viewed_at as string), ctx.timeZone), ctx.range.to) + 1 : 7;
+    }
+    return { ctx, report: await getTrafficReport(ctx.supabase, days, ctx.timeZone) };
   } catch (err) {
-    console.error("[traffic] report failed:", err instanceof Error ? err.message : JSON.stringify(err));
+    logFailure("traffic", err);
+    return { ctx, report: null };
   }
+}
+
+/** Stage 50, moved into Marketing by Stage 54. Every figure is counted from our own page views, leads and bookings. */
+export default async function TrafficPage({ searchParams }: { searchParams: SearchParams }) {
+  const { ctx, report } = await load(searchParams);
+  const { timeZone } = ctx;
 
   return (
-    <PageShell title="Traffic & Leads" subtitle="Who visits the public site, where they come from, and how many book a call.">
-      <nav aria-label="Period" className="flex gap-2">
-        {PERIODS.map((p) => (
-          <Link key={p} href={`/traffic?days=${p}`} aria-current={p === days ? "page" : undefined} className={buttonClassName({ variant: p === days ? "primary" : "secondary" })}>
-            {p} days
-          </Link>
-        ))}
-      </nav>
-
+    <Screen {...HEAD} period={ctx.period}>
       {!report ? (
-        <EmptyState title="The report couldn't be loaded" description="Reload the page. If it keeps happening, check that the Stage 50 database migration has been run." />
+        <LoadFailed />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -70,7 +60,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
               </p>
             </div>
             {report.visitors === 0 ? (
-              <p className="py-10 text-center text-[13px] text-[var(--muted)]">No visits recorded in the last {days} days.</p>
+              <p className="py-10 text-center text-[13px] text-[var(--muted)]">No visits recorded {inPeriod(ctx.period)}.</p>
             ) : (
               <VisitorsChart daily={report.daily} />
             )}
@@ -109,7 +99,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
           </div>
         </>
       )}
-    </PageShell>
+    </Screen>
   );
 }
 

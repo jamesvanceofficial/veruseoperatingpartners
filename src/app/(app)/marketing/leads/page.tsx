@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { buildCatalog, matcher } from "@/modules/marketingOps/attribution";
+import { getReport, listLeads } from "@/modules/marketingOps/data";
+import { LEAD_FILTERS, nextAction, passesFilter } from "@/modules/marketingOps/leadStatus";
+import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
+import { inPeriod, oneParam } from "@/modules/marketingOps/period";
+import { AutoSubmitFilters } from "@/modules/marketingOps/ui/AutoSubmitFilters";
+import { LeadList } from "@/modules/marketingOps/ui/LeadList";
+import { LoadFailed, Panel, Quiet, Screen, withQuery } from "@/modules/marketingOps/ui/Screen";
+import { buttonClassName } from "@/shared/ui/buttonStyles";
+
+const HEAD = { title: "Leads", subtitle: "Everyone who came in through the website, where they came from, and what COMPASS does for them next. Choose a name for the call prep.", path: "/marketing/leads" };
+
+async function load(searchParams: SearchParams) {
+  const ctx = await loadMarketing(searchParams);
+  const now = new Date().getTime();
+  try {
+    const [report, leads] = await Promise.all([getReport(ctx.supabase, ctx.range, ctx.timeZone), listLeads(ctx.supabase, ctx.range, ctx.timeZone)]);
+    return { ctx, now, data: { report, leads } };
+  } catch (err) {
+    logFailure("leads", err);
+    return { ctx, now, data: null };
+  }
+}
+
+export default async function MarketingLeadsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { ctx, now, data } = await load(searchParams);
+  if (!data) return <Screen {...HEAD} period={ctx.period}><LoadFailed /></Screen>;
+
+  const catalog = buildCatalog(data.report, data.leads);
+  const match = matcher(catalog);
+  const show = LEAD_FILTERS.find((f) => f.key === oneParam(ctx.params.show))?.key ?? "";
+  const ad = oneParam(ctx.params.ad) ?? "";
+  const leads = data.leads.filter((l) => passesFilter(l, show) && (!ad || match(l)?.adId === ad));
+
+  return (
+    <Screen {...HEAD} period={ctx.period} keep={{ show, ad }}>
+      <div className="flex flex-col gap-5">
+        <nav aria-label="Show" className="flex flex-wrap gap-2">
+          {LEAD_FILTERS.map((f) => (
+            <Link key={f.key} href={withQuery(HEAD.path, { days: ctx.period, show: f.key, ad })} aria-current={f.key === show ? "page" : undefined} className={buttonClassName({ variant: f.key === show ? "primary" : "secondary" })}>
+              {f.label}
+            </Link>
+          ))}
+        </nav>
+        <AutoSubmitFilters path={HEAD.path} keep={{ days: ctx.period, show }} filters={[{ name: "ad", label: "Ad", all: "Every source", value: ad, options: catalog.ads.map((a) => ({ value: a.id, label: a.name })) }]} />
+      </div>
+      {leads.length ? (
+        <LeadList leads={leads} catalog={catalog} match={match} next={(l) => nextAction(l, ctx.automation, now)} />
+      ) : (
+        <Panel title="No leads to show">
+          <Quiet>{data.leads.length ? "No lead in this period matches these filters." : `No one has sent a form, finished the assessment or booked a call ${inPeriod(ctx.period)}.`}</Quiet>
+        </Panel>
+      )}
+    </Screen>
+  );
+}

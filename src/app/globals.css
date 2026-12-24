@@ -916,6 +916,17 @@ body:has(.mkt) {
   }
 }
 
+/* Stage 54 — the first column of the Marketing campaigns table stays put while the figures scroll sideways. */
+.ad-name-cell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 280px;
+  min-width: min(280px, 46vw);
+  max-width: 280px;
+  background: var(--raised);
+}
+
 .mkt [id] {
   scroll-margin-top: 88px;
 }

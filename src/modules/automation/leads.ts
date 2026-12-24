@@ -2,6 +2,7 @@
 // form creates: where they came from, and the private links their emails use.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/seo";
+import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { publicPath } from "@/modules/tracking/paths";
 import { hasStopped, newToken, normalizeEmail, queueEmail } from "./email";
 import { instantReply, scanResult, type EmailContent } from "./templates";
@@ -23,6 +24,9 @@ export type Lead = {
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
+  utm_content: string | null;
+  utm_term: string | null;
+  fbclid: string | null;
   landing_page: string | null;
   conversion_page: string | null;
   created_at: string;
@@ -37,9 +41,9 @@ export const isToken = (v: unknown): v is string => typeof v === "string" && TOK
 
 /** What our own page-view record says about how this visitor first arrived. Empty when nothing was recorded (tracking blocked, or an old browser). */
 async function firstTouch(admin: SupabaseClient, visitId: string | null) {
-  const none = { first_source: null, first_referrer: null, utm_source: null, utm_medium: null, utm_campaign: null, landing_page: null };
+  const none = { first_source: null, first_referrer: null, utm_source: null, utm_medium: null, utm_campaign: null, utm_content: null, utm_term: null, fbclid: null, landing_page: null };
   if (!visitId) return none;
-  const base = () => admin.from("page_views").select("path, source, referrer, utm_source, utm_medium, utm_campaign").eq("visit_id", visitId).order("viewed_at", { ascending: true }).order("id", { ascending: true }).limit(1);
+  const base = () => admin.from("page_views").select("path, source, referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbclid").eq("visit_id", visitId).order("viewed_at", { ascending: true }).order("id", { ascending: true }).limit(1);
   const [{ data: landing }, { data: sourced }] = await Promise.all([base().maybeSingle(), base().not("source", "is", null).maybeSingle()]);
   if (!landing) return none;
   return {
@@ -48,6 +52,9 @@ async function firstTouch(admin: SupabaseClient, visitId: string | null) {
     utm_source: (sourced?.utm_source as string) ?? null,
     utm_medium: (sourced?.utm_medium as string) ?? null,
     utm_campaign: (sourced?.utm_campaign as string) ?? null,
+    utm_content: (sourced?.utm_content as string) ?? null,
+    utm_term: (sourced?.utm_term as string) ?? null,
+    fbclid: (sourced?.fbclid as string) ?? null,
     landing_page: landing.path as string,
   };
 }
@@ -82,6 +89,7 @@ export async function captureLead(
     .select("*")
     .single();
   if (error) throw error;
+  await reconcileFunnel(admin);
   return data as Lead;
 }
 

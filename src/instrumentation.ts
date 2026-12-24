@@ -6,4 +6,7 @@ export async function register() {
   // Stage 50 — lead follow-up, call reminders, "did the call happen?".
   const { startAutomationScheduler } = await import("./modules/automation/scheduler");
   startAutomationScheduler();
+  // Stage 54 — the hourly Meta ads sync (read only) and the marketing watch list.
+  const { startMarketingScheduler } = await import("./modules/marketingOps/scheduler");
+  startMarketingScheduler();
 }

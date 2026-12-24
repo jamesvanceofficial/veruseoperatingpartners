@@ -75,6 +75,7 @@ export function QuickScanResult({
   categoryScores,
   notApplicableCount = 0,
   bookHref,
+  onBook,
 }: {
   score: number;
   bandLabel: string | null;
@@ -82,6 +83,8 @@ export function QuickScanResult({
   categoryScores: CategoryScoreDetail[];
   notApplicableCount?: number;
   bookHref?: string;
+  /** Stage 54 — told when the results-call button is used. /scan only. */
+  onBook?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -108,7 +111,7 @@ export function QuickScanResult({
       {bookHref ? (
         <Card strong className="flex flex-col items-center gap-4 px-6 py-9 text-center">
           <p className="text-[22px] font-semibold leading-tight text-[var(--cream)] sm:text-[26px]">{THE_LINE}</p>
-          <a href={bookHref} className={buttonClassName({ variant: "primary", className: "btn-lg w-full max-w-sm px-8 py-4 text-[16px]" })}>
+          <a href={bookHref} onClick={onBook} className={buttonClassName({ variant: "primary", className: "btn-lg w-full max-w-sm px-8 py-4 text-[16px]" })}>
             {RESULTS_CALL_LABEL}
           </a>
           <p className="text-[12.5px] text-[var(--muted)]">{RESULTS_CALL_NOTE}</p>

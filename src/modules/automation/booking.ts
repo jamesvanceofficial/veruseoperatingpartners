@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { submitContactInquiry } from "@/modules/marketing/data";
 import { SITE_URL } from "@/modules/marketing/seo";
 import { createMeeting } from "@/modules/meetings/data";
+import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { transitionStage } from "@/modules/opportunities/stageTransition";
 import { listDaysOff } from "./daysOff";
 import { adminContact, newToken, normalizeEmail, queueEmail, senderAddress } from "./email";
@@ -216,6 +217,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
     }
   }
 
+  await reconcileFunnel(admin);
   return { booking, emails: await queueCallEmails(admin, "booked", booking, lead, settings) };
 }
 

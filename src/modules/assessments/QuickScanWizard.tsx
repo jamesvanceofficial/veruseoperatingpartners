@@ -1,6 +1,7 @@
 "use client";
 
 import { trackAdEvent } from "@/modules/tracking/adTags";
+import { sendStep } from "@/modules/tracking/funnel";
 import { getVisitId } from "@/modules/tracking/visit";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Card } from "@/shared/ui/Card";
@@ -58,6 +59,12 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
   // Each step (intake -> questions -> result) swaps the whole view.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
+
+  // Stage 54 — the funnel steps only this page can see.
+  useEffect(() => {
+    if (step === "questions") sendStep("assessment_started");
+    if (step === "result") sendStep("result_viewed");
   }, [step]);
 
   const current = questions[index];
@@ -154,6 +161,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
   function choose(e: React.MouseEvent, q: Question, value: number) {
     e.stopPropagation();
     setAnswers((prev) => ({ ...prev, [q.id]: value }));
+    sendStep("question_answered", { question: index + 1, value });
     setNotApplicable((prev) => {
       if (!prev.has(q.id)) return prev;
       const next = new Set(prev);
@@ -165,6 +173,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
 
   function skipQuestion(e: React.MouseEvent, q: Question) {
     e.stopPropagation();
+    sendStep("question_answered", { question: index + 1, value: null });
     const nextNa = new Set(notApplicable).add(q.id);
     const nextAnswers = { ...answers };
     delete nextAnswers[q.id];
@@ -185,6 +194,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
   function handleIntakeSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!intake.fullName.trim() || !intake.companyName.trim() || !intake.email.trim()) return;
+    sendStep("form_submitted");
     setStep("questions");
   }
 
@@ -197,6 +207,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
         categoryScores={result.categoryScores}
         notApplicableCount={result.notApplicableCount}
         bookHref={result.bookHref}
+        onBook={() => sendStep("booking_clicked")}
       />
     );
   }

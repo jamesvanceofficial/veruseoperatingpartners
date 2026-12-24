@@ -6,6 +6,7 @@ import { getOrganizationOverview, getOrganizationDeletePreview } from "@/modules
 import { ORG_TYPE_LABELS, ORG_STATUS_LABELS, HEALTH_LABELS } from "@/modules/organizations/labels";
 import { getLeadSource, listTimeline } from "@/modules/automation/data";
 import { CommunicationTimeline } from "@/modules/automation/CommunicationTimeline";
+import { CallPrepCard } from "@/modules/marketingOps/ui/CallPrepCard";
 import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
 import { Card } from "@/shared/ui/Card";
 import { Stat } from "@/shared/ui/Stat";
@@ -92,6 +93,7 @@ export default async function OrganizationOverviewPage({ params }: { params: Pro
       </Card>
 
       {lead ? <LeadSourceCard lead={lead} /> : null}
+      {lead ? <CallPrepCard supabase={supabase} leadId={lead.id} /> : null}
       {timeline ? <CommunicationTimeline entries={timeline} /> : null}
 
       {canEdit ? (

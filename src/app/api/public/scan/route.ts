@@ -3,6 +3,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { deliverEmail } from "@/modules/automation/email";
 import { captureLead, getLeadByToken, getLeadPhone, queueScanResult, type Lead } from "@/modules/automation/leads";
+import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { getQuestionsForType, submitQuickScan } from "@/modules/assessments/data";
 import { notifyQuickScanCompleted } from "@/modules/assessments/notify";
 
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
       // A carried-over lead is not a new one: no second lead, no second set of follow-ups.
       const lead = known ?? await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, visitId: body?.visitId, page: body?.page });
       bookingToken = lead.booking_token;
+      if (known) await reconcileFunnel(admin); // captureLead does this for a new lead
       const emailId = await queueScanResult(admin, lead, {
         score: Math.round(result.enterpriseScore),
         band: result.bandLabel,

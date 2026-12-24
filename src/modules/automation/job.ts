@@ -3,6 +3,7 @@
 // under a unique key before it is sent (see email.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/seo";
+import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { leadOf, manageUrl, type Booking } from "./booking";
 import { deliverEmail, dropEmail, listOpenEmails, queueEmail } from "./email";
@@ -199,5 +200,7 @@ async function pass(): Promise<number> {
       console.error(`[automation] ${name} failed:`, err instanceof Error ? err.message : JSON.stringify(err));
     }
   }
+  // Stage 54 — calls held, proposals and new clients reach the marketing funnel from here.
+  await reconcileFunnel(admin);
   return deliverOpen(admin);
 }

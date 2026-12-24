@@ -7,6 +7,9 @@ import { listDaysOff, type DayOff } from "@/modules/automation/daysOff";
 import { DaysOffPanel } from "@/modules/automation/DaysOffPanel";
 import { dateIn } from "@/modules/automation/time";
 import { getAutomationSettings, type AutomationSettings } from "@/modules/automation/settings";
+import { getSyncState, type SyncState } from "@/modules/marketingOps/data";
+import { getMarketingSettings, listCampaignChoices, type CampaignChoice, type MarketingSettings } from "@/modules/marketingOps/settings";
+import { MarketingSettingsForm } from "@/modules/marketingOps/ui/MarketingSettingsForm";
 import { BrandLogoUpload } from "@/modules/settings/BrandLogoUpload";
 
 export default async function SettingsPage() {
@@ -36,11 +39,23 @@ export default async function SettingsPage() {
     }
   }
 
+  let marketing: { settings: MarketingSettings; campaigns: CampaignChoice[]; sync: SyncState } | null = null;
+  if (canEdit) {
+    try {
+      const supabase = await createServerSupabase();
+      const [settings, sync] = await Promise.all([getMarketingSettings(supabase), getSyncState(supabase)]);
+      marketing = { settings, sync, campaigns: await listCampaignChoices(supabase, settings.meta_ad_account_id) };
+    } catch {
+      // The Stage 54 migration hasn't been run: the rest of Settings still works.
+    }
+  }
+
   return (
     <PageShell title="Settings" subtitle="Brand and system configuration for COMPASS.">
       <BrandLogoUpload initialLogoUrl={logoUrl} canEdit={canEdit} />
       {automation ? <AutomationSettingsForm settings={automation} /> : null}
       {automation ? <DaysOffPanel days={daysOff} /> : null}
+      {marketing ? <MarketingSettingsForm settings={marketing.settings} campaigns={marketing.campaigns} lastSync={marketing.sync.lastSuccessAt} lastError={marketing.sync.lastError} /> : null}
     </PageShell>
   );
 }

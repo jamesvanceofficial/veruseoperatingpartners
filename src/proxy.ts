@@ -73,6 +73,9 @@ export async function proxy(request: NextRequest) {
   const isMetadataPath = pathname === "/sitemap.xml" || pathname === "/robots.txt" || pathname === "/og" || pathname.startsWith("/icon");
   const isPublicPath = pathname === "/" || isMetadataPath || PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
+  // Stage 54 — signed out, the Marketing section doesn't exist: a plain "not found", not a login prompt.
+  if (!user && /^\/marketing(\/|$)/.test(pathname)) return NextResponse.rewrite(new URL("/not-found-page", request.url), { status: 404 });
+
   if (!user && !isPublicPath) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);

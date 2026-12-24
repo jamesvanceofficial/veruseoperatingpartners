@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { LocalTime } from "@/shared/ui/LocalTime";
+import { formatNumber } from "@/shared/format";
+import { buildCatalog, tally } from "@/modules/marketingOps/attribution";
+import { getReport, listOpenFlags } from "@/modules/marketingOps/data";
+import { money, per, percent, plural } from "@/modules/marketingOps/format";
+import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
+import { inPeriod } from "@/modules/marketingOps/period";
+import { trend } from "@/modules/marketingOps/trend";
+import { LoadFailed, Panel, Quiet, Screen, SyncStatus, TrackingNote } from "@/modules/marketingOps/ui/Screen";
+import { TrendChart } from "@/modules/marketingOps/ui/TrendChart";
+
+const HEAD = { title: "Overview", subtitle: "What the advertising costs and what it brings in. Every step is counted on the day it happened.", path: "/marketing" };
+
+async function load(searchParams: SearchParams) {
+  const ctx = await loadMarketing(searchParams);
+  try {
+    const [report, flags] = await Promise.all([getReport(ctx.supabase, ctx.range, ctx.timeZone), listOpenFlags(ctx.supabase)]);
+    return { ctx, report, flags };
+  } catch (err) {
+    logFailure("overview", err);
+    return { ctx, report: null, flags: [] };
+  }
+}
+
+export default async function MarketingOverviewPage({ searchParams }: { searchParams: SearchParams }) {
+  const { ctx, report, flags } = await load(searchParams);
+  if (!report) return <Screen {...HEAD} period={ctx.period}><LoadFailed /></Screen>;
+
+  const catalog = buildCatalog(report);
+  const { total: t, fromAds: a } = tally(report, catalog, ctx.range);
+  const cur = ctx.settings.meta_currency;
+  const meta = catalog.fromMeta;
+  const none = "—";
+  const of = (n: number, base: number, word: string) => (base > 0 ? `${percent(n / base)} of ${word}` : null);
+
+  // Counts are everyone; `ads` says how many of them came from an ad.
+  const steps: { label: string; value: string; rate: string | null; ads?: number }[] = [
+    { label: "Spent", value: meta ? money(t.spend, cur) : none, rate: null },
+    { label: "Impressions", value: meta ? formatNumber(t.impressions) : none, rate: meta && t.impressions ? `${money((t.spend / t.impressions) * 1000, cur)} per 1,000` : null },
+    { label: "Link clicks", value: meta ? formatNumber(t.linkClicks) : none, rate: meta ? of(t.linkClicks, t.impressions, "impressions") : null },
+    { label: "Visitors", value: formatNumber(t.visitors), rate: meta ? of(a.visitors, t.linkClicks, "link clicks") : null, ads: a.visitors },
+    { label: "Leads", value: formatNumber(t.leads), rate: of(t.leads, t.visitors, "visitors"), ads: a.leads },
+    { label: "Assessments finished", value: formatNumber(t.finished), rate: of(t.finished, t.leads, "leads"), ads: a.finished },
+    { label: "Calls booked", value: formatNumber(t.booked), rate: of(t.booked, t.finished, "finished"), ads: a.booked },
+    { label: "Calls held", value: formatNumber(t.held), rate: of(t.held, t.booked, "booked"), ads: a.held },
+    { label: "Proposals", value: formatNumber(t.proposals), rate: of(t.proposals, t.held, "held"), ads: a.proposals },
+    { label: "New clients", value: formatNumber(t.clients), rate: of(t.clients, t.proposals, "proposals"), ads: a.clients },
+    { label: "New monthly revenue", value: money(t.monthly, "USD"), rate: t.clients ? `${money(t.monthly / t.clients, "USD")} per client` : null },
+  ];
+  const costs: [string, number][] = [["click", t.linkClicks], ["lead", a.leads], ["finished assessment", a.finished], ["booked call", a.booked], ["held call", a.held], ["client", a.clients]];
+  const points = trend(report, ctx.range);
+
+  return (
+    <Screen {...HEAD} period={ctx.period}>
+      <SyncStatus ctx={ctx} hasCampaigns={meta} />
+
+      <Panel title="Funnel" note={`Everyone who came to the site ${inPeriod(ctx.period)}. "From ads" is how many of them came from one of your ads or campaigns.`}>
+        <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:flex sm:gap-0 sm:overflow-x-auto sm:pb-3" tabIndex={0} aria-label="Funnel, left to right">
+          {steps.map((s) => (
+            <li key={s.label} className="flex min-w-0 flex-col gap-1 sm:min-w-[96px] sm:flex-1 sm:border-l sm:border-[var(--hairline)] sm:px-2.5 sm:first:border-0 sm:first:pl-0">
+              <span className="text-[13.5px] leading-tight text-[var(--muted)] sm:min-h-[3.9em]">{s.label}</span>
+              <span className="text-[28px] sm:text-[clamp(20px,1.7vw,28px)] font-bold leading-none tracking-[-0.03em] tabular-nums">{s.value}</span>
+              <span className="text-[13px] leading-snug text-[var(--muted)]">{s.rate ?? " "}</span>
+              {s.ads !== undefined ? <span className="text-[13px] leading-snug text-[var(--muted)]">{formatNumber(s.ads)} from ads</span> : null}
+            </li>
+          ))}
+        </ol>
+      </Panel>
+
+      <Panel title="Cost" note="Ad spend divided by the people who came from ads.">
+        {meta ? (
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-6">
+            {costs.map(([label, n]) => (
+              <div key={label} className="flex flex-col-reverse justify-end gap-1">
+                <dd className="text-[24px] font-bold leading-none tracking-[-0.03em] tabular-nums">{money(per(t.spend, n), cur)}</dd>
+                <dt className="text-[13.5px] text-[var(--muted)]">Per {label}</dt>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <Quiet>Costs need ad spend, which isn&apos;t connected yet.</Quiet>
+        )}
+      </Panel>
+
+      <Panel title="Watch list" note="Checked every hour. You get one email for each new item, and it leaves the list by itself once it's fixed.">
+        {flags.length ? (
+          <ul className="flex flex-col gap-4">
+            {flags.map((f) => (
+              <li key={f.id} className="border-l-4 border-[var(--yellow)]! pl-4">
+                <h3 className="text-[16px] leading-snug">{f.lead_id ? <Link href={`/marketing/leads/${f.lead_id}`} className="underline underline-offset-4">{f.title}</Link> : f.title}</h3>
+                <p className="mt-1 max-w-[80ch] text-[14.5px] leading-relaxed text-[var(--muted)]">{f.detail}</p>
+                <p className="mt-1 text-[13px] text-[var(--muted)]">Since <LocalTime value={f.opened_at} /></p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Quiet>Nothing needs your attention.</Quiet>
+        )}
+      </Panel>
+
+      <Panel title={`${points[0] && points[0].from !== points[0].to ? "Week by week" : "Day by day"}`} note={`Days are in ${ctx.timeZone.replace(/_/g, " ")} time.${meta && ctx.settings.meta_time_zone && ctx.settings.meta_time_zone !== ctx.timeZone ? ` Spend is by day in the ad account's time zone, ${ctx.settings.meta_time_zone.replace(/_/g, " ")}.` : ""}`}>
+        {t.spend || t.leads || t.booked ? <TrendChart points={points} currency={cur} hasSpend={meta} /> : <Quiet>No {meta ? "spend, " : ""}leads or booked calls {inPeriod(ctx.period)}. {t.visitors ? `There were ${plural(t.visitors, "visitor")}.` : ""}</Quiet>}
+      </Panel>
+      <TrackingNote ctx={ctx} />
+    </Screen>
+  );
+}

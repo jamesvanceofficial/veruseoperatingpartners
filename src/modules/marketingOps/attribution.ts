@@ -1,0 +1,121 @@
+// Pure. Which ad a person came from.
+//
+// A person belongs to an ad when their utm_content is that ad's Meta ID;
+// failing that, to a campaign when their utm_campaign is its ID or name.
+// Anyone else is unattributed. Until Meta is connected, the utm values
+// themselves stand in for the campaigns and ads.
+import type { AdFigures, MarketingReport, MetaAd, MetaAdSet, MetaCampaign, ReportPerson, Tags } from "./types";
+
+export type Match = { campaignId: string; adSetId: string | null; adId: string | null };
+export type Catalog = {
+  /** False: built from utm values, so there is no spend to show. */
+  fromMeta: boolean;
+  campaigns: MetaCampaign[];
+  adSets: MetaAdSet[];
+  ads: MetaAd[];
+};
+
+/** "VOP | Leads | Start" and "vop-leads-start" are the same campaign. */
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const NO_CAMPAIGN = "(no campaign tag)";
+const tagAdId = (t: Tags) => `${t.utmCampaign ?? NO_CAMPAIGN}|${t.utmContent}`;
+const ZERO: AdFigures = { spend: 0, impressions: 0, clicks: 0, linkClicks: 0, metaLeads: 0 };
+
+export function buildCatalog(report: Pick<MarketingReport, "campaigns" | "adSets" | "ads" | "people" | "visitors">, extra: Tags[] = []): Catalog {
+  if (report.campaigns.length > 0) return { fromMeta: true, campaigns: report.campaigns, adSets: report.adSets, ads: report.ads };
+  const campaigns = new Map<string, MetaCampaign>();
+  const ads = new Map<string, MetaAd>();
+  for (const t of [...report.visitors, ...report.people, ...extra]) {
+    if (!t.utmCampaign && !t.utmContent) continue;
+    const campaignId = t.utmCampaign ?? NO_CAMPAIGN;
+    campaigns.set(campaignId, { id: campaignId, name: campaignId, status: null });
+    if (t.utmContent) ads.set(tagAdId(t), { id: tagAdId(t), name: t.utmContent, status: null, campaignId, adSetId: "", thumbnail: null, ...ZERO });
+  }
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  return { fromMeta: false, campaigns: [...campaigns.values()].sort(byName), adSets: [], ads: [...ads.values()].sort(byName) };
+}
+
+export function matcher(catalog: Catalog): (t: Tags) => Match | null {
+  const ads = new Map(catalog.ads.map((a) => [a.id, a]));
+  const campaigns = new Map<string, string>();
+  for (const c of catalog.campaigns) {
+    if (!campaigns.has(slug(c.name))) campaigns.set(slug(c.name), c.id);
+  }
+  const ids = new Set(catalog.campaigns.map((c) => c.id));
+  return (t) => {
+    const ad = t.utmContent ? ads.get(catalog.fromMeta ? t.utmContent : tagAdId(t)) : undefined;
+    if (ad) return { campaignId: ad.campaignId, adSetId: ad.adSetId || null, adId: ad.id };
+    if (!t.utmCampaign) return null;
+    const campaignId = ids.has(t.utmCampaign) ? t.utmCampaign : slug(t.utmCampaign) ? campaigns.get(slug(t.utmCampaign)) : undefined;
+    return campaignId ? { campaignId, adSetId: null, adId: null } : null;
+  };
+}
+
+export type Counts = AdFigures & { visitors: number; leads: number; finished: number; booked: number; held: number; proposals: number; clients: number; monthly: number };
+export const noCounts = (): Counts => ({ ...ZERO, visitors: 0, leads: 0, finished: 0, booked: 0, held: 0, proposals: 0, clients: 0, monthly: 0 });
+
+/** A lead is someone whose details were saved, counted on the day that happened. */
+export const isLeadIn = (p: Pick<ReportPerson, "leadDay">, from: string | null, to: string) => p.leadDay !== null && (from === null || p.leadDay >= from) && p.leadDay <= to;
+
+function addPerson(c: Counts, p: ReportPerson, lead: boolean): void {
+  if (lead) c.leads++;
+  if (p.steps.assessment_finished) c.finished++;
+  if (p.steps.call_booked) c.booked++;
+  if (p.steps.call_held) c.held++;
+  if (p.steps.proposal_created) c.proposals++;
+  if (p.steps.client_won) {
+    c.clients++;
+    c.monthly += Number(p.monthly);
+  }
+}
+
+export type Tally = {
+  total: Counts;
+  /** Everyone matched to an ad or a campaign. */
+  fromAds: Counts;
+  unattributed: Counts;
+  /** Keyed "campaign:<id>", "adset:<id>" and "ad:<id>". */
+  by: Map<string, Counts>;
+};
+
+/** Every count the Overview and Campaigns screens show, each person counted once. */
+export function tally(report: MarketingReport, catalog: Catalog, range: { from: string | null; to: string }): Tally {
+  const match = matcher(catalog);
+  const out: Tally = { total: noCounts(), fromAds: noCounts(), unattributed: noCounts(), by: new Map() };
+  const at = (key: string) => {
+    if (!out.by.has(key)) out.by.set(key, noCounts());
+    return out.by.get(key)!;
+  };
+  const targets = (m: Match | null) =>
+    m ? [out.total, out.fromAds, at(`campaign:${m.campaignId}`), ...(m.adSetId ? [at(`adset:${m.adSetId}`)] : []), ...(m.adId ? [at(`ad:${m.adId}`)] : [])] : [out.total, out.unattributed];
+
+  for (const v of report.visitors) for (const c of targets(match(v))) c.visitors += Number(v.n);
+  const seen = new Set<string>();
+  for (const p of report.people) {
+    if (seen.has(p.id)) continue;
+    seen.add(p.id);
+    for (const c of targets(match(p))) addPerson(c, p, isLeadIn(p, range.from, range.to));
+  }
+  for (const a of catalog.ads) {
+    for (const c of targets({ campaignId: a.campaignId, adSetId: a.adSetId || null, adId: a.id })) {
+      c.spend += Number(a.spend);
+      c.impressions += Number(a.impressions);
+      c.clicks += Number(a.clicks);
+      c.linkClicks += Number(a.linkClicks);
+      c.metaLeads += Number(a.metaLeads);
+    }
+  }
+  return out;
+}
+
+/** Only the people and visits that came from one campaign and/or ad. */
+export function filterReport(report: MarketingReport, catalog: Catalog, by: { campaign: string | null; ad: string | null }): MarketingReport {
+  if (!by.campaign && !by.ad) return report;
+  const match = matcher(catalog);
+  const keep = (t: Tags) => {
+    const m = match(t);
+    return m !== null && (!by.campaign || m.campaignId === by.campaign) && (!by.ad || m.adId === by.ad);
+  };
+  return { ...report, visitors: report.visitors.filter(keep), people: report.people.filter(keep) };
+}
