@@ -7,6 +7,7 @@ import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { categoryScoreTone } from "@/modules/assessments/scoreTone";
 import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getAutomationSettings } from "@/modules/automation/settings";
+import { roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
 import { getLead, listAnswers } from "../data";
 import { currentStep, nextAction, revenueRange } from "../leadStatus";
 
@@ -39,6 +40,8 @@ export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabas
   const call = lead.bookings.find((b) => b.status === "booked");
   const sent = lead.emails.filter((e) => e.audience === "visitor" && e.status === "sent");
   const facts: [string, React.ReactNode][] = [
+    ["Role", roleLabel(lead.role) ?? "Not asked"],
+    ["Team size", teamSizeLabel(lead.teamSize) ?? (lead.role === "none" ? "No business" : "Not asked")],
     ["Score", lead.assessment ? `${lead.assessment.score ?? "—"} of 100` : "Assessment not finished"],
     ["Band", lead.assessment?.band ?? "—"],
     ["Booked call", call ? <><LocalTime value={call.startsAt} />{call.missedAt ? " (no-show)" : call.heldAt ? " (held)" : ""}</> : "Not booked"],

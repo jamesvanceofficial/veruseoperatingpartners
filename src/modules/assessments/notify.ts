@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { renderEmail } from "@/modules/automation/templates";
+import { roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
 
 /**
  * Quick Scan completion email — same Resend infrastructure and env vars
@@ -18,6 +19,7 @@ export async function notifyQuickScanCompleted(input: {
   bandLabel: string | null;
   topBottleneckCategory: string | null;
   assessmentUrl: string;
+  answers?: { role: string | null; teamSize: string | null };
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.LEAD_NOTIFICATION_FROM;
@@ -35,6 +37,8 @@ export async function notifyQuickScanCompleted(input: {
         subject,
         body: ["A visitor finished the free assessment on the VERUS website."],
         facts: [
+          ["Role", roleLabel(input.answers?.role) ?? "Not asked on this form"],
+          ["Team size", teamSizeLabel(input.answers?.teamSize) ?? "—"],
           ["Name", input.fullName],
           ["Email", input.email],
           ["Phone", input.phone || "—"],

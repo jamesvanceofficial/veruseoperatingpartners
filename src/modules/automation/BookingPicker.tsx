@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { trackAdEvent } from "@/modules/tracking/adTags";
+import { reportBooking } from "@/modules/tracking/adTags";
 import { getVisitId } from "@/modules/tracking/visit";
 import { formatCallTime } from "./time";
 
@@ -122,7 +122,7 @@ export function BookingPicker({ booker, heading = "Pick a time for your call." }
       if (res.ok) {
         // Drop the private link from the address bar before any ad tag can read it.
         if (booker.kind === "lead" && window.location.pathname.startsWith("/book/")) window.history.replaceState(null, "", "/book");
-        if (!moving) trackAdEvent("booking");
+        if (!moving) reportBooking();
         setDone(payload.data);
         return;
       }

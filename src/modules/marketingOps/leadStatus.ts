@@ -34,7 +34,7 @@ export type FollowUp = { step: 1 | 2 | 3; at: number };
 /** The next no-booking follow-up that will really go out, or null. */
 export function nextFollowUp(lead: MarketingLead, s: Sequences, now: number): FollowUp | null {
   if (!s.followup_enabled || !lead.opportunityId || !FOLLOW_UP_STAGES.includes(lead.stage ?? "") || lead.hasNewer || lead.stopped || lead.bookings.length > 0) return null;
-  const created = Date.parse(lead.createdAt);
+  const created = Date.parse(lead.requalifiedAt ?? lead.createdAt);
   for (const [i, days] of [s.followup_first_days, s.followup_second_days, s.followup_third_days].entries()) {
     const at = created + days * DAY;
     if (now >= at + DAY || lead.emails.some((e) => e.kind === `followup_${i + 1}`)) continue;

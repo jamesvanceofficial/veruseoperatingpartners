@@ -2358,6 +2358,43 @@ skipping federal holidays (`automation/businessDays.ts`).
 *Tests*: `modules/callToClient.test.ts` uses `shared/testDb.ts`, an in-memory
 stand-in for the database client.
 
+## Business-owner filter on the lead forms (Stage 61)
+
+*Questions*: `qualify/rules.ts` (pure) is the one source for role and team
+size, who is qualified (owner or partner, manager or director) and the name and
+company checks. `QualifyQuestions` shows them on the hero `LeadForm` (every page
+that has it, /start included) and the /scan contact step. The answers are saved
+as `business_role`/`team_size` on the lead, contact and company. `/contact` and
+`/book` don't ask: the role stays null ("Not asked") and those leads are treated
+as before.
+
+*Sorting*: `sortLead()` in `opportunities/disqualify.ts` runs in the two form
+routes. Not qualified goes through `disqualify()` with no email of any kind and
+no owner alert; they still see their result, with a thank-you in place of the
+booking button (`canBook: false`). `leads.sorted_at` marks it done, and the
+5-minute job finishes any that were cut short (`sortLeftovers()`). A lead that
+isn't sorted yet gets no email either (`isUnsorted()`). Any new email or alert
+about a lead must check `isTurnedAway()` first.
+
+*Stops*: `email_stops.reason` is `asked` (the person's own, never lifted),
+`disqualified` (staff) or `role` (their answer; lifted when the same address
+sends a qualified form). A `role` stop is not set when the address has a live
+deal at another company, since anyone can type anyone's address into a form.
+
+*Requalify* (`requalify()`, button on the deal): back to the furthest stage
+really reached, company active, our own stops lifted, and the follow-ups counted
+from `leads.requalified_at` instead of the day they came in.
+
+*Ad signal*: `reportLead()` in `tracking/adTags.ts` is the only way a lead event
+is sent to Meta or Google, and only when the server answered `qualified: true`.
+A form that doesn't ask the role sends none.
+
+*Marketing*: `utm_term` is the ad set on our ad links, so ad sets show without
+Meta connected. `LeadQuality` (Overview, Leads) is `CampaignTable` with three
+columns; `rows.ts` builds the tree for both.
+
+*Tests*: `modules/qualify/qualify.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2867,5 +2904,8 @@ other table below is still staff-write-only, no exceptions.
   `answered_done_at`), `build_packages.proposal_id`/`support_tier`, the
   proposal reminder settings, and new versions of the marketing functions.
   The "default RLS shape" above no longer gives clients a read of most tables.
+- Stage 61, migration `0069`: `business_role`/`team_size` on `leads`,
+  `contacts` and `organizations`, `leads.sorted_at`/`requalified_at`,
+  `email_stops.reason`, and new versions of the two marketing functions.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

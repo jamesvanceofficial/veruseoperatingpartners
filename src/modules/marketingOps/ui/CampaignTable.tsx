@@ -29,10 +29,10 @@ const COLUMNS: Column[] = [
 ];
 
 /** Campaigns, opening to ad sets and ads. Every column sorts, within each level. `unattributed` always closes the table, so the columns add up to the total. */
-export function CampaignTable({ rows, unattributed, total, currency, fromMeta }: { rows: Row[]; unattributed: Counts; total: Counts; currency: string | null; fromMeta: boolean }) {
-  const columns = COLUMNS.filter((c) => fromMeta || !c.meta);
+export function CampaignTable({ rows, unattributed, total, currency, fromMeta, only }: { rows: Row[]; unattributed: Counts; total: Counts; currency: string | null; fromMeta: boolean; /** Just these columns, in this order. */ only?: string[] }) {
+  const columns = only ? only.flatMap((k) => COLUMNS.filter((c) => c.key === k)) : COLUMNS.filter((c) => fromMeta || !c.meta);
   const [open, setOpen] = useState<Set<string>>(() => new Set(rows.length === 1 ? [rows[0].key, ...(rows[0].children ?? []).map((r) => r.key)] : []));
-  const [sort, setSort] = useState<{ key: string; down: boolean }>({ key: fromMeta ? "spend" : "visitors", down: true });
+  const [sort, setSort] = useState<{ key: string; down: boolean }>({ key: only ? only[0] : fromMeta ? "spend" : "visitors", down: true });
 
   const sorted = (list: Row[]): Row[] => {
     const col = columns.find((c) => c.key === sort.key);

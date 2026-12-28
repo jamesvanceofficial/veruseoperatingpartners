@@ -6,6 +6,7 @@ import { isVerusStaff } from "@/shared/roles";
 import { getOpportunityDetail, getOpportunityDeletePreview } from "@/modules/opportunities/data";
 import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
 import { DisqualifyButton } from "@/modules/opportunities/DisqualifyButton";
+import { RequalifyButton } from "@/modules/opportunities/RequalifyButton";
 import { isDisqualified } from "@/modules/opportunities/moves";
 import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getLeadSource } from "@/modules/automation/data";
@@ -71,7 +72,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
           <div className="flex flex-wrap items-center gap-2">
             <DealProposal supabase={supabase} opportunityId={id} />
             <LinkButton href={`/crm-pipeline/${id}/edit`}>Edit opportunity</LinkButton>
-            {opportunity.stage !== "client" && !isDisqualified(opportunity) ? <DisqualifyButton target={{ opportunityId: id }} /> : null}
+            {isDisqualified(opportunity) ? <RequalifyButton opportunityId={id} /> : opportunity.stage !== "client" ? <DisqualifyButton target={{ opportunityId: id }} /> : null}
           </div>
         ) : null}
       </div>

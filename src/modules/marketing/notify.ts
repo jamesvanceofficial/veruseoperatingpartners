@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { renderEmail } from "@/modules/automation/templates";
+import { roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
 import type { ContactInquiryInput } from "./data";
 
 /**
@@ -28,6 +29,8 @@ export async function notifyNewLead(input: ContactInquiryInput, orgUrl: string):
         subject,
         body: ["A new lead from the VERUS website contact form."],
         facts: [
+          ["Role", roleLabel(input.answers?.role) ?? "Not asked on this form"],
+          ["Team size", teamSizeLabel(input.answers?.teamSize) ?? "—"],
           ["Name", input.fullName],
           ["Email", input.email],
           ["Phone", input.phone || "—"],

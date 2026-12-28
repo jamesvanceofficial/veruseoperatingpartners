@@ -9,6 +9,7 @@ import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketin
 import { inPeriod } from "@/modules/marketingOps/period";
 import { trend } from "@/modules/marketingOps/trend";
 import { LoadFailed, Panel, Quiet, Screen, SyncStatus, TrackingNote } from "@/modules/marketingOps/ui/Screen";
+import { LeadQuality } from "@/modules/marketingOps/ui/LeadQuality";
 import { TrendChart } from "@/modules/marketingOps/ui/TrendChart";
 
 const HEAD = { title: "Overview", subtitle: "What the advertising costs and what it brings in. Every step is counted on the day it happened.", path: "/marketing" };
@@ -70,6 +71,8 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
           ))}
         </ol>
       </Panel>
+
+      <LeadQuality ctx={ctx} report={report} />
 
       <Panel title="Cost" note="Ad spend divided by the people who came from ads.">
         {meta ? (

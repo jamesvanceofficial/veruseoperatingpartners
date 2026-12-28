@@ -6,6 +6,7 @@ import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketin
 import { inPeriod, oneParam } from "@/modules/marketingOps/period";
 import { AutoSubmitFilters } from "@/modules/marketingOps/ui/AutoSubmitFilters";
 import { LeadList } from "@/modules/marketingOps/ui/LeadList";
+import { LeadQuality } from "@/modules/marketingOps/ui/LeadQuality";
 import { LoadFailed, Panel, Quiet, Screen, withQuery } from "@/modules/marketingOps/ui/Screen";
 import { buttonClassName } from "@/shared/ui/buttonStyles";
 
@@ -35,6 +36,7 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
 
   return (
     <Screen {...HEAD} period={ctx.period} keep={{ show, ad }}>
+      <LeadQuality ctx={ctx} report={data.report} />
       <div className="flex flex-col gap-5">
         <nav aria-label="Show" className="flex flex-wrap gap-2">
           {LEAD_FILTERS.map((f) => (

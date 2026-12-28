@@ -5,6 +5,7 @@ import { Table } from "@/shared/ui/Table";
 import type { Catalog, Match } from "../attribution";
 import { currentStep, type NextAction } from "../leadStatus";
 import type { MarketingLead } from "../types";
+import { roleLabel, TEAM_SIZES, teamSizeLabel } from "@/modules/qualify/rules";
 
 const Under = ({ children }: { children: React.ReactNode }) => <span className="block text-[13px] text-[var(--muted)]">{children}</span>;
 
@@ -44,6 +45,8 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
             </div>
           ),
         },
+        { key: "role", header: "Role", sort: (l) => roleLabel(l.role), render: (l) => roleLabel(l.role) ?? <span className="text-[var(--muted)]">Not asked</span> },
+        { key: "team", header: "Team size", sort: (l) => { const i = (TEAM_SIZES as readonly string[]).indexOf(l.teamSize ?? ""); return i < 0 ? null : i; }, render: (l) => teamSizeLabel(l.teamSize) ?? "—" },
         { key: "date", header: "Date", sort: (l) => l.createdAt, render: (l) => <LocalTime value={l.createdAt} /> },
         {
           key: "score",

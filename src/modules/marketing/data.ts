@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { contactRoleFor, type Answers } from "@/modules/qualify/rules";
 
 export type ContactInquiryInput = {
   fullName: string;
@@ -12,6 +13,8 @@ export type ContactInquiryInput = {
   biggestProblem: string;
   whatTheyWantBuilt: string;
   timeline: string;
+  /** Left out by the forms that don't ask. */
+  answers?: Answers;
 };
 
 /**
@@ -32,6 +35,8 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
       website: input.website || null,
       employee_count_estimate: input.employeeCount,
       source: "website",
+      business_role: input.answers?.role ?? null,
+      team_size: input.answers?.teamSize ?? null,
       notes: input.revenueRange ? `Revenue range (self-reported via Contact form): ${input.revenueRange}` : null,
     })
     .select("id")
@@ -45,7 +50,9 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
       full_name: input.fullName,
       email: input.email || null,
       phone: input.phone || null,
-      contact_role: "owner",
+      contact_role: contactRoleFor(input.answers?.role ?? null),
+      business_role: input.answers?.role ?? null,
+      team_size: input.answers?.teamSize ?? null,
       is_primary: true,
     })
     .select("id")

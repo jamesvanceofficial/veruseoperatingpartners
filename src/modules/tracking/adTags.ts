@@ -65,8 +65,19 @@ export function applyAdTags(ids: AdTagIds, newPage: boolean): void {
   waiting = [];
 }
 
+/**
+ * Stage 61 — the only way a lead is ever reported. `qualified` is the server's
+ * answer for the form just sent. Anything but a plain yes sends nothing: not
+ * qualified, or a form that never asked.
+ */
+export function reportLead(qualified: unknown): void {
+  if (qualified === true) trackAdEvent("lead");
+}
+
 /** Reports a lead or a booking to whichever tags are on. Does nothing when both are off. */
-export function trackAdEvent(event: AdEvent): void {
+function trackAdEvent(event: AdEvent): void {
   if (loaded) fire(event);
   else waiting.push(event);
 }
+
+export const reportBooking = (): void => trackAdEvent("booking");

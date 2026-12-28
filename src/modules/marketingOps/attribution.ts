@@ -1,7 +1,7 @@
 // Pure. Which ad a person came from.
 //
 // A person belongs to an ad when their utm_content is that ad's Meta ID;
-// failing that, to a campaign when their utm_campaign is its ID or name.
+// failing that, to an ad set when their utm_term is its ID, and to a campaign when their utm_campaign is its ID or name.
 // Anyone else is unattributed. Until Meta is connected, the utm values
 // themselves stand in for the campaigns and ads.
 import type { AdFigures, MarketingReport, MetaAd, MetaAdSet, MetaCampaign, ReportPerson, Tags } from "./types";
@@ -19,25 +19,32 @@ export type Catalog = {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const NO_CAMPAIGN = "(no campaign tag)";
+const tagAdSetId = (t: Tags) => `${t.utmCampaign ?? NO_CAMPAIGN}|set|${t.utmTerm}`;
 const tagAdId = (t: Tags) => `${t.utmCampaign ?? NO_CAMPAIGN}|${t.utmContent}`;
 const ZERO: AdFigures = { spend: 0, impressions: 0, clicks: 0, linkClicks: 0, metaLeads: 0 };
 
 export function buildCatalog(report: Pick<MarketingReport, "campaigns" | "adSets" | "ads" | "people" | "visitors">, extra: Tags[] = []): Catalog {
   if (report.campaigns.length > 0) return { fromMeta: true, campaigns: report.campaigns, adSets: report.adSets, ads: report.ads };
   const campaigns = new Map<string, MetaCampaign>();
+  const adSets = new Map<string, MetaAdSet>();
   const ads = new Map<string, MetaAd>();
-  for (const t of [...report.visitors, ...report.people, ...extra]) {
+  const all = [...report.visitors, ...report.people, ...extra];
+  // Some clicks lose the ad set tag, so an ad's set is taken from any click on it that has one.
+  const setOf = new Map(all.filter((t) => t.utmContent && t.utmTerm).map((t) => [tagAdId(t), tagAdSetId(t)]));
+  for (const t of all) {
     if (!t.utmCampaign && !t.utmContent) continue;
     const campaignId = t.utmCampaign ?? NO_CAMPAIGN;
     campaigns.set(campaignId, { id: campaignId, name: campaignId, status: null });
-    if (t.utmContent) ads.set(tagAdId(t), { id: tagAdId(t), name: t.utmContent, status: null, campaignId, adSetId: "", thumbnail: null, ...ZERO });
+    if (t.utmTerm) adSets.set(tagAdSetId(t), { id: tagAdSetId(t), name: `Ad set ${t.utmTerm}`, status: null, campaignId });
+    if (t.utmContent) ads.set(tagAdId(t), { id: tagAdId(t), name: t.utmContent, status: null, campaignId, adSetId: setOf.get(tagAdId(t)) ?? "", thumbnail: null, ...ZERO });
   }
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-  return { fromMeta: false, campaigns: [...campaigns.values()].sort(byName), adSets: [], ads: [...ads.values()].sort(byName) };
+  return { fromMeta: false, campaigns: [...campaigns.values()].sort(byName), adSets: [...adSets.values()].sort(byName), ads: [...ads.values()].sort(byName) };
 }
 
 export function matcher(catalog: Catalog): (t: Tags) => Match | null {
   const ads = new Map(catalog.ads.map((a) => [a.id, a]));
+  const adSets = new Map(catalog.adSets.map((s) => [s.id, s]));
   const campaigns = new Map<string, string>();
   for (const c of catalog.campaigns) {
     if (!campaigns.has(slug(c.name))) campaigns.set(slug(c.name), c.id);
@@ -46,6 +53,8 @@ export function matcher(catalog: Catalog): (t: Tags) => Match | null {
   return (t) => {
     const ad = t.utmContent ? ads.get(catalog.fromMeta ? t.utmContent : tagAdId(t)) : undefined;
     if (ad) return { campaignId: ad.campaignId, adSetId: ad.adSetId || null, adId: ad.id };
+    const set = t.utmTerm ? adSets.get(catalog.fromMeta ? t.utmTerm : tagAdSetId(t)) : undefined;
+    if (set) return { campaignId: set.campaignId, adSetId: set.id, adId: null };
     if (!t.utmCampaign) return null;
     const campaignId = ids.has(t.utmCampaign) ? t.utmCampaign : slug(t.utmCampaign) ? campaigns.get(slug(t.utmCampaign)) : undefined;
     return campaignId ? { campaignId, adSetId: null, adId: null } : null;

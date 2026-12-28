@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { FOLLOW_UP_STAGES } from "@/modules/opportunities/moves";
+import { isQualified, type Answers, type BusinessRole, type TeamSize } from "@/modules/qualify/rules";
 import { publicPath } from "@/modules/tracking/paths";
 import { hasStopped, newToken, normalizeEmail, queueEmail } from "./email";
 import { instantReply, scanResult, type EmailContent } from "./templates";
@@ -31,6 +32,11 @@ export type Lead = {
   landing_page: string | null;
   conversion_page: string | null;
   created_at: string;
+  /** Stage 61. null: that form never asked. */
+  business_role: BusinessRole | null;
+  team_size: TeamSize | null;
+  sorted_at: string | null;
+  requalified_at: string | null;
 };
 
 export const bookUrl = (lead: Pick<Lead, "booking_token">) => `${SITE_URL}/book/${lead.booking_token}`;
@@ -63,7 +69,7 @@ async function firstTouch(admin: SupabaseClient, visitId: string | null) {
 /** Records the lead for an organization one of the public forms just created. The CRM records themselves are only read. */
 export async function captureLead(
   admin: SupabaseClient,
-  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown }
+  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; answers?: Answers }
 ): Promise<Lead> {
   const visitId = isUuid(input.visitId) ? input.visitId : null;
   const [{ data: contact }, { data: opportunity }, touch] = await Promise.all([
@@ -84,6 +90,8 @@ export async function captureLead(
       booking_token: newToken(),
       stop_token: newToken(),
       visit_id: visitId,
+      business_role: input.answers?.role ?? null,
+      team_size: input.answers?.teamSize ?? null,
       ...touch,
       conversion_page: typeof input.page === "string" ? publicPath(input.page) : null,
     })
@@ -146,11 +154,20 @@ export async function getLeadPhone(admin: SupabaseClient, lead: Lead): Promise<s
   return (data?.phone as string) || null;
 }
 
-/** Ends follow-up, missed-call and proposal-reminder email to these addresses (see isStoppable). */
-export async function stopAddresses(admin: SupabaseClient, emails: string[]): Promise<void> {
-  const rows = [...new Set(emails.map(normalizeEmail).filter(Boolean))].map((email) => ({ email }));
+/** Why an address gets no more follow-up: they asked, staff disqualified them, or their own answer about their role did. */
+export type StopReason = "asked" | "disqualified" | "role";
+
+/** Ends follow-up, missed-call and proposal-reminder email to these addresses (see isStoppable). A stop the person asked for replaces any other reason, and nothing replaces it. */
+export async function stopAddresses(admin: SupabaseClient, emails: string[], reason: StopReason = "asked"): Promise<void> {
+  const rows = [...new Set(emails.map(normalizeEmail).filter(Boolean))].map((email) => ({ email, reason }));
   if (!rows.length) return;
-  const { error } = await admin.from("email_stops").upsert(rows, { onConflict: "email", ignoreDuplicates: true });
+  const { error } = await admin.from("email_stops").upsert(rows, { onConflict: "email", ignoreDuplicates: reason !== "asked" });
+  if (error) throw error;
+}
+
+/** Lifts stops we set ourselves. One the person asked for always stays. */
+export async function liftStops(admin: SupabaseClient, emails: string[], reasons: Exclude<StopReason, "asked">[]): Promise<void> {
+  const { error } = await admin.from("email_stops").delete().in("email", emails.map(normalizeEmail)).in("reason", reasons);
   if (error) throw error;
 }
 
@@ -171,13 +188,19 @@ export async function stopEmails(admin: SupabaseClient, token: string): Promise<
   return true;
 }
 
+/** Their answer says they aren't a fit, and the deal hasn't been closed for it yet. */
+export const isUnsorted = (lead: Pick<Lead, "business_role" | "sorted_at">): boolean => isQualified(lead.business_role) === false && !lead.sorted_at;
+
+/** A requalified lead starts the follow-ups over, counted from that day. */
+export const followUpStart = (lead: Pick<Lead, "created_at" | "requalified_at">): string => lead.requalified_at ?? lead.created_at;
+
 /**
  * Whether the no-booking follow-ups still apply. They end the moment the
  * lead books, uses the stop link, sends a newer form, or the opportunity
  * leaves Lead and Assessment finished (won, lost, parked, or being worked).
  */
 export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise<boolean> {
-  if (!lead.opportunity_id) return false;
+  if (!lead.opportunity_id || isUnsorted(lead)) return false;
   const [opportunity, newer, booked, stopped] = await Promise.all([
     admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle(),
     admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).gt("created_at", lead.created_at),

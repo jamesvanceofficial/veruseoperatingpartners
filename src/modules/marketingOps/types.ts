@@ -1,4 +1,4 @@
-// What fn_marketing_report and fn_marketing_leads return (migrations 0066 and 0068).
+// What fn_marketing_report and fn_marketing_leads return (migration 0069).
 
 export type Step =
   | "landing_viewed"
@@ -15,7 +15,7 @@ export type Step =
   | "proposal_accepted"
   | "client_won";
 
-export type Tags = { utmCampaign: string | null; utmContent: string | null };
+export type Tags = { utmCampaign: string | null; utmContent: string | null; /** Our ad links carry the ad set here. */ utmTerm?: string | null };
 
 export type ReportPerson = Tags & {
   id: string;
@@ -65,6 +65,11 @@ export type MarketingLead = {
   utmSource: string | null;
   utmCampaign: string | null;
   utmContent: string | null;
+  utmTerm: string | null;
+  /** What they answered on the form; null when it never asked. */
+  role: string | null;
+  teamSize: string | null;
+  requalifiedAt: string | null;
   stage: string | null;
   disqualified: boolean;
   lostReason: string | null;

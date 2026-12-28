@@ -7,7 +7,7 @@ const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], bui
 
 class Query {
   private filters: ((r: Row) => boolean)[] = [];
-  private action: { kind: "select" | "update" | "delete" | "insert"; rows?: Row[]; ignore?: boolean } = { kind: "select" };
+  private action: { kind: "select" | "update" | "delete" | "insert"; rows?: Row[]; ignore?: boolean; merge?: boolean } = { kind: "select" };
   private sorts: { key: string; up: boolean }[] = [];
   private max = Infinity;
   private one: "single" | "maybe" | null = null;
@@ -20,13 +20,16 @@ class Query {
   private where(f: (r: Row) => boolean) { this.filters.push(f); return this; }
   select() { return this; }
   insert(v: Row | Row[]) { this.action = { kind: "insert", rows: Array.isArray(v) ? v : [v] }; return this; }
-  upsert(v: Row | Row[]) { this.action = { kind: "insert", rows: Array.isArray(v) ? v : [v], ignore: true }; return this; }
+  upsert(v: Row | Row[], o: { ignoreDuplicates?: boolean } = {}) { this.action = { kind: "insert", rows: Array.isArray(v) ? v : [v], ignore: true, merge: !o.ignoreDuplicates }; return this; }
   update(v: Row) { this.action = { kind: "update", rows: [v] }; return this; }
   delete() { this.action = { kind: "delete" }; return this; }
   eq(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) === v); }
   neq(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) !== v); }
   is(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) === v); }
   in(k: string, v: unknown[]) { return this.where((r) => v.includes(r[k])); }
+  lte(k: string, v: string) { return this.where((r) => String(r[k]) <= v); }
+  /** No wildcards: our callers match a whole address, ignoring case. */
+  ilike(k: string, v: string) { return this.where((r) => String(r[k] ?? "").toLowerCase() === v.replace(/\\(.)/g, "$1").toLowerCase()); }
   gte(k: string, v: string) { return this.where((r) => String(r[k]) >= v); }
   not(k: string, op: string, v: unknown) {
     if (op !== "is") throw new Error(`testDb: not(${op})`);
@@ -44,6 +47,7 @@ class Query {
       hit = [];
       for (const v of this.action.rows!) {
         if ((UNIQUE[this.name] ?? []).some((k) => v[k] != null && table.some((r) => r[k] === v[k]))) {
+          if (this.action.merge) for (const k of UNIQUE[this.name]) table.filter((r) => r[k] === v[k]).forEach((r) => Object.assign(r, v));
           if (this.action.ignore) continue;
           return { data: null, error: { message: "duplicate key", code: "23505" }, count: 0 };
         }

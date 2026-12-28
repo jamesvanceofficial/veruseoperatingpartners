@@ -1,6 +1,7 @@
 import { advanceDealQuietly } from "@/modules/opportunities/stageTransition";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { contactRoleFor, type Answers } from "@/modules/qualify/rules";
 import { computeScores, findBandId } from "./scoring";
 import { computeBuildRecommendation } from "./buildRecommendation";
 import { getFinancialProfile, getBusinessPresence, getWorkforce, getOperationalNeeds, realHeadcountFrom, revenuePerEmployeeFrom } from "./profileData";
@@ -688,6 +689,8 @@ export async function getNotApplicableIds(supabase: SupabaseClient, assessmentId
 // ===========================================================
 
 export type QuickScanInput = {
+  /** Role and team size. Left out for a lead whose form already asked. */
+  qualifying?: Answers;
   fullName: string;
   email: string;
   phone: string;
@@ -751,6 +754,8 @@ async function createScanRecords(admin: SupabaseClient, input: QuickScanInput): 
       status: "active",
       industry: input.industry || null,
       source: "Website Free Assessment",
+      business_role: input.qualifying?.role ?? null,
+      team_size: input.qualifying?.teamSize ?? null,
       notes: input.revenueRange ? `Revenue range (self-reported via the free assessment): ${input.revenueRange}` : null,
     })
     .select("id")
@@ -762,7 +767,9 @@ async function createScanRecords(admin: SupabaseClient, input: QuickScanInput): 
     full_name: input.fullName,
     email: input.email || null,
     phone: input.phone || null,
-    contact_role: "owner",
+    contact_role: contactRoleFor(input.qualifying?.role ?? null),
+    business_role: input.qualifying?.role ?? null,
+    team_size: input.qualifying?.teamSize ?? null,
     is_primary: true,
   });
   if (contactError) throw contactError;

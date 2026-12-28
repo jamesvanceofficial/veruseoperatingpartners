@@ -76,6 +76,7 @@ export function QuickScanResult({
   notApplicableCount = 0,
   bookHref,
   onBook,
+  thanks,
 }: {
   score: number;
   bandLabel: string | null;
@@ -85,6 +86,8 @@ export function QuickScanResult({
   bookHref?: string;
   /** Stage 54 — told when the results-call button is used. /scan only. */
   onBook?: () => void;
+  /** Stage 61: a thank-you in place of the results call. /scan only. */
+  thanks?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -115,6 +118,13 @@ export function QuickScanResult({
             {RESULTS_CALL_LABEL}
           </a>
           <p className="text-[12.5px] text-[var(--muted)]">{RESULTS_CALL_NOTE}</p>
+        </Card>
+      ) : null}
+
+      {thanks ? (
+        <Card strong className="flex flex-col items-center gap-3 px-6 py-9 text-center">
+          <p className="text-[22px] font-semibold leading-tight text-[var(--text)] sm:text-[26px]">Thank you for taking the assessment.</p>
+          <p className="max-w-md text-[15px] leading-relaxed text-[var(--muted)]">This result is yours to keep. Share it with whoever runs the business, and start with the three areas above.</p>
         </Card>
       ) : null}
 

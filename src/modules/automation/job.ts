@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { finishOpenAnswers, queueProposalReminders, reminderStillApplies } from "@/modules/proposals/afterAnswer";
+import { isTurnedAway, sortLeftovers } from "@/modules/opportunities/disqualify";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { leadOf, manageUrl, type Booking } from "./booking";
 import { deliverEmail, dropEmail, listOpenEmails, queueEmail } from "./email";
@@ -50,7 +51,8 @@ async function queueReminders(admin: SupabaseClient, s: AutomationSettings, now:
     if (Date.parse(booking.time_set_at) > start - hours * HOUR) continue;
     const common = { orgId: booking.org_id, leadId: lead.id, bookingId: booking.id, opportunityId: lead.opportunity_id, expiresAt: new Date(second ? start : start - s.reminder_second_hours * HOUR) };
     const which = second ? "second" : "first";
-    await queueEmail(admin, {
+    // A disqualified lead gets no reminders; the owner still hears that a call is coming up.
+    if (!(await isTurnedAway(admin, lead))) await queueEmail(admin, {
       ...common,
       key: `reminder_${which}:${booking.id}:${start}`,
       kind: `reminder_${which}`,
@@ -85,11 +87,12 @@ async function queueFollowUps(admin: SupabaseClient, s: AutomationSettings, now:
   const steps = [s.followup_first_days, s.followup_second_days, s.followup_third_days];
   for (const [i, days] of steps.entries()) {
     const step = (i + 1) as 1 | 2 | 3;
+    const [due, tooLate] = [now - days * DAY, now - days * DAY - GRACE].map((t) => `"${new Date(t).toISOString()}"`);
+    // The same day count as followUpStart() in leads.ts.
     const { data, error } = await admin
       .from("leads")
       .select("*")
-      .lte("created_at", new Date(now - days * DAY).toISOString())
-      .gt("created_at", new Date(now - days * DAY - GRACE).toISOString())
+      .or(`and(requalified_at.is.null,created_at.lte.${due},created_at.gt.${tooLate}),and(requalified_at.lte.${due},requalified_at.gt.${tooLate})`)
       .limit(500);
     if (error) throw error;
     for (const lead of (data ?? []) as Lead[]) {
@@ -203,6 +206,7 @@ async function pass(): Promise<number> {
   const now = Date.now();
   // One sequence failing must not hold up the others.
   for (const [name, step] of [
+    ["lead sorting", (db: SupabaseClient, _s: AutomationSettings, at: number) => sortLeftovers(db, at)],
     ["reminders", queueReminders],
     ["follow-ups", queueFollowUps],
     ["call questions", queueOutcomeQuestions],

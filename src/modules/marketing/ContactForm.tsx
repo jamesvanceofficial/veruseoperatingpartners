@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { rememberLead } from "@/modules/automation/rememberLead";
-import { trackAdEvent } from "@/modules/tracking/adTags";
+import { reportLead } from "@/modules/tracking/adTags";
 import { getVisitId } from "@/modules/tracking/visit";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
@@ -64,7 +64,7 @@ export function ContactForm() {
         return;
       }
       rememberLead(payload);
-      trackAdEvent("lead");
+      reportLead(payload.data?.qualified);
       router.push("/contact/thank-you");
     } catch {
       setError("Something went wrong — check your connection and try again.");

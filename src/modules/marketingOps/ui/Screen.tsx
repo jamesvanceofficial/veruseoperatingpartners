@@ -1,3 +1,4 @@
+import { withQuery, type Query } from "../query";
 import Link from "next/link";
 import { PageHeading } from "@/shared/ui/PageShell";
 import { LocalTime } from "@/shared/ui/LocalTime";
@@ -5,12 +6,7 @@ import { buttonClassName } from "@/shared/ui/buttonStyles";
 import type { MarketingContext } from "../load";
 import { PERIODS } from "../period";
 
-type Query = Record<string, string | null | undefined>;
-
-export function withQuery(path: string, query: Query): string {
-  const qs = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => Boolean(e[1])));
-  return qs.size ? `${path}?${qs}` : path;
-}
+export { withQuery };
 
 /** The frame of every Marketing screen: heading, period picker, content. `keep` holds the other filters, so changing the period doesn't drop them. */
 export function Screen({ title, subtitle, path, period, keep, back, children }: { title: string; subtitle: string; path: string; period?: string; keep?: Query; back?: { href: string; label: string }; children: React.ReactNode }) {
