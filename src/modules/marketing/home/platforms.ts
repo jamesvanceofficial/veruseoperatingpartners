@@ -19,7 +19,7 @@ export const PLATFORMS: Platform[] = [
     name: "W2D LeadFlow",
     status: "Live",
     image: "/images/platforms/w2d-leadflow.jpg",
-    alt: "W2D LeadFlow command center showing the sales pipeline, the job schedule and open tickets on one screen",
+    alt: "W2D LeadFlow service tickets with issue type, priority and status, beside the menu for dispatch, jobs and technicians",
     why: "Work was scheduled in one place, done in another and billed from memory at month end. Rates changed by time of day, travel and equipment, so invoices were only as good as whoever remembered the rules.",
     built:
       "One command center — leads through to dispatch, multi-day jobs, field check-in, work orders signed on site, a contractor roster with insurance and tax docs, payouts, and invoicing that applies the rate card itself.",
@@ -61,7 +61,7 @@ export const PLATFORMS: Platform[] = [
     name: "VERUS Trading Bot",
     status: "Live · paying subscribers",
     image: "/images/platforms/verus-bot-site.jpg",
-    alt: "VERUS Trading Bot product website with pricing and sign-up",
+    alt: "VERUS Trading Bot product website, on the page for its members' community",
     why: "Software is only a business when a stranger can buy it and run it without the founder in the room.",
     built: "A product site, pricing, checkout, licensing, member accounts, signed agreements, a referral program and a members' community.",
     does: "It sells and renews without a phone call. Subscribers pay monthly whether or not anyone worked that day.",

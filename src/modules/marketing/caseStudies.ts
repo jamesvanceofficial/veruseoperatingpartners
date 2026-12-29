@@ -80,7 +80,8 @@ export const CASE_STUDIES: CaseStudy[] = [
     run: ["Pipeline, schedule and open tickets sit on one screen.", "Every job carries its own cost and profit as it happens."],
     photos: { problem: "paperwork-handled" },
     shots: {
-      hero: shot("w2d-leadflow-pipeline", 1280, 560, "W2D LeadFlow · Sales pipeline", "W2D LeadFlow sales pipeline with columns for new, contacted, won and lost deals"),
+      // Same file slot as before; since Stage 63 it shows Service Tickets.
+      hero: shot("w2d-leadflow-pipeline", 1280, 560, "W2D LeadFlow · Service tickets", "W2D LeadFlow service tickets with issue type, priority and status, beside the menu for dispatch, jobs and technicians"),
       built: shot("w2d-leadflow-jobs", 1280, 640, "W2D LeadFlow · Jobs", "W2D LeadFlow jobs list with multi-day jobs, assigned technicians, scheduled start times and status"),
       run: shot("w2d-leadflow-command", 1048, 345, "W2D LeadFlow · Command center", "W2D LeadFlow command center showing open tickets, jobs scheduled this week, jobs in progress and today's schedule"),
     },

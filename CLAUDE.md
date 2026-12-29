@@ -2500,6 +2500,17 @@ matched or listed.
 
 *Tests*: `modules/proposals/payments.test.ts`.
 
+## Clean platform screenshots (Stage 63)
+
+No platform picture may show an error, an empty panel or a private detail; replace it
+with another real screen, never by editing the problem out. New proposals start
+with RBL Safety only (`proposals.platforms` default, migration `0073`): etrax's
+only picture shows a sync error and VERUS Trading's is mostly hidden. Both stay
+selectable; put them back in the default once a clean capture exists. W2D's
+`w2d-leadflow-pipeline.webp`, `w2d-leadflow.jpg` and video poster show Service
+Tickets. etrax, RBL Safety and VERUS Trading need the owner's login, so new
+captures of them come from the owner.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
