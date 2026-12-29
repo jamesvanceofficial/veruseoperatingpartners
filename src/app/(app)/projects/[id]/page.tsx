@@ -106,7 +106,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                     {task.title}
                   </Link>
                   <span className="text-[12.5px] text-[var(--muted)]">
-                    {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}
+                    {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}{task.internal ? ". Internal" : ""}
                   </span>
                 </div>
                 {canEdit ? (

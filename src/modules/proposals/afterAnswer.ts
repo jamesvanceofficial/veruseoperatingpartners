@@ -57,6 +57,12 @@ async function ensurePackage(admin: SupabaseClient, p: Proposal): Promise<string
   throw new Error(created.error);
 }
 
+/** Stage 59 — whoever signs is a client. Never the demo company, and nothing changes it back. */
+async function makeActiveClient(admin: SupabaseClient, orgId: string): Promise<void> {
+  const { error } = await admin.from("organizations").update({ type: "active_client" }).eq("id", orgId).eq("is_demo", false);
+  if (error) throw error;
+}
+
 async function ensureKickoffTask(admin: SupabaseClient, p: Proposal): Promise<void> {
   if (p.kickoff_task_id) return;
   const owner = await adminContact(admin);
@@ -70,6 +76,7 @@ async function ensureKickoffTask(admin: SupabaseClient, p: Proposal): Promise<vo
     status: "open",
     dueDate: addBusinessDays(ownerToday(), 2),
     notes: null,
+    internal: true,
   });
   const { data, error } = await admin.from("proposals").update({ kickoff_task_id: taskId }).eq("id", p.id).is("kickoff_task_id", null).select("id");
   if (error) throw error;
@@ -90,6 +97,7 @@ export async function finishAnswer(admin: SupabaseClient, id: string, byStaff: s
 
   if (p.status === "accepted") {
     await advanceDeal(admin, p.opportunity_id, "proposal_accepted", byStaff);
+    await makeActiveClient(admin, p.org_id);
     await ensurePackage(admin, p);
     await ensureKickoffTask(admin, p);
     if (p.signed_name && p.client_email) {
@@ -177,7 +185,7 @@ export async function queueProposalReminders(admin: SupabaseClient, s: Automatio
   }
 }
 
-/** True while a queued reminder still applies: checked again right before a late or retried send. */
+/** True while a queued reminder, or the proposal's own email, still applies: checked again right before a late or retried send. */
 export async function reminderStillApplies(admin: SupabaseClient, dedupeKey: string): Promise<boolean> {
   const [, id, sentAt] = dedupeKey.split(":");
   const p = await load(admin, id);

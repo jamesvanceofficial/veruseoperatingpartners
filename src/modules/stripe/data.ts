@@ -251,6 +251,12 @@ export type DataQualityIssues = {
   suspectedDuplicates: SuspectedDuplicate[];
 };
 
+/** Active Clients nobody is billing: no live Stripe subscription linked to the company. The demo company never counts. */
+export function clientsWithoutStripe(orgs: { id: string; name: string; type: string; is_demo: boolean }[], subs: Pick<StripeSubscriptionRow, "status" | "org_id">[]): { id: string; name: string }[] {
+  const linked = new Set(subs.filter(isCountedForMrr).map((s) => s.org_id));
+  return orgs.filter((o) => o.type === "active_client" && !o.is_demo && !linked.has(o.id)).map(({ id, name }) => ({ id, name }));
+}
+
 /**
  * The check that keeps COMPASS and Stripe from drifting apart:
  * - an organization marked Active Client (demo orgs excluded via
@@ -264,15 +270,14 @@ export type DataQualityIssues = {
  */
 export async function getDataQualityIssues(supabase: SupabaseClient): Promise<DataQualityIssues> {
   const [orgsResult, rows] = await Promise.all([
-    supabase.from("organizations").select("id, name").eq("type", "active_client").eq("is_demo", false).order("name"),
+    supabase.from("organizations").select("id, name, type, is_demo").eq("type", "active_client").eq("is_demo", false).order("name"),
     listStripeSubscriptions(supabase),
   ]);
   if (orgsResult.error) throw orgsResult.error;
   const services = await getServicesBreakdown(supabase, rows);
 
-  const linkedOrgIds = new Set(rows.filter(isCountedForMrr).map((r) => r.org_id).filter(Boolean));
   return {
-    activeClientsWithoutStripe: (orgsResult.data ?? []).filter((o) => !linkedOrgIds.has(o.id)),
+    activeClientsWithoutStripe: clientsWithoutStripe(orgsResult.data ?? [], rows),
     unmatchedSubscriptions: rows.filter(isUnmatchedClientSubscription).map((r) => {
       const split = rowSplit(r).now;
       return { id: r.id, label: `${r.customer_name ?? r.customer_email ?? r.stripe_customer_id} — ${r.product_name}`, mrr: split.platform, serviceMrr: split.service };

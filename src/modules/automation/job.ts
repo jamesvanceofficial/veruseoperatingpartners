@@ -162,7 +162,7 @@ async function deliverOpen(admin: SupabaseClient): Promise<number> {
         continue;
       }
     }
-    if ((email.kind.startsWith("proposal_reminder_") || email.kind === "staff_proposal_unsigned") && !(await reminderStillApplies(admin, email.dedupe_key))) {
+    if ((email.kind.startsWith("proposal_reminder_") || email.kind === "staff_proposal_unsigned" || email.kind === "proposal_sent") && !(await reminderStillApplies(admin, email.dedupe_key))) {
       await dropEmail(admin, email.id, "No longer applies");
       continue;
     }

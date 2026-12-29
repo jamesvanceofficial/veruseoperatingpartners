@@ -14,6 +14,8 @@ export type Task = {
   notes: string | null;
   /** Set when this task was generated from a build package's scope item — see updateTaskStatus()/updateScopeItemStatus() for the two-way status sync this drives. */
   scope_item_id: string | null;
+  /** Only VERUS staff see it: never on a client's screen. */
+  internal: boolean;
   created_at: string;
   updated_at: string;
 };

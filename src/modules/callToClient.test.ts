@@ -72,7 +72,7 @@ test("follow-up email runs in Lead and Assessment finished only", () => {
 });
 
 const company = (over: Row = {}): Record<string, Row[]> => ({
-  organizations: [{ id: "o", name: "ZZ Co", type: "prospect", status: "active", annual_revenue_estimate: null, employee_count_estimate: null, location_count: null, ...over }],
+  organizations: [{ id: "o", name: "ZZ Co", type: "prospect", status: "active", annual_revenue_estimate: null, employee_count_estimate: null, location_count: null, is_demo: false, ...over }],
   opportunities: [{ id: "d", org_id: "o", stage: "call_held", lost_reason: null, primary_contact_id: null }],
   leads: [{ id: "l", org_id: "o", opportunity_id: "d", full_name: "Pat Example", email: "pat@example.com" }],
   contacts: [{ id: "c", org_id: "o", full_name: "Pat Example", email: "Pat@Example.com", is_primary: true }],

@@ -345,7 +345,7 @@ export async function updateProposal(admin: SupabaseClient, id: string, input: P
 const linkWorks = (p: Pick<Proposal, "share_token" | "share_token_revoked_at" | "share_token_expires_at">) =>
   Boolean(p.share_token) && !p.share_token_revoked_at && (!p.share_token_expires_at || Date.parse(p.share_token_expires_at) > Date.now());
 
-/** Starts the reminder clock, makes sure there is a private link to open, and moves the deal to Proposal sent. */
+/** Marked by hand, with no email (Stage 59's "Send to client" is in send.ts). Starts the reminder clock, makes sure there is a private link to open, and moves the deal to Proposal sent. */
 export async function markProposalSent(admin: SupabaseClient, id: string, changedBy: string | null): Promise<void> {
   const { data, error: readError } = await admin.from("proposals").select("*").eq("id", id).maybeSingle();
   if (readError) throw readError;
@@ -353,13 +353,29 @@ export async function markProposalSent(admin: SupabaseClient, id: string, change
   const proposal = data as Proposal;
   if (proposal.status === "sent") return;
   if (proposal.build_price === null) throw new ProposalError("Set a build price before sending this proposal.");
-  if (!linkWorks(proposal)) await generateProposalShareLink(admin, id, 30);
-  const { error } = await admin
+  await ensureProposalLink(admin, proposal);
+  if (await startWaiting(admin, proposal)) await advanceDeal(admin, proposal.opportunity_id, "proposal_sent", changedBy);
+}
+
+/** The private link's token: the one that works now, or a new one. */
+export async function ensureProposalLink(admin: SupabaseClient, proposal: Proposal): Promise<string> {
+  return linkWorks(proposal) ? proposal.share_token! : generateProposalShareLink(admin, proposal.id, 30);
+}
+
+/**
+ * Marks it sent as of now, clearing any earlier answer. Null when someone
+ * else got there first: it only applies to the proposal exactly as it was read.
+ */
+export async function startWaiting(admin: SupabaseClient, before: Proposal, recipient: { client_name: string | null; client_email: string } | null = null): Promise<Proposal | null> {
+  if (before.build_price === null) throw new ProposalError("Set a build price before sending this proposal.");
+  const query = admin
     .from("proposals")
-    .update({ status: "sent", sent_at: new Date().toISOString(), accepted_at: null, declined_at: null, decline_reason: null, signed_name: null, signed_title: null, answered_done_at: null })
-    .eq("id", id);
+    .update({ status: "sent", sent_at: new Date().toISOString(), accepted_at: null, declined_at: null, decline_reason: null, signed_name: null, signed_title: null, answered_done_at: null, ...recipient })
+    .eq("id", before.id)
+    .eq("status", before.status);
+  const { data, error } = await (before.sent_at ? query.eq("sent_at", before.sent_at) : query.is("sent_at", null)).select("*");
   if (error) throw error;
-  await advanceDeal(admin, proposal.opportunity_id, "proposal_sent", changedBy);
+  return (data?.[0] as Proposal | undefined) ?? null;
 }
 
 /** Back to a draft, by hand. Nothing already done after an answer is undone. */

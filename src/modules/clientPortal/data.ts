@@ -17,16 +17,16 @@ const doneShare = (done: number, total: number) => (total ? Math.round((done / t
 
 export type ClientTask = { id: string; title: string; status: string; due_date: string | null; project_id: string | null };
 
-/** Their company's tasks, minus any that came out of a meeting they can't see. */
+/** Their company's tasks, minus internal ones and any that came out of a meeting they can't see. */
 async function listTasks(admin: SupabaseClient, orgId: string, projectId?: string): Promise<ClientTask[]> {
-  let query = admin.from("tasks").select("id, title, status, due_date, project_id").eq("org_id", orgId).neq("status", "cancelled").order("due_date", { nullsFirst: false }).order("created_at");
+  let query = admin.from("tasks").select("id, title, status, due_date, project_id").eq("org_id", orgId).eq("internal", false).neq("status", "cancelled").order("due_date", { nullsFirst: false }).order("created_at");
   if (projectId) query = query.eq("project_id", projectId);
   const [tasks, meetings] = await Promise.all([
     query,
     admin.from("meetings").select("action_items:meeting_action_items(linked_task_id)").eq("org_id", orgId).or(`opportunity_id.not.is.null,meeting_type.in.${hidden}`),
   ]);
-  const internal = new Set(rows<{ action_items: { linked_task_id: string | null }[] }>(meetings).flatMap((m) => m.action_items.map((a) => a.linked_task_id)));
-  return rows<ClientTask>(tasks).filter((t) => !internal.has(t.id));
+  const fromHiddenMeetings = new Set(rows<{ action_items: { linked_task_id: string | null }[] }>(meetings).flatMap((m) => m.action_items.map((a) => a.linked_task_id)));
+  return rows<ClientTask>(tasks).filter((t) => !fromHiddenMeetings.has(t.id));
 }
 
 export type ClientMeeting = { id: string; title: string; scheduled_at: string | null; cancelled_at: string | null };
@@ -36,10 +36,14 @@ export async function listClientMeetings(admin: SupabaseClient, orgId: string): 
 }
 
 export async function getClientMeeting(admin: SupabaseClient, orgId: string, id: string) {
-  const { data, error } = await admin.from("meetings").select("id, org_id, opportunity_id, meeting_type, title, scheduled_at, cancelled_at, agenda, notes, decisions, action_items:meeting_action_items(id, description, status, due_date)").eq("id", id).maybeSingle();
+  const { data, error } = await admin.from("meetings").select("id, org_id, opportunity_id, meeting_type, title, scheduled_at, cancelled_at, agenda, notes, decisions, action_items:meeting_action_items(id, description, status, due_date, task:tasks(internal))").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data || !meetingIsForClient(data as never, orgId)) return null;
-  return data as unknown as ClientMeeting & { agenda: string | null; notes: string | null; decisions: string | null; action_items: { id: string; description: string; status: string; due_date: string | null }[] };
+  type Item = { id: string; description: string; status: string; due_date: string | null };
+  const meeting = data as unknown as ClientMeeting & { agenda: string | null; notes: string | null; decisions: string | null; action_items: (Item & { task: { internal: boolean } | null })[] };
+  // An action item that became an internal task is the same words, so it goes with it.
+  const action_items: Item[] = meeting.action_items.filter((a) => !a.task?.internal).map(({ id: itemId, description, status, due_date }) => ({ id: itemId, description, status, due_date }));
+  return { ...meeting, action_items };
 }
 
 export type ClientProject = { id: string; name: string; status: string; start_date: string | null; due_date: string | null; done: number; total: number; pct: number };

@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       status,
       dueDate: emptyToNull(body.dueDate),
       notes: emptyToNull(body.notes),
+      internal: typeof body.internal === "boolean" ? body.internal : undefined,
     });
     return NextResponse.json({ data: { id } });
   } catch (err) {

@@ -93,9 +93,10 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
   const pastDue = subscriptions?.filter((s) => s.status === "past_due" || s.status === "unpaid") ?? [];
   const stripeFailed = mrr?.lastSync?.status === "error" ? mrr.lastSync : null;
   const metaFailed = marketing?.sync.lastError ? marketing.sync : null;
-  const attentionLoaded = subscriptions && overdue && mrr && marketing;
-  const hasIssues = Boolean(issues && (issues.activeClientsWithoutStripe.length || issues.unmatchedSubscriptions.length || issues.suspectedDuplicates.length));
-  const attention = pastDue.length + (overdue?.length ?? 0) + (stripeFailed ? 1 : 0) + (metaFailed ? 1 : 0);
+  const unbilled = issues?.activeClientsWithoutStripe ?? [];
+  const attentionLoaded = subscriptions && overdue && mrr && marketing && issues;
+  const hasIssues = Boolean(issues && (issues.unmatchedSubscriptions.length || issues.suspectedDuplicates.length));
+  const attention = pastDue.length + unbilled.length + (overdue?.length ?? 0) + (stripeFailed ? 1 : 0) + (metaFailed ? 1 : 0);
 
   return (
     <>
@@ -254,6 +255,9 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
                   end={<Badge tone="red">Past due</Badge>}
                 />
               ))}
+              {unbilled.map((o) => (
+                <Row key={o.id} href={`/organizations/${o.id}`} title={o.name} note="Active Client with no live Stripe subscription linked, so nothing is being billed." end={<Badge tone="yellow">No subscription</Badge>} />
+              ))}
               {(overdue ?? []).map((t) => (
                 <Row key={t.id} href={`/support-tickets/${t.id}`} title={t.subject} note={<>{t.orgName ? `${t.orgName}. ` : null}Reply was due <LocalTime value={t.dueAt} /></>} end={<Badge tone="red">Overdue ticket</Badge>} />
               ))}
@@ -262,7 +266,7 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
             </ul>
           </Card>
         ) : null}
-        {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, overdue tickets or failed syncs.</p> : null}
+        {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, clients without one, overdue tickets or failed syncs.</p> : null}
       </Section>
 
       <SupportSection tickets={tickets} />

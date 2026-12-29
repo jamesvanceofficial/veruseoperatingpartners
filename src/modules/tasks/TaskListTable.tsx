@@ -18,9 +18,12 @@ export function TaskListTable({ rows, showOrgColumn = true }: { rows: TaskListRo
       key: "title",
       header: "Task", sort: (row) => row.title,
       render: (row) => (
-        <Link href={`/tasks/${row.id}/edit`} className="font-medium text-[var(--text)] hover:text-[var(--accent-text)]">
-          {row.title}
-        </Link>
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <Link href={`/tasks/${row.id}/edit`} className="font-medium text-[var(--text)] hover:text-[var(--accent-text)]">
+            {row.title}
+          </Link>
+          {row.internal ? <Badge tone="neutral">Internal</Badge> : null}
+        </span>
       ),
     },
     ...(showOrgColumn
@@ -34,7 +37,7 @@ export function TaskListTable({ rows, showOrgColumn = true }: { rows: TaskListRo
                   {row.orgName}
                 </Link>
               ) : (
-                <span className="text-[var(--muted)]">Internal</span>
+                <span className="text-[var(--muted)]">—</span>
               ),
           } as TableColumn<TaskListRow>,
         ]

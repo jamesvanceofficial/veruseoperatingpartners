@@ -7,6 +7,8 @@ import { getProposalDetail, getProposalDeletePreview, getProposalPackage } from 
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/proposals/labels";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
 import { ProposalShareLinkPanel } from "@/modules/proposals/ProposalShareLinkPanel";
+import { getLastSend, suggestedRecipient } from "@/modules/proposals/send";
+import { SendToClient } from "@/modules/proposals/SendToClient";
 import { MarkSentButton } from "@/modules/proposals/MarkSentButton";
 import { CreateBuildPackageButton } from "@/modules/buildPackages/CreateBuildPackageButton";
 import { Badge } from "@/shared/ui/Badge";
@@ -30,6 +32,8 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
   const existingBuildPackage = await getProposalPackage(supabase, proposal);
 
   const isActive = shareLinkActive(proposal);
+  const canSend = canEdit && (proposal.status === "draft" || proposal.status === "sent");
+  const [recipient, lastSend] = canSend ? await Promise.all([suggestedRecipient(supabase, proposal), getLastSend(supabase, proposal)]) : [null, null];
 
   let deleteConfirmMessage = "";
   if (canEdit) {
@@ -60,15 +64,22 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         ) : null}
       </div>
 
-      {canEdit ? (
-        <ProposalShareLinkPanel proposalId={id} initialToken={proposal.share_token} initialExpiresAt={proposal.share_token_expires_at} initialActive={isActive} />
+      {recipient ? (
+        <Card>
+          {/* The key brings in what was saved after a send. */}
+          <SendToClient key={proposal.sent_at ?? "new"} proposalId={id} recipient={recipient} onProposal={proposal.client_email} lastSentAt={proposal.sent_at} lastSend={lastSend} />
+        </Card>
       ) : null}
 
-      {canEdit && (proposal.status === "draft" || proposal.status === "sent") ? (
+      {canEdit ? (
+        <ProposalShareLinkPanel key={proposal.share_token ?? "none"} proposalId={id} initialToken={proposal.share_token} initialExpiresAt={proposal.share_token_expires_at} initialActive={isActive} />
+      ) : null}
+
+      {canSend ? (
         <Card className="flex flex-col gap-2 text-[14px] leading-relaxed text-[var(--muted)]">
-          {proposal.status === "draft" ? <p>COMPASS does not email the proposal itself. Mark it as sent, then send the client the private link below.</p> : null}
+          {proposal.status === "draft" ? <p>Sending it yourself instead? Give the client the private link above and press &quot;Mark as sent&quot;. That sends no email.</p> : null}
           <p>
-            {proposal.client_email ? <>Reminders and the signed confirmation go to <span className="text-[var(--text)]">{proposal.client_email}</span>.</> : <span className="text-[var(--yellow)]">No client email is set, so reminders and the confirmation can&apos;t be sent. Add one with Edit proposal.</span>}
+            {proposal.client_email ? <>Reminders and the signed confirmation go to <span className="text-[var(--text)]">{proposal.client_email}</span>.</> : <span className="text-[var(--yellow)]">No client email is set, so reminders and the confirmation can&apos;t be sent. &quot;Send to client&quot; sets it, or add one with Edit proposal.</span>}
           </p>
           <p>{proposal.payment_link ? "A payment link is set. They see the payment button after they accept." : "No payment link is set. You can paste one in with Edit proposal; without it they are told you'll be in touch about payment."}</p>
           {proposal.call_notes_text ? <p className="text-[var(--yellow)]">Your call notes are in this document under &quot;From Our Call&quot;, and the client will read them. Edit or clear them first.</p> : null}

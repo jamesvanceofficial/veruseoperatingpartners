@@ -39,6 +39,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       status,
       dueDate: emptyToNull(body.dueDate),
       notes: emptyToNull(body.notes),
+      internal: typeof body.internal === "boolean" ? body.internal : undefined,
     });
     return NextResponse.json({ data: { id } });
   } catch (err) {

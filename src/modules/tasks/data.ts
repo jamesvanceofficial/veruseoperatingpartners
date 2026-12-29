@@ -84,6 +84,8 @@ export type TaskInput = {
   status: string;
   dueDate: string | null;
   notes: string | null;
+  /** Left out: not internal on a new task, unchanged on an existing one. */
+  internal?: boolean;
 };
 
 export async function createTask(admin: SupabaseClient, input: TaskInput): Promise<string> {
@@ -99,6 +101,7 @@ export async function createTask(admin: SupabaseClient, input: TaskInput): Promi
       status: input.status,
       due_date: input.dueDate,
       notes: input.notes,
+      internal: input.internal ?? false,
       completed_at: input.status === "complete" ? new Date().toISOString() : null,
     })
     .select("id")
@@ -126,6 +129,7 @@ export async function updateTask(admin: SupabaseClient, id: string, input: TaskI
       status: input.status,
       due_date: input.dueDate,
       notes: input.notes,
+      ...(input.internal === undefined ? {} : { internal: input.internal }),
       completed_at: completedAt,
     })
     .eq("id", id);

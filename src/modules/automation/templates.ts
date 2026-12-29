@@ -194,6 +194,16 @@ export function staffLeadReview(p: { company: string; why: string; facts: [strin
 
 // ---------- proposals and client logins (Stage 58) ----------
 
+export function proposalReady(p: { name: string; company: string; url: string }): EmailContent {
+  const company = safeText(p.company);
+  return {
+    subject: "Your proposal from VERUS",
+    body: [greeting(p.name), `Here is your proposal${company ? ` for ${company}` : ""}. It covers what we'd build, how long it takes and what you get.`, "The button opens your private page. You can accept or decline at the bottom of it."],
+    button: { label: "Open your proposal", url: p.url },
+    after: ["Questions first? Just reply to this email. It comes straight to me."],
+  };
+}
+
 export function proposalReminder(step: 1 | 2, p: { name: string; company: string; url: string }): EmailContent {
   const company = safeText(p.company);
   const about = company ? ` for ${company}` : "";
@@ -231,7 +241,7 @@ export function staffProposalAccepted(p: { company: string; signedName: string |
   return {
     subject: `Proposal accepted: ${p.company}`,
     body: [
-      `${p.company} accepted their proposal. The deal is now Client, the build package is made, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
+      `${p.company} accepted their proposal. The deal is now Client, the company is an Active Client, the build package is made, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
       p.hasPaymentLink ? "They were shown the payment button and it is in their confirmation email." : "No payment link was set on this proposal, so they have not been asked to pay. Send them one.",
       ...(p.clientEmail ? [] : ["There was no client email on the proposal, so they did not get a confirmation email."]),
     ],

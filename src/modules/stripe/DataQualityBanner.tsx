@@ -5,32 +5,17 @@ import type { DataQualityIssues } from "./data";
 /**
  * The drift check: renders only when there's something wrong, never an
  * empty "all clear" panel competing for attention on a normal day (same
- * convention as the dashboard's past-due line).
+ * convention as the dashboard's past-due line). Active Clients with no Stripe
+ * subscription are their own rows in the dashboard's Attention list (Stage 59).
  */
 export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
-  const { activeClientsWithoutStripe, unmatchedSubscriptions, suspectedDuplicates } = issues;
-  if (activeClientsWithoutStripe.length === 0 && unmatchedSubscriptions.length === 0 && suspectedDuplicates.length === 0) return null;
+  const { unmatchedSubscriptions, suspectedDuplicates } = issues;
+  if (unmatchedSubscriptions.length === 0 && suspectedDuplicates.length === 0) return null;
   const unmatchedServiceMrr = unmatchedSubscriptions.reduce((s, u) => s + u.serviceMrr, 0);
 
   return (
     <div role="alert" className="glass-panel flex flex-col gap-2.5 border border-[color-mix(in_srgb,var(--yellow)_55%,transparent)] px-4 py-3">
       <p className="text-[14px] font-semibold text-[var(--yellow)]">Data quality: COMPASS and Stripe don&apos;t agree</p>
-
-      {activeClientsWithoutStripe.length > 0 ? (
-        <div className="text-[14px] text-[var(--text)]">
-          {activeClientsWithoutStripe.length === 1 ? "1 organization is" : `${activeClientsWithoutStripe.length} organizations are`} marked Active Client but
-          {activeClientsWithoutStripe.length === 1 ? " has" : " have"} no linked active Stripe subscription:{" "}
-          {activeClientsWithoutStripe.map((o, i) => (
-            <span key={o.id}>
-              {i > 0 ? ", " : ""}
-              <Link href={`/organizations/${o.id}`} className="text-[var(--accent-text)] hover:underline">
-                {o.name}
-              </Link>
-            </span>
-          ))}
-          .
-        </div>
-      ) : null}
 
       {unmatchedSubscriptions.length > 0 ? (
         <div className="text-[14px] text-[var(--text)]">

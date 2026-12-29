@@ -2333,7 +2333,7 @@ Business Assessment); the full-assessment path is unchanged. `prices.ts` holds
 the money rules, shared by form and server. A new build size or support tier
 rewrites only the sections nobody edited (`followTiers`). `payment_link` is
 pasted by staff; COMPASS never writes to Stripe. "Mark as sent" does not email
-the proposal: staff send the link. After an answer, `finishAnswer()` in
+the proposal ("Send to client" does, see Stage 59). After an answer, `finishAnswer()` in
 `afterAnswer.ts` does the rest (stage, build package from the signed scope,
 kickoff task, emails); it is safe to repeat and the 5-minute job finishes any
 that were cut short. Reminder days are in Settings; `reminders.ts` decides.
@@ -2428,6 +2428,34 @@ offered, `newLead` the only thing `reportLead()` may be given.
 *Alerts*: every owner alert about a lead opens with `leadFacts()`, the ad last.
 
 *Tests*: `modules/qualify/company.test.ts`.
+
+## Send proposal, Active Client, internal tasks (Stage 59)
+
+Built after Stage 62. Supersedes Stage 58 where it says COMPASS never emails a
+proposal, and the Stage 40 banner's list of clients without Stripe.
+
+*Send to client* (`proposals/send.ts`, `/api/proposals/[id]/email`): starts with
+the company's primary contact, editable, and saves the address on the proposal,
+so the reminders and the confirmation go to the same person. It marks the
+proposal sent, moves the deal, then queues one email (`proposal_sent:<id>:<sent_at>`).
+`startWaiting()` only applies to the proposal as it was read, which is what stops
+a double click. Sending again restarts the reminder days. No address, a
+disqualified deal or a lead waiting for review: refused with a sentence, nothing
+sent. An email that failed is retried by the job only while that sending is still
+the current one. "Mark as sent" (`/send`) is for a proposal sent by hand and never
+emails.
+
+*Acceptance*: `finishAnswer()` sets the company's type to Active Client, never for
+`is_demo`, and nothing changes it back. `clientsWithoutStripe()` lists every
+Active Client with no live linked Stripe subscription in the dashboard's
+Attention rows.
+
+*Internal tasks*: `tasks.internal` (default false; the kickoff task is true). Any
+new client-facing read of tasks must filter it out. An action item that became an
+internal task is hidden with it, on the screen and by its policy
+(`fn_task_is_internal()`).
+
+*Tests*: `modules/proposals/send.test.ts`.
 
 ## Migrations rule
 
@@ -2945,5 +2973,7 @@ other table below is still staff-write-only, no exceptions.
   already is a lead; staff-only read, no write policy), `business_type`,
   `business_type_other`, `website`, `phone_key`, `review_reason` and
   `reviewed_at` on `leads`, and new versions of the two marketing functions.
+- Stage 59, migration `0071`: `tasks.internal`, `fn_task_is_internal()` and a new
+  read policy on `meeting_action_items`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

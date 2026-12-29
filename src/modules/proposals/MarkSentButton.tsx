@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/Button";
 
+/** For a proposal sent by hand. It never emails. */
 export function MarkSentButton({ proposalId }: { proposalId: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -25,7 +26,7 @@ export function MarkSentButton({ proposalId }: { proposalId: string }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <Button type="button" variant="primary" loading={loading} onClick={handleClick}>
+      <Button type="button" variant="secondary" loading={loading} onClick={handleClick}>
         Mark as sent
       </Button>
       {error ? <p role="alert" className="text-[12.5px] text-[var(--red)]">{error}</p> : null}

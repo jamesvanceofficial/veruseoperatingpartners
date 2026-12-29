@@ -69,6 +69,7 @@ export function TaskForm({
       status: String(form.get("status") ?? ""),
       dueDate: String(form.get("dueDate") ?? ""),
       notes: String(form.get("notes") ?? ""),
+      internal: form.get("internal") !== null,
     };
 
     const url = mode === "create" ? "/api/tasks" : `/api/tasks/${task!.id}`;
@@ -104,9 +105,9 @@ export function TaskForm({
               <input type="hidden" name="orgId" value={lockedOrg.id} />
             </FormField>
           ) : (
-            <FormField label="Organization" htmlFor="orgId" hint="Optional — leave unset for a purely internal task.">
+            <FormField label="Organization" htmlFor="orgId" hint="Optional. Leave it out for a task of our own.">
               <Select id="orgId" name="orgId" value={orgId} onChange={handleOrgChange}>
-                <option value="">None (internal)</option>
+                <option value="">None</option>
                 {orgOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
@@ -162,6 +163,11 @@ export function TaskForm({
             <Input id="dueDate" name="dueDate" type="date" defaultValue={task?.due_date ?? ""} />
           </FormField>
         </div>
+
+        <label className="flex min-h-11 items-center gap-2.5 text-[14px] text-[var(--text)]">
+          <input type="checkbox" name="internal" defaultChecked={task?.internal ?? false} />
+          Internal: only VERUS staff see it, never the client
+        </label>
 
         <FormField label="Description" htmlFor="description">
           <Textarea id="description" name="description" rows={3} defaultValue={task?.description ?? ""} />

@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"] };
+/** Column defaults the database fills in. */
+const DEFAULTS: Record<string, Row> = { automated_emails: { status: "queued", attempts: 0 }, proposals: { status: "draft" } };
 
 class Query {
   private filters: ((r: Row) => boolean)[] = [];
@@ -35,6 +37,8 @@ class Query {
     if (op !== "is") throw new Error(`testDb: not(${op})`);
     return this.where((r) => (r[k] ?? null) !== v);
   }
+  /** Not worked out here, so a test may only use it on an empty table. */
+  or(filter: string) { return this.where(() => { throw new Error(`testDb: or(${filter})`); }); }
   order(key: string, o: { ascending?: boolean } = {}) { this.sorts.push({ key, up: o.ascending !== false }); return this; }
   limit(n: number) { this.max = n; return this; }
   single() { this.one = "single"; return this; }
@@ -51,7 +55,7 @@ class Query {
           if (this.action.ignore) continue;
           return { data: null, error: { message: "duplicate key", code: "23505" }, count: 0 };
         }
-        const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...(this.name === "automated_emails" ? { status: "queued", attempts: 0 } : {}), ...v };
+        const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...DEFAULTS[this.name], ...v };
         table.push(row);
         hit.push(row);
       }
