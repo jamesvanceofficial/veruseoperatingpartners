@@ -6,6 +6,10 @@ import { isVerusStaff } from "@/shared/roles";
 import { getProposalDetail, getProposalDeletePreview, getProposalPackage } from "@/modules/proposals/data";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/proposals/labels";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
+import { PaymentSchedule } from "@/modules/proposals/PaymentSchedule";
+import { payButtonLabel } from "@/modules/proposals/paymentPlan";
+import { AcceptedNotice, DeclinedNotice, ProposalAcceptDeclineWidget } from "@/modules/proposals/ProposalAcceptDeclineWidget";
+import { listPayments } from "@/modules/proposals/schedule";
 import { ProposalShareLinkPanel } from "@/modules/proposals/ProposalShareLinkPanel";
 import { getLastSend, suggestedRecipient } from "@/modules/proposals/send";
 import { SendToClient } from "@/modules/proposals/SendToClient";
@@ -29,7 +33,8 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
 
-  const existingBuildPackage = await getProposalPackage(supabase, proposal);
+  const [existingBuildPackage, payments] = await Promise.all([getProposalPackage(supabase, proposal), listPayments(supabase, { proposalId: id })]);
+  const payLabel = payButtonLabel(proposal.payment_terms);
 
   const isActive = shareLinkActive(proposal);
   const canSend = canEdit && (proposal.status === "draft" || proposal.status === "sent");
@@ -38,7 +43,7 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
   let deleteConfirmMessage = "";
   if (canEdit) {
     const preview = await getProposalDeletePreview(supabase, id);
-    deleteConfirmMessage = `Delete this proposal for ${preview.companyName} (status: ${STATUS_LABELS[preview.status]})? This cannot be undone.`;
+    deleteConfirmMessage = `Delete this proposal for ${preview.companyName} (status: ${STATUS_LABELS[preview.status]})? This cannot be undone.${preview.payments ? ` Its payment schedule goes too: ${preview.payments} payment${preview.payments === 1 ? "" : "s"}, ${preview.paid} marked paid.` : ""}`;
   }
 
   return (
@@ -81,8 +86,8 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
           <p>
             {proposal.client_email ? <>Reminders and the signed confirmation go to <span className="text-[var(--text)]">{proposal.client_email}</span>.</> : <span className="text-[var(--yellow)]">No client email is set, so reminders and the confirmation can&apos;t be sent. &quot;Send to client&quot; sets it, or add one with Edit proposal.</span>}
           </p>
-          <p>{proposal.payment_link ? "A payment link is set. They see the payment button after they accept." : "No payment link is set. You can paste one in with Edit proposal; without it they are told you'll be in touch about payment."}</p>
-          {proposal.call_notes_text ? <p className="text-[var(--yellow)]">Your call notes are in this document under &quot;From Our Call&quot;, and the client will read them. Edit or clear them first.</p> : null}
+          <p>{proposal.payment_link ? "A payment link is set. They see the \"" + payLabel + "\" button after they accept." : "No payment link is set. You can paste one in with Edit proposal; without it they are told you'll be in touch about payment."}</p>
+          {proposal.call_notes_text ? <p className="text-[var(--yellow)]">Your call notes are in this document under &quot;From our call&quot;, and the client will read them. Edit or clear them first.</p> : null}
         </Card>
       ) : null}
 
@@ -106,6 +111,14 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         </Card>
       ) : null}
 
+      {payments.length ? (
+        <Card className="flex flex-col gap-2">
+          <h2 className="text-[17px] font-semibold text-[var(--text)]">Payment schedule</h2>
+          <p className="text-[14px] text-[var(--muted)]">The hourly Stripe sync marks a payment paid when it sees one from this client for the same amount. You can also mark it here.</p>
+          <PaymentSchedule payments={payments} staff={canEdit} />
+        </Card>
+      ) : null}
+
       {proposal.status === "declined" && proposal.decline_reason ? (
         <Card>
           <p className="section-label mb-1">Decline reason</p>
@@ -113,9 +126,23 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         </Card>
       ) : null}
 
-      <Card className="mx-auto w-full max-w-[1000px] p-5! sm:p-8!">
-        <ProposalDocument proposal={proposal} preparedByName={preparedByName} />
-      </Card>
+      {/* The same document the client opens, print rules included. */}
+      <div className="client-report overflow-hidden rounded-[20px] border border-[var(--hairline-strong)]">
+        <ProposalDocument
+          proposal={proposal}
+          preparedByName={preparedByName}
+          payments={payments}
+          response={
+            proposal.status === "accepted" ? (
+              <AcceptedNotice paymentUrl={proposal.payment_link} payLabel={payLabel} paid={Boolean(payments.find((p) => p.number === 0)?.paid_on)} />
+            ) : proposal.status === "declined" ? (
+              <DeclinedNotice />
+            ) : (
+              <ProposalAcceptDeclineWidget token="" payLabel={payLabel} preview />
+            )
+          }
+        />
+      </div>
 
       {canEdit ? (
         <DangerZone itemLabel="this proposal" confirmMessage={deleteConfirmMessage} deleteUrl={`/api/proposals/${id}`} redirectUrl="/proposals" />

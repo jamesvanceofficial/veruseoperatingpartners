@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
-import { ownerToday } from "@/shared/ownerTime";
+import { ownerToday, ownerZone } from "@/shared/ownerTime";
+import { dateIn, zonedToUtc } from "@/modules/automation/time";
 import { getAssessmentReport } from "@/modules/assessments/data";
 import { DEFAULT_SUPPORT_TIER_FOR_BUILD, type BuildTier, type SupportTier } from "@/modules/assessments/buildTiers";
 import { computeBuildRecommendation } from "@/modules/assessments/buildRecommendation";
@@ -8,6 +9,7 @@ import type { AssessmentReport } from "@/modules/assessments/types";
 import { advanceDeal } from "@/modules/opportunities/stageTransition";
 import { getBuildPackageByAssessmentId } from "@/modules/buildPackages/data";
 import { basisFrom, followTiers, generateProposalContent, type ProposalBasis, type TieredValues } from "./generate";
+import { PLAN_DEFAULTS, planOf, type Plan } from "./paymentPlan";
 import { computePaymentSplit } from "./prices";
 import type { Proposal, ProposalSource, ProposalListRow, ProposalDetail, ProposalStatus, PaymentTerms } from "./types";
 
@@ -127,12 +129,20 @@ async function recipientFor(admin: SupabaseClient, orgId: string, opportunityId:
   return { client_name: (contact?.full_name as string) ?? null, client_email: (contact?.email as string) ?? null };
 }
 
+/** The payment plan a new proposal starts with, from Settings. */
+async function defaultPlan(admin: SupabaseClient): Promise<Plan> {
+  const { data, error } = await admin.from("automation_settings").select("default_payment_terms, default_deposit_percent, default_payment_count").eq("id", 1).maybeSingle();
+  if (error) throw error;
+  return data ? { terms: data.default_payment_terms as PaymentTerms, percent: data.default_deposit_percent as number, count: data.default_payment_count as number } : PLAN_DEFAULTS;
+}
+
 async function insertProposal(
   admin: SupabaseClient,
   p: { report: AssessmentReport; source: ProposalSource; opportunityId: string | null; preparedBy: string | null; tiers?: { buildTier: BuildTier; supportTier: SupportTier }; callNotes?: string | null }
 ): Promise<{ id: string }> {
   const content = generateProposalContent(p.report, p.source, p.tiers);
-  const { deposit, balance } = computePaymentSplit(content.buildPrice, "paid_in_full");
+  const plan = await defaultPlan(admin);
+  const { deposit, balance } = computePaymentSplit(content.buildPrice, plan.terms, plan);
   const recipient = await recipientFor(admin, p.report.assessment.org_id, p.opportunityId);
 
   const { data, error } = await admin
@@ -157,7 +167,9 @@ async function insertProposal(
       excluded_text: content.excludedText,
       timeline_text: content.timelineText,
       build_price: content.buildPrice,
-      payment_terms: "paid_in_full",
+      payment_terms: plan.terms,
+      deposit_percent: plan.percent,
+      payment_count: plan.count,
       deposit_amount: deposit,
       balance_amount: balance,
       support_tier: content.supportTier,
@@ -271,6 +283,11 @@ export type ProposalUpdateInput = Partial<{
   clientName: string | null;
   clientEmail: string | null;
   paymentLink: string | null;
+  monthlyPaymentLink: string | null;
+  depositPercent: number;
+  paymentCount: number;
+  validUntil: string | null;
+  platforms: string[];
 }>;
 
 const FIELD_MAP: Record<string, string> = {
@@ -297,6 +314,9 @@ const FIELD_MAP: Record<string, string> = {
   clientName: "client_name",
   clientEmail: "client_email",
   paymentLink: "payment_link",
+  monthlyPaymentLink: "monthly_payment_link",
+  validUntil: "valid_until",
+  platforms: "platforms",
 };
 
 export async function updateProposal(admin: SupabaseClient, id: string, input: ProposalUpdateInput): Promise<void> {
@@ -329,13 +349,20 @@ export async function updateProposal(admin: SupabaseClient, id: string, input: P
   const patch: Record<string, unknown> = {};
   for (const [key, column] of Object.entries(FIELD_MAP)) if (values[key] !== undefined) patch[column] = values[key] === "" ? null : values[key];
 
-  if (input.paymentTerms !== undefined) patch.payment_terms = input.paymentTerms;
-  if (input.paymentTerms !== undefined || patch.build_price !== undefined) {
-    const price = patch.build_price !== undefined ? (patch.build_price as number | null) : stored.buildPrice;
-    const { deposit, balance } = computePaymentSplit(price, input.paymentTerms ?? current.payment_terms);
+  const price = patch.build_price !== undefined ? (patch.build_price as number | null) : stored.buildPrice;
+  if (current.status === "accepted" && price !== stored.buildPrice) throw new ProposalError("They signed this price, and their payments are set from it. To change it, set the proposal back to Draft first.");
+  const before = planOf(current);
+  const plan: Plan = { terms: input.paymentTerms ?? before.terms, percent: input.depositPercent ?? before.percent, count: input.paymentCount ?? before.count };
+  const planChanged = plan.terms !== before.terms || (plan.terms === "deposit_payments" && (plan.percent !== before.percent || plan.count !== before.count));
+  if (planChanged && current.status !== "draft") throw new ProposalError("The payment plan can only change before the proposal is sent. Set it back to Draft first.");
+  if (planChanged) Object.assign(patch, { payment_terms: plan.terms, deposit_percent: plan.percent, payment_count: plan.count });
+  if (planChanged || price !== stored.buildPrice) {
+    const { deposit, balance } = computePaymentSplit(price, plan.terms, plan);
     patch.deposit_amount = deposit;
     patch.balance_amount = balance;
   }
+  // A later "Valid until" is no use if the private link stops working before it.
+  if (current.status === "sent" && input.validUntil) Object.assign(patch, keepLinkUntil(current, input.validUntil));
 
   if (Object.keys(patch).length === 0) return;
   const { error } = await admin.from("proposals").update(patch).eq("id", id);
@@ -353,13 +380,54 @@ export async function markProposalSent(admin: SupabaseClient, id: string, change
   const proposal = data as Proposal;
   if (proposal.status === "sent") return;
   if (proposal.build_price === null) throw new ProposalError("Set a build price before sending this proposal.");
+  await clearSchedule(admin, proposal);
   await ensureProposalLink(admin, proposal);
   if (await startWaiting(admin, proposal)) await advanceDeal(admin, proposal.opportunity_id, "proposal_sent", changedBy);
 }
 
-/** The private link's token: the one that works now, or a new one. */
+const VALID_DAYS = 30;
+const plusDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** The last day the proposal stands: the date set by hand, else 30 days after it was sent. Null while it hasn't been sent. */
+export function validUntil(p: Pick<Proposal, "valid_until" | "sent_at">): string | null {
+  return p.valid_until ?? (p.sent_at ? plusDays(dateIn(new Date(p.sent_at), ownerZone()), VALID_DAYS) : null);
+}
+
+/** Midnight at the end of that day, where the owner is. */
+function endOf(day: string): string {
+  const [y, m, d] = plusDays(day, 1).split("-").map(Number);
+  return (zonedToUtc(y, m, d, 0, 0, ownerZone()) ?? zonedToUtc(y, m, d, 1, 0, ownerZone())!).toISOString();
+}
+
+/** What to save so a working link lasts through that day. Never shortens it. */
+const keepLinkUntil = (p: Proposal, day: string) => (linkWorks(p) && p.share_token_expires_at && Date.parse(p.share_token_expires_at) < Date.parse(endOf(day)) ? { share_token_expires_at: endOf(day) } : {});
+
+/** The private link's token, for a proposal going out now: the one that works, or a new one. It lasts at least as long as the proposal is valid. */
 export async function ensureProposalLink(admin: SupabaseClient, proposal: Proposal): Promise<string> {
-  return linkWorks(proposal) ? proposal.share_token! : generateProposalShareLink(admin, proposal.id, 30);
+  const today = ownerToday();
+  const day = proposal.valid_until && proposal.valid_until >= today ? proposal.valid_until : plusDays(today, VALID_DAYS);
+  const token = linkWorks(proposal) ? proposal.share_token! : await generateProposalShareLink(admin, proposal.id, null);
+  const patch = linkWorks(proposal) ? keepLinkUntil(proposal, day) : { share_token_expires_at: endOf(day) };
+  if (Object.keys(patch).length) {
+    const { error } = await admin.from("proposals").update(patch).eq("id", proposal.id);
+    if (error) throw error;
+  }
+  return token;
+}
+
+/** Taking back an acceptance takes its payment schedule with it, but never a payment already received. */
+async function clearSchedule(admin: SupabaseClient, before: Pick<Proposal, "id" | "status">): Promise<void> {
+  if (before.status !== "accepted") return;
+  const { data, error } = await admin.from("client_payments").select("id, paid_on").eq("proposal_id", before.id);
+  if (error) throw error;
+  if ((data ?? []).some((p) => p.paid_on)) throw new ProposalError("A payment on this proposal is marked paid, so its answer can't be undone. Mark the payment unpaid first, or make a new proposal.");
+  const { error: deleteError } = await admin.from("client_payments").delete().eq("proposal_id", before.id).is("paid_on", null);
+  if (deleteError) throw deleteError;
+}
+async function clearScheduleOf(admin: SupabaseClient, id: string): Promise<void> {
+  const { data, error } = await admin.from("proposals").select("id, status").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (data) await clearSchedule(admin, data as Pick<Proposal, "id" | "status">);
 }
 
 /**
@@ -370,7 +438,7 @@ export async function startWaiting(admin: SupabaseClient, before: Proposal, reci
   if (before.build_price === null) throw new ProposalError("Set a build price before sending this proposal.");
   const query = admin
     .from("proposals")
-    .update({ status: "sent", sent_at: new Date().toISOString(), accepted_at: null, declined_at: null, decline_reason: null, signed_name: null, signed_title: null, answered_done_at: null, ...recipient })
+    .update({ status: "sent", sent_at: new Date().toISOString(), accepted_at: null, declined_at: null, decline_reason: null, signed_name: null, signed_title: null, answered_done_at: null, ...(before.valid_until && before.valid_until < ownerToday() ? { valid_until: null } : {}), ...recipient })
     .eq("id", before.id)
     .eq("status", before.status);
   const { data, error } = await (before.sent_at ? query.eq("sent_at", before.sent_at) : query.is("sent_at", null)).select("*");
@@ -378,8 +446,9 @@ export async function startWaiting(admin: SupabaseClient, before: Proposal, reci
   return (data?.[0] as Proposal | undefined) ?? null;
 }
 
-/** Back to a draft, by hand. Nothing already done after an answer is undone. */
+/** Back to a draft, by hand. Of what followed an answer, only the unpaid payment schedule is undone. */
 export async function returnProposalToDraft(admin: SupabaseClient, id: string): Promise<void> {
+  await clearScheduleOf(admin, id);
   const { error } = await admin.from("proposals").update({ status: "draft", answered_done_at: null }).eq("id", id);
   if (error) throw error;
 }
@@ -403,6 +472,7 @@ export async function recordProposalAcceptance(admin: SupabaseClient, id: string
 }
 
 export async function recordProposalDecline(admin: SupabaseClient, id: string, reason: string | null, byStaff = false): Promise<boolean> {
+  if (byStaff) await clearScheduleOf(admin, id);
   let query = admin.from("proposals").update({ status: "declined", declined_at: new Date().toISOString(), decline_reason: reason, answered_done_at: null }).eq("id", id);
   query = byStaff ? query.neq("status", "declined") : query.eq("status", "sent");
   const { data, error } = await query.select("id");
@@ -430,10 +500,12 @@ export async function revokeProposalShareLink(admin: SupabaseClient, proposalId:
   if (error) throw error;
 }
 
-export async function getProposalDeletePreview(supabase: SupabaseClient, id: string): Promise<{ companyName: string; status: ProposalStatus }> {
-  const { data, error } = await supabase.from("proposals").select("company_name, status").eq("id", id).maybeSingle();
+export async function getProposalDeletePreview(supabase: SupabaseClient, id: string): Promise<{ companyName: string; status: ProposalStatus; payments: number; paid: number }> {
+  const [{ data, error }, payments] = await Promise.all([supabase.from("proposals").select("company_name, status").eq("id", id).maybeSingle(), supabase.from("client_payments").select("paid_on").eq("proposal_id", id)]);
   if (error) throw error;
-  return { companyName: (data?.company_name as string | undefined) ?? "this proposal", status: (data?.status as ProposalStatus | undefined) ?? "draft" };
+  if (payments.error) throw payments.error;
+  const rows = payments.data ?? [];
+  return { companyName: (data?.company_name as string | undefined) ?? "this proposal", status: (data?.status as ProposalStatus | undefined) ?? "draft", payments: rows.length, paid: rows.filter((p) => p.paid_on).length };
 }
 
 export async function deleteProposal(admin: SupabaseClient, id: string): Promise<void> {

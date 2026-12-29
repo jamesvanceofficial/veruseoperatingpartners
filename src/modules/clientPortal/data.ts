@@ -1,7 +1,8 @@
 // Server-only. Everything a client login reads. It uses the admin client,
 // because the database refuses clients these tables outright, so every query
 // here names its columns and filters by the org id from the login's own profile.
-// Never add notes, values, prices of ours, or `select("*")`.
+// Never add notes, values, prices of ours, or `select("*")`. What they owe for
+// their own build is theirs to see (Stage 60).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUILD_TIER_INFO, SUPPORT_TIER_INFO, type BuildTier, type SupportTier } from "@/modules/assessments/buildTiers";
 import { computeMRR } from "@/modules/subscriptions/mrr";
@@ -87,8 +88,10 @@ export async function getClientTicket(admin: SupabaseClient, orgId: string, id: 
 
 export type ClientPhase = { id: string; name: string; week_start: number; week_end: number; items: { id: string; description: string; status: string }[]; done: number; pct: number };
 
+type ClientPaymentRow = { id: string; label: string; amount: number; due_date: string | null; due_note: string | null; paid_on: string | null };
+
 export async function getClientHome(admin: SupabaseClient, orgId: string, now = new Date()) {
-  const [org, builds, meetings, tasks, tickets, subs, reports] = await Promise.all([
+  const [org, builds, meetings, tasks, tickets, subs, reports, payments] = await Promise.all([
     admin.from("organizations").select("name").eq("id", orgId).maybeSingle(),
     admin
       .from("build_packages")
@@ -102,6 +105,7 @@ export async function getClientHome(admin: SupabaseClient, orgId: string, now = 
     listClientTickets(admin, orgId),
     admin.from("subscriptions").select("plan_name, support_tier, status, first_billing_date, line_items:subscription_line_items(monthly_price, quantity, end_date)").eq("org_id", orgId).eq("status", "active").order("created_at", { ascending: false }).limit(1),
     admin.from("assessments").select("id").eq("org_id", orgId).eq("assessment_type", "full").eq("status", "completed").eq("pricing_released", true).order("completed_at", { ascending: false }).limit(1),
+    admin.from("client_payments").select("id, label, amount, due_date, due_note, paid_on").eq("org_id", orgId).order("signed_at").order("number"),
   ]);
   if (org.error) throw org.error;
 
@@ -125,6 +129,7 @@ export async function getClientHome(admin: SupabaseClient, orgId: string, now = 
   return {
     company: (org.data?.name as string | undefined) ?? "Your company",
     build: build ? { label: BUILD_TIER_INFO[build.tier].label, startDate: build.start_date, targetDate: build.target_completion_date, handoverDate: build.handover_date, phases, pct: doneShare(items.filter((i) => i.status === "complete").length, items.length) } : null,
+    payments: rows<ClientPaymentRow>(payments).map((p) => ({ ...p, paid_source: null })),
     nextMeeting: future.at(-1) ?? null,
     tasks: tasks.filter((t) => t.status !== "complete"),
     tickets: tickets.filter((t) => (OPEN_STATUSES as string[]).includes(t.status)),

@@ -6,6 +6,8 @@ import { BUILD_TIER_INFO, SUPPORT_TIER_INFO } from "@/modules/assessments/buildT
 import { finishAnswer } from "@/modules/proposals/afterAnswer";
 import { cleanPaymentLink } from "@/modules/proposals/paymentLink";
 import { deleteProposal, markProposalSent, ProposalError, recordProposalAcceptance, recordProposalDecline, returnProposalToDraft, updateProposal } from "@/modules/proposals/data";
+import { COUNT_RANGE, PERCENT_RANGE } from "@/modules/proposals/paymentPlan";
+import { isPlatform, MAX_PLATFORMS } from "@/modules/proposals/platformProof";
 import { PROPOSAL_STATUSES, PAYMENT_TERMS } from "@/modules/proposals/types";
 import { amount, day, firstProblem, text } from "@/shared/validate";
 
@@ -20,6 +22,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     proposalDate: day("Proposal date", { required: true }),
     buildPrice: amount("Build price"),
     firstYearValue: amount("Combined first-year value"),
+    validUntil: day("Valid until"),
+    depositPercent: amount("The deposit percent", { ...PERCENT_RANGE, whole: true, required: true }),
+    paymentCount: amount("The number of monthly payments", { ...COUNT_RANGE, whole: true, required: true }),
   });
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
@@ -33,7 +38,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (body?.excludedText !== undefined) patch.excludedText = emptyToNull(body.excludedText);
   if (body?.timelineText !== undefined) patch.timelineText = emptyToNull(body.timelineText);
   if (body?.buildPrice !== undefined) patch.buildPrice = body.buildPrice === "" ? null : Number(body.buildPrice);
-  if (body?.paymentTerms !== undefined && PAYMENT_TERMS.includes(body.paymentTerms)) patch.paymentTerms = body.paymentTerms;
+  if (body?.paymentTerms !== undefined) {
+    if (!PAYMENT_TERMS.includes(body.paymentTerms)) return NextResponse.json({ error: "Choose a payment plan." }, { status: 400 });
+    patch.paymentTerms = body.paymentTerms;
+  }
+  if (body?.depositPercent !== undefined) patch.depositPercent = Number(body.depositPercent);
+  if (body?.paymentCount !== undefined) patch.paymentCount = Number(body.paymentCount);
+  if (body?.validUntil !== undefined) patch.validUntil = body.validUntil || null;
+  if (body?.platforms !== undefined) {
+    if (!Array.isArray(body.platforms) || body.platforms.length > MAX_PLATFORMS || !body.platforms.every(isPlatform)) return NextResponse.json({ error: `Choose up to ${MAX_PLATFORMS} platforms from the list.` }, { status: 400 });
+    patch.platforms = [...new Set<string>(body.platforms)];
+  }
   if (body?.supportPriceLabel !== undefined) patch.supportPriceLabel = emptyToNull(body.supportPriceLabel);
   if (body?.firstYearValue !== undefined) patch.firstYearValue = body.firstYearValue === "" ? null : Number(body.firstYearValue);
   if (body?.investmentNotes !== undefined) patch.investmentNotes = emptyToNull(body.investmentNotes);
@@ -59,6 +74,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const link = cleanPaymentLink(body.paymentLink);
     if (link === false) return NextResponse.json({ error: "The payment link has to be a full address that starts with https://." }, { status: 400 });
     patch.paymentLink = link;
+  }
+  if (body?.monthlyPaymentLink !== undefined) {
+    const link = cleanPaymentLink(body.monthlyPaymentLink);
+    if (link === false) return NextResponse.json({ error: "The payment link for monthly payments has to be a full address that starts with https://." }, { status: 400 });
+    patch.monthlyPaymentLink = link;
   }
   const status = body?.status;
   if (status !== undefined && !PROPOSAL_STATUSES.includes(status)) return NextResponse.json({ error: "Invalid status." }, { status: 400 });

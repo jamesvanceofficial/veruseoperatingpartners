@@ -3,7 +3,7 @@ import type { BuildTier, SupportTier } from "@/modules/assessments/buildTiers";
 export const PROPOSAL_STATUSES = ["draft", "sent", "accepted", "declined"] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
-export const PAYMENT_TERMS = ["paid_in_full", "half_upfront"] as const;
+export const PAYMENT_TERMS = ["deposit_payments", "paid_in_full", "half_upfront"] as const;
 export type PaymentTerms = (typeof PAYMENT_TERMS)[number];
 
 /** What it was generated from. */
@@ -52,6 +52,15 @@ export type Proposal = {
   client_email: string | null;
   /** A link the owner made in Stripe and pasted in. COMPASS never creates one. */
   payment_link: string | null;
+  /** The same, for the monthly payments: used in their reminders. */
+  monthly_payment_link: string | null;
+  /** Only used with "Deposit, then payments". */
+  deposit_percent: number | null;
+  payment_count: number | null;
+  /** Set by hand. Empty means 30 days after it was sent (see validUntil() in data.ts). */
+  valid_until: string | null;
+  /** The platforms under "Work we've built": slugs from marketing/home/platforms.ts. */
+  platforms: string[];
   stop_token: string;
   kickoff_task_id: string | null;
   /** Set once everything that follows an answer has been done (see afterAnswer.ts). */

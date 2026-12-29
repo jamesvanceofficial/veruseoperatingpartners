@@ -43,12 +43,12 @@ export type Booking = {
 
 /** A problem to show the visitor as is. */
 export class BookingError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly extra: Record<string, unknown> = {}
-  ) {
+  readonly status: number;
+  readonly extra: Record<string, unknown>;
+  constructor(message: string, status: number, extra: Record<string, unknown> = {}) {
     super(message);
+    this.status = status;
+    this.extra = extra;
   }
 }
 

@@ -228,6 +228,7 @@ const ORG_SCOPED_TABLES: { table: string; label: string }[] = [
   { table: "opportunities", label: "opportunities (with their stage history)" },
   { table: "assessments", label: "assessments (with their answers and scores)" },
   { table: "build_packages", label: "build packages" },
+  { table: "client_payments", label: "scheduled build payments" },
   { table: "client_health_scores", label: "client health score records" },
   { table: "client_sop_deliverables", label: "SOP deliverables" },
   { table: "communication_log", label: "communication log entries" },

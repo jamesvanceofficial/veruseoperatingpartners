@@ -6,7 +6,9 @@ import { Card } from "@/shared/ui/Card";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { Stat } from "@/shared/ui/Stat";
-import { formatCurrency, formatDate, formatNumber, formatTime } from "@/shared/format";
+import { formatCurrency, formatDate, formatMoney, formatNumber, formatTime } from "@/shared/format";
+import { ownerToday } from "@/shared/ownerTime";
+import { listPaymentAlerts } from "@/modules/proposals/schedule";
 import { getViewer } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getMarketing30, getToday, listOverdueTickets, listRecentMoves, section } from "@/modules/dashboard/data";
@@ -77,7 +79,7 @@ export default async function DashboardPage() {
 }
 
 async function StaffDashboard({ supabase }: { supabase: Db }) {
-  const [today, pipeline, moves, marketing, mrr, subscriptions, issues, overdue, tickets] = await Promise.all([
+  const [today, pipeline, moves, marketing, mrr, subscriptions, issues, overdue, tickets, payments] = await Promise.all([
     section("today", getToday(supabase)),
     section("pipeline", getPipelineStats(supabase)),
     section("stage moves", listRecentMoves(supabase)),
@@ -87,6 +89,7 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
     section("data quality", getDataQualityIssues(supabase)),
     section("overdue tickets", listOverdueTickets(supabase)),
     section("tickets", getOpenAndOverdueCounts(supabase)),
+    section("build payments", listPaymentAlerts(supabase)),
   ]);
 
   const deals = pipeline?.byStage.reduce((n, s) => n + s.count, 0) ?? 0;
@@ -94,9 +97,9 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
   const stripeFailed = mrr?.lastSync?.status === "error" ? mrr.lastSync : null;
   const metaFailed = marketing?.sync.lastError ? marketing.sync : null;
   const unbilled = issues?.activeClientsWithoutStripe ?? [];
-  const attentionLoaded = subscriptions && overdue && mrr && marketing && issues;
+  const attentionLoaded = subscriptions && overdue && payments && mrr && marketing && issues;
   const hasIssues = Boolean(issues && (issues.unmatchedSubscriptions.length || issues.suspectedDuplicates.length));
-  const attention = pastDue.length + unbilled.length + (overdue?.length ?? 0) + (stripeFailed ? 1 : 0) + (metaFailed ? 1 : 0);
+  const attention = pastDue.length + unbilled.length + (payments?.length ?? 0) + (overdue?.length ?? 0) + (stripeFailed ? 1 : 0) + (metaFailed ? 1 : 0);
 
   return (
     <>
@@ -258,6 +261,10 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
               {unbilled.map((o) => (
                 <Row key={o.id} href={`/organizations/${o.id}`} title={o.name} note="Active Client with no live Stripe subscription linked, so nothing is being billed." end={<Badge tone="yellow">No subscription</Badge>} />
               ))}
+              {(payments ?? []).map((p) => {
+                const late = p.dueDate < ownerToday();
+                return <Row key={p.id} href={`/proposals/${p.proposalId}`} title={p.company} note={`${p.label}, ${formatMoney(p.amount)}, ${late ? "was due" : "due"} ${formatDate(p.dueDate)}`} end={<Badge tone={late ? "red" : "yellow"}>{late ? "Payment overdue" : "Payment due"}</Badge>} />;
+              })}
               {(overdue ?? []).map((t) => (
                 <Row key={t.id} href={`/support-tickets/${t.id}`} title={t.subject} note={<>{t.orgName ? `${t.orgName}. ` : null}Reply was due <LocalTime value={t.dueAt} /></>} end={<Badge tone="red">Overdue ticket</Badge>} />
               ))}
@@ -266,7 +273,7 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
             </ul>
           </Card>
         ) : null}
-        {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, clients without one, overdue tickets or failed syncs.</p> : null}
+        {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, clients without one, build payments due this week or late, overdue tickets or failed syncs.</p> : null}
       </Section>
 
       <SupportSection tickets={tickets} />

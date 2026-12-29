@@ -12,6 +12,7 @@ import { formatCurrency } from "@/shared/format";
 import { getEffectiveBuildScope } from "@/modules/assessments/effectiveScope";
 import { computeScopeOfWork } from "@/modules/assessments/scopeOfWork";
 import type { AssessmentReport, OperationalNeeds } from "@/modules/assessments/types";
+import { NEXT_STEPS } from "./documentText";
 import { firstYearValueFor } from "./prices";
 import type { ProposalSource } from "./types";
 
@@ -49,8 +50,6 @@ const CLIENT_RESPONSIBILITIES = [
   "Make the team available for training as each phase is delivered.",
   "Pay according to the terms in this proposal.",
 ].join("\n");
-
-const NEXT_STEPS = ["Sign this proposal.", "We schedule the kickoff call.", "Foundation & Scope Lock begins."].join("\n");
 
 /** What the tier-dependent text is written from. `ranked` is the order the build works through. */
 export type ProposalBasis = {
@@ -128,6 +127,7 @@ function constraintsFor(basis: ProposalBasis): string {
     .map((c, i) => {
       const lines = [`#${i + 1} ${c.categoryName} (${c.rawScore.toFixed(1)} / 10)`];
       if (basis.source === "free_assessment") {
+        if (CATEGORY_BOTTLENECK_COPY[c.categoryName]) lines.push(`What it costs you: ${CATEGORY_BOTTLENECK_COPY[c.categoryName]}`);
         if (FIRST_FIX[c.categoryName]) lines.push(`What we would fix first: ${FIRST_FIX[c.categoryName]}`);
         return lines.join("\n");
       }
@@ -161,7 +161,7 @@ export function generateProposalContent(report: AssessmentReport, source: Propos
     ...tierFields(basis, buildTier, supportTier, buildPrice),
     verusResponsibilitiesText: VERUS_RESPONSIBILITIES,
     clientResponsibilitiesText: CLIENT_RESPONSIBILITIES,
-    nextStepsText: NEXT_STEPS,
+    nextStepsText: NEXT_STEPS.join("\n"),
   };
 }
 

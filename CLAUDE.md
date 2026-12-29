@@ -2457,6 +2457,49 @@ internal task is hidden with it, on the screen and by its policy
 
 *Tests*: `modules/proposals/send.test.ts`.
 
+## Premium proposal, deposit and payments (Stage 60)
+
+Supersedes older notes on the proposal document, `computePaymentSplit()` and
+"paid in full" as the starting terms.
+
+*Document*: `ProposalDocument` is the one document (staff page and private
+link), styled by `.pd` in globals.css. Sizes come from its own width
+(container queries), so it works beside the menu, on a phone and in print
+(light, `.client-report` palette). `documentText.ts` (pure) reads the editable
+text into cards; a line that fits no slot is kept as plain text. The old
+"Excluded" text shows only as "Can be added", and `canBeAdded()` drops any line
+that says VERUS won't do something. Never use a `<header>` in it: print hides
+them. `platforms` picks up to three for "Work we've built"; the picture and the
+line come from that platform's case study (`platformProof.ts`), never written
+here. `validUntil()`: the date set by hand, else 30 days after sending, and the
+private link lasts at least as long.
+
+*Plan* (`paymentPlan.ts`, pure, the only place money is split): whole dollars,
+the remainder in the last payment, always the full price. New proposals start
+from Settings; the plan is fixed once sent and the price once accepted.
+
+*Schedule*: `client_payments`, made by `finishAnswer()` through
+`ensureSchedule()`. Number 0 is due at signing. A "Half up front" payment has
+`due_note` and no date, so nothing is ever sent about it. Going back to Draft or
+sending again removes an unpaid schedule and is refused once a payment is paid.
+`setPaymentPaid()` also keeps the build package's paid dates in step.
+
+*Reminders*: `paymentStepsDue()` before and on the due date to the client, then
+one alert to the owner; daytime hours only. They are about money owed, so the
+marketing stop link doesn't end them. These emails are the only ones that carry
+an amount.
+
+*Stripe*: `settleFromStripe()` at the end of the hourly sync, GET only. A
+payment settles one scheduled payment: same email, same amount, after signing,
+the earliest. Two companies that fit: left for a person. "Mark unpaid" puts the
+Stripe payment in `ignored_charge_ids` so the next sync doesn't undo it.
+
+*Shown on*: the proposal page, the company page, the client's Your build page and
+dashboard Attention (`PaymentSchedule`). Demo companies are never chased,
+matched or listed.
+
+*Tests*: `modules/proposals/payments.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2975,5 +3018,9 @@ other table below is still staff-write-only, no exceptions.
   `reviewed_at` on `leads`, and new versions of the two marketing functions.
 - Stage 59, migration `0071`: `tasks.internal`, `fn_task_is_internal()` and a new
   read policy on `meeting_action_items`.
+- Stage 60, migration `0072`: `client_payments` (staff-only read, no write
+  policy; cascades with its proposal and company), `deposit_percent`,
+  `payment_count`, `monthly_payment_link`, `valid_until` and `platforms` on
+  `proposals`, and the payment settings on `automation_settings`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

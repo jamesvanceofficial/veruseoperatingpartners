@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/shared/supabase/admin";
+import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { getProposalByToken } from "@/modules/proposals/data";
+import { payButtonLabel, planLines, planOf } from "@/modules/proposals/paymentPlan";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
-import { AcceptedNotice, ProposalAcceptDeclineWidget } from "@/modules/proposals/ProposalAcceptDeclineWidget";
+import { AcceptBar, AcceptedNotice, DeclinedNotice, ProposalAcceptDeclineWidget } from "@/modules/proposals/ProposalAcceptDeclineWidget";
+import { listPayments } from "@/modules/proposals/schedule";
+import { formatMoney } from "@/shared/format";
 import { OwnerZone } from "@/shared/ui/OwnerZone";
 import { loadOwnerZone } from "@/shared/ownerTimeServer";
 import { PrintButton } from "@/shared/ui/PrintButton";
@@ -24,41 +28,41 @@ export default async function PublicProposalPage({ params }: { params: Promise<{
   if (!proposal) notFound();
 
   const zone = await loadOwnerZone();
-  let preparedByName: string | null = null;
-  if (proposal.prepared_by) {
-    const { data } = await admin.from("profiles").select("full_name, email").eq("id", proposal.prepared_by).maybeSingle();
-    preparedByName = (data?.full_name as string | undefined) ?? (data?.email as string | undefined) ?? null;
-  }
+  const [preparedBy, payments] = await Promise.all([
+    proposal.prepared_by ? admin.from("profiles").select("full_name, email").eq("id", proposal.prepared_by).maybeSingle() : null,
+    proposal.status === "accepted" ? listPayments(admin, { proposalId: proposal.id }) : [],
+  ]);
+  const preparedByName = (preparedBy?.data?.full_name as string | undefined) ?? (preparedBy?.data?.email as string | undefined) ?? null;
+  const payLabel = payButtonLabel(proposal.payment_terms);
+  const price = proposal.build_price === null ? null : Number(proposal.build_price);
+  const first = planLines(price, planOf(proposal))[0];
 
   return (
-    <OwnerZone zone={zone}><div className="app client-report flex flex-1 flex-col">
-      <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--ground)] px-4 py-2 sm:px-6">
-        <span className="text-[14px] text-[var(--muted)]">Confidential proposal</span>
-        <div className="flex items-center gap-4">
-          {proposal.status === "sent" ? (
-            <a href="#respond" className="text-link inline-flex min-h-11 items-center text-[14px]">
-              Accept or decline ↓
-            </a>
-          ) : null}
+    <OwnerZone zone={zone}>
+      <div className="app client-report flex flex-1 flex-col">
+        <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--ground)] px-4 py-2 sm:px-6">
+          <span className="text-[14px] text-[var(--muted)]">Confidential proposal</span>
           <PrintButton>Download PDF</PrintButton>
         </div>
-      </div>
 
-      <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-6 px-4 py-6 sm:px-6">
-        <ProposalDocument proposal={proposal} preparedByName={preparedByName} />
-
-        {proposal.status === "sent" ? (
-          <div id="respond">
-            <ProposalAcceptDeclineWidget token={token} />
-          </div>
-        ) : proposal.status === "accepted" ? (
-          <AcceptedNotice paymentUrl={proposal.payment_link} />
-        ) : proposal.status === "declined" ? (
-          <div className="no-print rounded-[var(--radius-sm)] border border-[var(--hairline)] px-4 py-3 text-center text-[14px] text-[var(--muted)]">
-            This proposal has been declined.
-          </div>
-        ) : null}
+        <ProposalDocument
+          proposal={proposal}
+          preparedByName={preparedByName}
+          payments={payments}
+          response={
+            proposal.status === "sent" ? (
+              <ProposalAcceptDeclineWidget token={token} payLabel={payLabel} />
+            ) : proposal.status === "accepted" ? (
+              <AcceptedNotice paymentUrl={proposal.payment_link} payLabel={payLabel} paid={Boolean(payments.find((p) => p.number === 0)?.paid_on)} />
+            ) : proposal.status === "declined" ? (
+              <DeclinedNotice />
+            ) : (
+              <p className="pd-lead no-print">You can accept here once VERUS has sent you this proposal.</p>
+            )
+          }
+        />
+        {proposal.status === "sent" && price !== null ? <AcceptBar build={proposal.build_tier ? BUILD_TIER_INFO[proposal.build_tier].label : "Your build"} price={formatMoney(price)} start={first && first.amount < price ? formatMoney(first.amount) : null} /> : null}
       </div>
-    </div></OwnerZone>
+    </OwnerZone>
   );
 }

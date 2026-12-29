@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { FormField, Input, Select } from "@/shared/ui/FormField";
+import { PAYMENT_TERMS_LABELS } from "@/modules/proposals/labels";
+import { PAYMENT_TERMS } from "@/modules/proposals/types";
 import type { AutomationSettings } from "./settings";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -52,7 +54,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
     const form = new FormData(e.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(form.entries());
     body.booking_days = form.getAll("booking_days").map(Number);
-    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled", "proposal_reminders_enabled", "block_federal_holidays"]) body[key] = form.has(key);
+    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled", "proposal_reminders_enabled", "payment_reminders_enabled", "block_federal_holidays"]) body[key] = form.has(key);
     setSaving(true);
     setMessage(null);
     const res = await fetch("/api/settings/automation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -140,6 +142,33 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
           {number("proposal_first_days", "First (days after)", 1, 90)}
           {number("proposal_second_days", "Second (days after)", 1, 90)}
           {number("proposal_alert_days", "Alert to you (days after)", 1, 90)}
+        </div>
+      </Group>
+
+      <Group title="Payment plan for new proposals" note="What a new proposal starts with. You can change it on any proposal before it is sent. Proposals you already have keep their own terms.">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <FormField label="Payment plan" htmlFor="default_payment_terms">
+            <Select id="default_payment_terms" name="default_payment_terms" defaultValue={settings.default_payment_terms}>
+              {PAYMENT_TERMS.map((t) => (
+                <option key={t} value={t}>
+                  {PAYMENT_TERMS_LABELS[t]}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          {number("default_deposit_percent", "Deposit (percent)", 1, 90)}
+          {number("default_payment_count", "Monthly payments", 1, 24)}
+        </div>
+      </Group>
+
+      <Group
+        title="Payment reminders"
+        note="For build payments after a proposal is accepted. The client hears before each monthly payment and on the day it is due. You get an alert when one is late. Stops as soon as the payment is marked paid."
+        toggle={<Toggle name="payment_reminders_enabled" on={settings.payment_reminders_enabled} />}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {number("payment_reminder_days", "Reminder (days before)", 1, 14)}
+          {number("payment_overdue_days", "Alert to you (days late)", 1, 60)}
         </div>
       </Group>
 

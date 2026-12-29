@@ -1,8 +1,10 @@
 // What every automated email says, and how it is laid out. No DB access.
-// Copy rules: plain and short, no prices, nothing promised that VERUS
+// Copy rules: plain and short, no prices (except what a client owes, in the
+// payment emails of Stage 60), nothing promised that VERUS
 // doesn't control, and the client decides what gets built.
 import { RESULTS_CALL_LABEL, RESULTS_CALL_NOTE } from "@/modules/assessments/freeAssessment";
 import { SITE_ADDRESS } from "@/modules/marketing/positioning";
+import { formatLongDate, formatMoney } from "@/shared/format";
 import { formatCallTime, formatClock } from "./time";
 
 export type EmailContent = {
@@ -222,7 +224,7 @@ export function proposalReminder(step: 1 | 2, p: { name: string; company: string
       };
 }
 
-export function proposalAccepted(p: { name: string; company: string; proposalUrl: string; paymentUrl: string | null }): EmailContent {
+export function proposalAccepted(p: { name: string; company: string; proposalUrl: string; paymentUrl: string | null; payLabel: string }): EmailContent {
   const company = safeText(p.company);
   const signedCopy = { label: "Open your signed proposal", url: p.proposalUrl };
   return {
@@ -232,7 +234,7 @@ export function proposalAccepted(p: { name: string; company: string; proposalUrl
       `Thank you for accepting the proposal${company ? ` for ${company}` : ""}.`,
       p.paymentUrl ? "The next step is your payment, with the button below. Then we set your kickoff call." : "I'll be in touch to set your kickoff call and go over payment.",
     ],
-    ...(p.paymentUrl ? { button: { label: "Make your payment", url: p.paymentUrl }, links: [signedCopy] } : { button: signedCopy }),
+    ...(p.paymentUrl ? { button: { label: p.payLabel, url: p.paymentUrl }, links: [signedCopy] } : { button: signedCopy }),
     after: [REPLY],
   };
 }
@@ -241,11 +243,35 @@ export function staffProposalAccepted(p: { company: string; signedName: string |
   return {
     subject: `Proposal accepted: ${p.company}`,
     body: [
-      `${p.company} accepted their proposal. The deal is now Client, the company is an Active Client, the build package is made, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
+      `${p.company} accepted their proposal. The deal is now Client, the company is an Active Client, the build package is made, the payment schedule is set, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
       p.hasPaymentLink ? "They were shown the payment button and it is in their confirmation email." : "No payment link was set on this proposal, so they have not been asked to pay. Send them one.",
       ...(p.clientEmail ? [] : ["There was no client email on the proposal, so they did not get a confirmation email."]),
     ],
     facts: [["Signed by", [p.signedName, p.signedTitle].filter(Boolean).join(", ") || "—"], ["Payment link", p.hasPaymentLink ? "Set" : "Not set"]],
+    button: { label: "Open the proposal", url: p.url },
+  };
+}
+
+type Owed = { label: string; amount: number; dueDate: string };
+
+/** Stage 60 — a monthly payment, a few days before it is due and again that day. */
+export function paymentReminder(p: Owed & { name: string; today: boolean; paymentUrl: string | null; proposalUrl: string | null }): EmailContent {
+  const when = p.today ? "today" : `on ${formatLongDate(p.dueDate)}`;
+  const signedCopy = p.proposalUrl ? [{ label: "Open your signed proposal", url: p.proposalUrl }] : undefined;
+  return {
+    subject: `Your payment of ${formatMoney(p.amount)} is due ${when}`,
+    body: [greeting(p.name), `${p.label} for your VERUS build, ${formatMoney(p.amount)}, is due ${when}.`, ...(p.paymentUrl ? [] : ["VERUS will send you the payment details."])],
+    ...(p.paymentUrl ? { button: { label: "Make your payment", url: p.paymentUrl } } : {}),
+    links: signedCopy,
+    after: ["If you've already paid, thank you, and you can ignore this one.", REPLY],
+  };
+}
+
+export function staffPaymentOverdue(p: Owed & { company: string; days: number; clientEmail: string | null; url: string }): EmailContent {
+  return {
+    subject: `Payment ${p.days} days overdue: ${p.company}, ${formatMoney(p.amount)}`,
+    body: [`${p.company} has not paid ${formatMoney(p.amount)}, due ${formatLongDate(p.dueDate)}. If it reached you another way, mark it paid on the proposal page.`],
+    facts: [["Payment", p.label], ["Client email", p.clientEmail ?? "Not on the proposal, so no reminders were sent"]],
     button: { label: "Open the proposal", url: p.url },
   };
 }

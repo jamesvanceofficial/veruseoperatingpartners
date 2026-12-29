@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { finishOpenAnswers, queueProposalReminders, reminderStillApplies } from "@/modules/proposals/afterAnswer";
+import { paymentReminderStillApplies, queuePaymentReminders } from "@/modules/proposals/schedule";
 import { isTurnedAway, sortLeftovers } from "@/modules/opportunities/disqualify";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { leadOf, manageUrl, type Booking } from "./booking";
@@ -166,6 +167,10 @@ async function deliverOpen(admin: SupabaseClient): Promise<number> {
       await dropEmail(admin, email.id, "No longer applies");
       continue;
     }
+    if ((email.kind.startsWith("payment_reminder_") || email.kind === "staff_payment_overdue") && !(await paymentReminderStillApplies(admin, email.dedupe_key))) {
+      await dropEmail(admin, email.id, "No longer applies");
+      continue;
+    }
     if ((email.kind.startsWith("reminder_") || email.kind === "staff_call_soon" || email.kind === "staff_call_outcome" || email.kind === "missed_call") && email.booking_id) {
       const { data } = await admin.from("call_bookings").select("*, meetings!inner(id, scheduled_at, held_at, missed_at, cancelled_at)").eq("id", email.booking_id).maybeSingle();
       if (!data || data.status !== "booked" || Date.parse(data.time_set_at as string) > Date.parse(email.created_at)) {
@@ -213,6 +218,7 @@ async function pass(): Promise<number> {
     ["held calls", countSilentCalls],
     ["proposal answers", finishOpenAnswers],
     ["proposal reminders", queueProposalReminders],
+    ["payment reminders", queuePaymentReminders],
   ] as const) {
     try {
       await step(admin, settings, now);

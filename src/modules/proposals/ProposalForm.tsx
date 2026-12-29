@@ -9,8 +9,10 @@ import { PROPOSAL_STATUSES, PAYMENT_TERMS } from "./types";
 import { STATUS_LABELS, PAYMENT_TERMS_LABELS } from "./labels";
 import type { PaymentTerms, Proposal } from "./types";
 import { BUILD_TIER_INFO, SUPPORT_TIER_INFO, type BuildTier, type SupportTier } from "@/modules/assessments/buildTiers";
-import { formatCurrency } from "@/shared/format";
-import { computePaymentSplit, firstYearValueFor } from "./prices";
+import { formatMoney } from "@/shared/format";
+import { COUNT_RANGE, dueWords, PERCENT_RANGE, planLines, planOf } from "./paymentPlan";
+import { MAX_PLATFORMS, PLATFORM_CHOICES } from "./platformProof";
+import { firstYearValueFor } from "./prices";
 
 /**
  * Every field here is an editable copy generated onto the proposal at
@@ -29,8 +31,14 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
   const [supportPriceLabel, setSupportPriceLabel] = useState(proposal.support_price_label ?? "");
   const [firstYearValue, setFirstYearValue] = useState(String(proposal.first_year_value ?? ""));
   const [terms, setTerms] = useState<PaymentTerms>(proposal.payment_terms);
+  const [percent, setPercent] = useState(String(planOf(proposal).percent));
+  const [count, setCount] = useState(String(planOf(proposal).count));
+  const [platforms, setPlatforms] = useState<string[]>(proposal.platforms);
+  const planLocked = proposal.status !== "draft";
   const priceOf = (value: string) => (value.trim() === "" || !Number.isFinite(Number(value)) ? null : Number(value));
-  const split = computePaymentSplit(priceOf(buildPrice), terms);
+  const wholeIn = (value: string, r: { min: number; max: number }) => (/^\d+$/.test(value) && Number(value) >= r.min && Number(value) <= r.max ? Number(value) : null);
+  const plan = { terms, percent: wholeIn(percent, PERCENT_RANGE), count: wholeIn(count, COUNT_RANGE) };
+  const lines = plan.percent !== null && plan.count !== null ? planLines(priceOf(buildPrice), { terms, percent: plan.percent, count: plan.count }) : [];
   const recompute = (price: string, support: SupportTier | "") => setFirstYearValue(String(firstYearValueFor(priceOf(price), support || null) ?? ""));
 
   function changeBuildTier(tier: BuildTier) {
@@ -68,7 +76,11 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
       paymentLink: String(form.get("paymentLink") ?? ""),
       callNotesText: String(form.get("callNotesText") ?? ""),
       buildPrice: String(form.get("buildPrice") ?? ""),
-      paymentTerms: String(form.get("paymentTerms") ?? ""),
+      paymentTerms: terms,
+      ...(terms === "deposit_payments" ? { depositPercent: percent, paymentCount: count } : {}),
+      monthlyPaymentLink: String(form.get("monthlyPaymentLink") ?? ""),
+      validUntil: String(form.get("validUntil") ?? ""),
+      platforms,
       supportPriceLabel: String(form.get("supportPriceLabel") ?? ""),
       firstYearValue: String(form.get("firstYearValue") ?? ""),
       investmentNotes: String(form.get("investmentNotes") ?? ""),
@@ -109,6 +121,9 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
           </FormField>
           <FormField label="Proposal date" htmlFor="proposalDate">
             <Input id="proposalDate" name="proposalDate" type="date" required defaultValue={proposal.proposal_date} />
+          </FormField>
+          <FormField label="Valid until" htmlFor="validUntil" hint="Leave empty for 30 days after it is sent.">
+            <Input id="validUntil" name="validUntil" type="date" defaultValue={proposal.valid_until ?? ""} />
           </FormField>
           <FormField label="Status" htmlFor="status">
             <Select id="status" name="status" required defaultValue={proposal.status}>
@@ -180,12 +195,12 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
       </Card>
 
       <Card className="flex flex-col gap-4">
-        <p className="section-label">What&apos;s Included, and What Isn&apos;t</p>
+        <p className="section-label">What&apos;s Included</p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="Included" htmlFor="includedText">
             <Textarea id="includedText" name="includedText" rows={8} defaultValue={proposal.included_text ?? ""} />
           </FormField>
-          <FormField label="Excluded" htmlFor="excludedText">
+          <FormField label="Can be added" htmlFor="excludedText" hint="Shown to the client as things that can be added. A line that says something is not done is left out.">
             <Textarea id="excludedText" name="excludedText" rows={8} defaultValue={proposal.excluded_text ?? ""} />
           </FormField>
         </div>
@@ -204,8 +219,8 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
           <FormField label="Build price" htmlFor="buildPrice">
             <Input id="buildPrice" name="buildPrice" type="number" min={0} step="any" value={buildPrice} onChange={(e) => { setBuildPrice(e.target.value); recompute(e.target.value, supportTier); }} />
           </FormField>
-          <FormField label="Payment terms" htmlFor="paymentTerms">
-            <Select id="paymentTerms" name="paymentTerms" required value={terms} onChange={(e) => setTerms(e.target.value as PaymentTerms)}>
+          <FormField label="Payment plan" htmlFor="paymentTerms" hint={planLocked ? "Set when the proposal was sent. To change it, set the status back to Draft and save first." : undefined}>
+            <Select id="paymentTerms" name="paymentTerms" required disabled={planLocked} value={terms} onChange={(e) => setTerms(e.target.value as PaymentTerms)}>
               {PAYMENT_TERMS.map((t) => (
                 <option key={t} value={t}>
                   {PAYMENT_TERMS_LABELS[t]}
@@ -213,6 +228,16 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
               ))}
             </Select>
           </FormField>
+          {terms === "deposit_payments" ? (
+            <>
+              <FormField label="Deposit (percent)" htmlFor="depositPercent">
+                <Input id="depositPercent" type="number" min={PERCENT_RANGE.min} max={PERCENT_RANGE.max} step={1} required disabled={planLocked} value={percent} onChange={(e) => setPercent(e.target.value)} />
+              </FormField>
+              <FormField label="Number of monthly payments" htmlFor="paymentCount">
+                <Input id="paymentCount" type="number" min={COUNT_RANGE.min} max={COUNT_RANGE.max} step={1} required disabled={planLocked} value={count} onChange={(e) => setCount(e.target.value)} />
+              </FormField>
+            </>
+          ) : null}
           <FormField label="Support subscription price label" htmlFor="supportPriceLabel">
             <Input id="supportPriceLabel" name="supportPriceLabel" value={supportPriceLabel} onChange={(e) => setSupportPriceLabel(e.target.value)} />
           </FormField>
@@ -220,17 +245,40 @@ export function ProposalForm({ orgName, proposal }: { orgName: string; proposal:
             <Input id="firstYearValue" name="firstYearValue" type="number" min={0} step="any" value={firstYearValue} onChange={(e) => setFirstYearValue(e.target.value)} />
           </FormField>
         </div>
-        <p className="text-[14px] text-[var(--muted)]">
-          {terms === "paid_in_full" ? "Due at signing" : "Due at kickoff"}: {formatCurrency(split.deposit)}
-          {split.balance !== null ? `. Due on completion: ${formatCurrency(split.balance)}` : ""}
-        </p>
-        <FormField label="Payment link (optional)" htmlFor="paymentLink">
+        {lines.length ? (
+          <ul className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">
+            {lines.map((l) => (
+              <li key={l.number}>
+                <span className="font-semibold text-[var(--text)]">{formatMoney(l.amount)}</span> {l.label.toLowerCase()}, due {dueWords(terms, l.number).toLowerCase()}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <FormField label="Payment link for the first payment (optional)" htmlFor="paymentLink">
           <Input id="paymentLink" name="paymentLink" type="url" inputMode="url" placeholder="https://" defaultValue={proposal.payment_link ?? ""} />
+        </FormField>
+        <FormField label="Payment link for monthly payments (optional)" htmlFor="monthlyPaymentLink" hint="Used in the payment reminders. Without it, the reminder says VERUS will send the payment details.">
+          <Input id="monthlyPaymentLink" name="monthlyPaymentLink" type="url" inputMode="url" placeholder="https://" defaultValue={proposal.monthly_payment_link ?? ""} />
         </FormField>
         <p className="text-[14px] text-[var(--muted)]">Make the link in Stripe and paste it here. The client gets a payment button after they accept. COMPASS never creates or changes anything in Stripe.</p>
         <FormField label="Investment notes" htmlFor="investmentNotes">
           <Textarea id="investmentNotes" name="investmentNotes" rows={4} defaultValue={proposal.investment_notes ?? ""} />
         </FormField>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-3">
+          <legend className="section-label mb-3">Work We&apos;ve Built</legend>
+          <p className="text-[14px] text-[var(--muted)]">Up to {MAX_PLATFORMS} platforms to show, in the order you tick them. Untick all to leave the section out.</p>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {PLATFORM_CHOICES.map((c) => (
+              <label key={c.slug} className="flex min-h-10 cursor-pointer items-center gap-2 text-[14px] text-[var(--text)]">
+                <input type="checkbox" checked={platforms.includes(c.slug)} disabled={!platforms.includes(c.slug) && platforms.length >= MAX_PLATFORMS} onChange={(e) => setPlatforms(e.target.checked ? [...platforms, c.slug] : platforms.filter((s) => s !== c.slug))} className="h-4 w-4 accent-[var(--mark)]" />
+                {c.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </Card>
 
       <Card className="flex flex-col gap-4">

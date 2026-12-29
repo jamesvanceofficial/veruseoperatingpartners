@@ -4,8 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"] };
+/** Rules over more than one column. */
+const UNIQUE_TOGETHER: Record<string, string[]> = { client_payments: ["proposal_id", "number"] };
 /** Column defaults the database fills in. */
-const DEFAULTS: Record<string, Row> = { automated_emails: { status: "queued", attempts: 0 }, proposals: { status: "draft" } };
+const DEFAULTS: Record<string, Row> = { automated_emails: { status: "queued", attempts: 0 }, proposals: { status: "draft", platforms: [] }, client_payments: { paid_on: null, paid_source: null, marked_at: null, stripe_charge_id: null, ignored_charge_ids: [] } };
 
 class Query {
   private filters: ((r: Row) => boolean)[] = [];
@@ -50,6 +52,11 @@ class Query {
     if (this.action.kind === "insert") {
       hit = [];
       for (const v of this.action.rows!) {
+        const together = UNIQUE_TOGETHER[this.name];
+        if (together && table.some((r) => together.every((k) => r[k] === v[k]))) {
+          if (this.action.ignore) continue;
+          return { data: null, error: { message: "duplicate key", code: "23505" }, count: 0 };
+        }
         if ((UNIQUE[this.name] ?? []).some((k) => v[k] != null && table.some((r) => r[k] === v[k]))) {
           if (this.action.merge) for (const k of UNIQUE[this.name]) table.filter((r) => r[k] === v[k]).forEach((r) => Object.assign(r, v));
           if (this.action.ignore) continue;

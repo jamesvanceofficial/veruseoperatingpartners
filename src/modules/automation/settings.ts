@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PAYMENT_TERMS, type PaymentTerms } from "@/modules/proposals/types";
 import { isTimeZone, minutesOf } from "./time";
 
 export const CALL_MINUTES = 30;
@@ -25,12 +26,18 @@ export type AutomationSettings = {
   proposal_first_days: number;
   proposal_second_days: number;
   proposal_alert_days: number;
+  default_payment_terms: PaymentTerms;
+  default_deposit_percent: number;
+  default_payment_count: number;
+  payment_reminders_enabled: boolean;
+  payment_reminder_days: number;
+  payment_overdue_days: number;
   meta_pixel_id: string | null;
   google_tag_id: string | null;
 };
 
 const COLUMNS =
-  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, proposal_reminders_enabled, proposal_first_days, proposal_second_days, proposal_alert_days, meta_pixel_id, google_tag_id";
+  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, proposal_reminders_enabled, proposal_first_days, proposal_second_days, proposal_alert_days, default_payment_terms, default_deposit_percent, default_payment_count, payment_reminders_enabled, payment_reminder_days, payment_overdue_days, meta_pixel_id, google_tag_id";
 
 export async function getAutomationSettings(supabase: SupabaseClient): Promise<AutomationSettings> {
   const { data, error } = await supabase.from("automation_settings").select(COLUMNS).eq("id", 1).single();
@@ -72,6 +79,16 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
   const p = [whole("proposal_first_days", 1, 90), whole("proposal_second_days", 1, 90), whole("proposal_alert_days", 1, 90)];
   if (p.some((d) => d === null)) return fail("Proposal reminder timings must be whole days from 1 to 90.");
   if (!(p[0]! < p[1]! && p[1]! < p[2]!)) return fail("Each proposal reminder must come later than the one before it, and your alert after both.");
+  const terms = PAYMENT_TERMS.find((t) => t === body.default_payment_terms);
+  if (!terms) return fail("Choose a payment plan for new proposals.");
+  const percent = whole("default_deposit_percent", 1, 90);
+  if (percent === null) return fail("The deposit must be a whole percent from 1 to 90.");
+  const count = whole("default_payment_count", 1, 24);
+  if (count === null) return fail("The number of payments must be a whole number from 1 to 24.");
+  const remind = whole("payment_reminder_days", 1, 14);
+  if (remind === null) return fail("The payment reminder must be a whole number of days from 1 to 14.");
+  const overdue = whole("payment_overdue_days", 1, 60);
+  if (overdue === null) return fail("The overdue alert must be a whole number of days from 1 to 60.");
   const pixel = String(body.meta_pixel_id ?? "").trim();
   if (pixel && !/^\d{5,20}$/.test(pixel)) return fail("A Meta Pixel ID is a number, for example 123456789012345.");
   const tag = String(body.google_tag_id ?? "").trim().toUpperCase();
@@ -100,6 +117,12 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
       proposal_first_days: p[0]!,
       proposal_second_days: p[1]!,
       proposal_alert_days: p[2]!,
+      default_payment_terms: terms,
+      default_deposit_percent: percent,
+      default_payment_count: count,
+      payment_reminders_enabled: body.payment_reminders_enabled === true,
+      payment_reminder_days: remind,
+      payment_overdue_days: overdue,
       meta_pixel_id: pixel || null,
       google_tag_id: tag || null,
     },

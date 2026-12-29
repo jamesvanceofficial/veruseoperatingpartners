@@ -16,7 +16,9 @@ import { advanceDeal } from "@/modules/opportunities/stageTransition";
 import { createTask } from "@/modules/tasks/data";
 import { ownerToday } from "@/shared/ownerTime";
 import { basisOf, getProposalPackage } from "./data";
+import { payButtonLabel } from "./paymentPlan";
 import { proposalStepsDue } from "./reminders";
+import { ensureSchedule } from "./schedule";
 import type { Proposal } from "./types";
 
 const DAY = 24 * 60 * 60_000;
@@ -100,6 +102,7 @@ export async function finishAnswer(admin: SupabaseClient, id: string, byStaff: s
     await makeActiveClient(admin, p.org_id);
     await ensurePackage(admin, p);
     await ensureKickoffTask(admin, p);
+    await ensureSchedule(admin, p);
     if (p.signed_name && p.client_email) {
       emails.push(
         await queueEmail(admin, {
@@ -108,7 +111,7 @@ export async function finishAnswer(admin: SupabaseClient, id: string, byStaff: s
           kind: "proposal_accepted",
           audience: "client",
           to: p.client_email,
-          content: proposalAccepted({ name: p.client_name ?? p.signed_name, company: p.company_name, proposalUrl: proposalUrl(p), paymentUrl: p.payment_link }),
+          content: proposalAccepted({ name: p.client_name ?? p.signed_name, company: p.company_name, proposalUrl: proposalUrl(p), paymentUrl: p.payment_link, payLabel: payButtonLabel(p.payment_terms) }),
         })
       );
     }

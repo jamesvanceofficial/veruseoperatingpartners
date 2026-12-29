@@ -13,6 +13,7 @@ import {
   type StripeSubscriptionItem,
 } from "./compute";
 import { matchCustomerToOrg } from "./match";
+import { settleFromStripe } from "@/modules/proposals/schedule";
 
 type StripeCustomer = { id: string; deleted?: boolean; email?: string | null; name?: string | null };
 type StripeSub = {
@@ -100,6 +101,8 @@ async function syncAll(admin: ReturnType<typeof createAdminClient>, runId: strin
   }
 
   const newlyMatched = await matchUnlinked(admin);
+  // Stage 60 — build payments that have arrived. Last, so a problem here leaves the subscriptions up to date and still shows as a failed sync.
+  await settleFromStripe(admin);
   return { runId, synced: rows.length, newlyMatched, refreshedEnded };
 }
 

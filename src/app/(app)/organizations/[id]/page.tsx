@@ -8,6 +8,8 @@ import { getLeadSource, listTimeline } from "@/modules/automation/data";
 import { CommunicationTimeline } from "@/modules/automation/CommunicationTimeline";
 import { CallPrepCard } from "@/modules/marketingOps/ui/CallPrepCard";
 import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
+import { PaymentSchedule } from "@/modules/proposals/PaymentSchedule";
+import { listPayments } from "@/modules/proposals/schedule";
 import { Card } from "@/shared/ui/Card";
 import { Stat } from "@/shared/ui/Stat";
 import { DangerZone } from "@/shared/ui/DangerZone";
@@ -36,7 +38,7 @@ export default async function OrganizationOverviewPage({ params }: { params: Pro
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
 
   // Stage 50 — staff only, like the tables behind them.
-  const [lead, timeline] = canEdit ? await Promise.all([getLeadSource(supabase, { orgId: id }), listTimeline(supabase, id)]) : [null, null];
+  const [lead, timeline, payments] = canEdit ? await Promise.all([getLeadSource(supabase, { orgId: id }), listTimeline(supabase, id), listPayments(supabase, { orgId: id })]) : [null, null, []];
 
   let deleteConfirmMessage = "";
   if (canEdit) {
@@ -89,6 +91,13 @@ export default async function OrganizationOverviewPage({ params }: { params: Pro
         <Field label="Created" value={formatDate(org.created_at)} />
         <Field label="Last updated" value={formatDate(org.updated_at)} />
       </Card>
+
+      {payments.length ? (
+        <Card className="flex flex-col gap-2">
+          <p className="section-label">Build payments</p>
+          <PaymentSchedule payments={payments} staff />
+        </Card>
+      ) : null}
 
       {/* VERUS's own notes about the company. */}
       {canEdit ? (

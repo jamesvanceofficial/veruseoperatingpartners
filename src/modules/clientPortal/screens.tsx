@@ -1,6 +1,7 @@
 // What a client login sees: Home, Projects, Meetings, Support. Plain words, their own company only. Staff screens never import these.
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PaymentSchedule } from "@/modules/proposals/PaymentSchedule";
 import { TicketReplyForm } from "@/modules/support/TicketReplyForm";
 import { formatCurrency, formatDate } from "@/shared/format";
 import { createAdminClient } from "@/shared/supabase/admin";
@@ -100,6 +101,8 @@ export async function ClientHome({ orgId }: { orgId: string }) {
           <Quiet>Your build plan shows here once it&apos;s set.</Quiet>
         )}
       </Block>
+
+      {home.payments.length ? <Block title="Your payments"><PaymentSchedule payments={home.payments} /></Block> : null}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Block title="Next meeting">{nextMeeting ? <List><MeetingLine m={nextMeeting} /></List> : <Quiet>No meeting is set right now.</Quiet>}</Block>
