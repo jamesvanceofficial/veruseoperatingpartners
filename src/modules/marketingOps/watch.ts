@@ -64,7 +64,7 @@ export function funnelDrops(current: StepCounts, previous: StepCounts): Finding[
 /** Leads who finished the assessment, haven't booked in time, and have no follow-up email sent or on its way. */
 export function leadsNotBooked(leads: MarketingLead[], s: AutomationSettings, hours: number, now: number): Finding[] {
   return leads.flatMap((l) => {
-    if (!l.assessment || l.bookings.length > 0 || l.hasNewer || (l.stage && !FOLLOW_UP_STAGES.includes(l.stage))) return [];
+    if (!l.assessment || l.bookings.length > 0 || l.hasNewer || l.reviewReason || (l.stage && !FOLLOW_UP_STAGES.includes(l.stage))) return [];
     if (now < Date.parse(l.assessment.completedAt) + hours * 60 * 60_000) return [];
     const covered = l.emails.some((e) => e.kind.startsWith("followup_") && ["queued", "sending", "sent"].includes(e.status)) || nextFollowUp(l, s, now) !== null;
     if (covered) return [];

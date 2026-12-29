@@ -23,7 +23,12 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
   // A browser that has already sent a form is that lead's person.
-  const { data: lead } = await admin.from("leads").select("id, person_id").eq("visit_id", body.visitId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  let { data: lead } = await admin.from("leads").select("id, person_id").eq("visit_id", body.visitId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!lead) {
+    // Stage 62 — so is one whose form was kept with a lead we already had.
+    const { data: again } = await admin.from("lead_submissions").select("lead_id").eq("visit_id", body.visitId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (again) ({ data: lead } = await admin.from("leads").select("id, person_id").eq("id", again.lead_id).maybeSingle());
+  }
   const { error } = await admin
     .from("funnel_events")
     .upsert(

@@ -7,6 +7,7 @@ import { getOpportunityDetail, getOpportunityDeletePreview } from "@/modules/opp
 import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
 import { DisqualifyButton } from "@/modules/opportunities/DisqualifyButton";
 import { RequalifyButton } from "@/modules/opportunities/RequalifyButton";
+import { ReviewPanel } from "@/modules/opportunities/ReviewPanel";
 import { isDisqualified } from "@/modules/opportunities/moves";
 import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getLeadSource } from "@/modules/automation/data";
@@ -42,6 +43,8 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
 
   const lead = canEdit ? await getLeadSource(supabase, { opportunityId: id }) : null;
 
+  const review = lead?.review_reason && !lead.reviewed_at ? { leadId: lead.id, reason: lead.review_reason } : null;
+
   let deleteConfirmMessage = "";
   if (canEdit) {
     const preview = await getOpportunityDeletePreview(supabase, id);
@@ -63,6 +66,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
           <h1 className="page-title">{opportunity.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={STAGE_TONE[opportunity.stage]}>{STAGE_LABELS[opportunity.stage]}</Badge>
+            {review ? <Badge tone="yellow">Needs review</Badge> : null}
             <Link href={`/organizations/${opportunity.org_id}`} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
               {orgName}
             </Link>
@@ -72,10 +76,12 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
           <div className="flex flex-wrap items-center gap-2">
             <DealProposal supabase={supabase} opportunityId={id} />
             <LinkButton href={`/crm-pipeline/${id}/edit`}>Edit opportunity</LinkButton>
-            {isDisqualified(opportunity) ? <RequalifyButton opportunityId={id} /> : opportunity.stage !== "client" ? <DisqualifyButton target={{ opportunityId: id }} /> : null}
+            {isDisqualified(opportunity) ? <RequalifyButton opportunityId={id} /> : opportunity.stage !== "client" && !review ? <DisqualifyButton target={{ opportunityId: id }} /> : null}
           </div>
         ) : null}
       </div>
+
+      {review ? <ReviewPanel {...review} /> : null}
 
       <Card className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Organization" value={<Link href={`/organizations/${opportunity.org_id}`} className="hover:text-[var(--accent-text)]">{orgName}</Link>} />

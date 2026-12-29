@@ -1,13 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { contactRoleFor, type Answers } from "@/modules/qualify/rules";
+import { contactRoleFor, industryFrom, type Answers } from "@/modules/qualify/rules";
 
 export type ContactInquiryInput = {
   fullName: string;
   email: string;
   phone: string;
   companyName: string;
-  website: string;
-  industry: string;
   revenueRange: string;
   employeeCount: number | null;
   biggestProblem: string;
@@ -31,8 +29,8 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
       name: input.companyName,
       type: "prospect",
       status: "active",
-      industry: input.industry || null,
-      website: input.website || null,
+      industry: input.answers ? industryFrom(input.answers) : null,
+      website: input.answers?.website ?? null,
       employee_count_estimate: input.employeeCount,
       source: "website",
       business_role: input.answers?.role ?? null,

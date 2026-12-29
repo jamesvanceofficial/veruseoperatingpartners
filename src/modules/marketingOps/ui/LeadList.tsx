@@ -5,7 +5,8 @@ import { Table } from "@/shared/ui/Table";
 import type { Catalog, Match } from "../attribution";
 import { currentStep, type NextAction } from "../leadStatus";
 import type { MarketingLead } from "../types";
-import { roleLabel, TEAM_SIZES, teamSizeLabel } from "@/modules/qualify/rules";
+import { businessTypeLabel, roleLabel, TEAM_SIZES, teamSizeLabel } from "@/modules/qualify/rules";
+import { Website } from "./Website";
 
 const Under = ({ children }: { children: React.ReactNode }) => <span className="block text-[13px] text-[var(--muted)]">{children}</span>;
 
@@ -19,6 +20,7 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
   return (
     <Table
       label="Leads"
+      dense
       rows={leads}
       columns={[
         {
@@ -47,6 +49,8 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
         },
         { key: "role", header: "Role", sort: (l) => roleLabel(l.role), render: (l) => roleLabel(l.role) ?? <span className="text-[var(--muted)]">Not asked</span> },
         { key: "team", header: "Team size", sort: (l) => { const i = (TEAM_SIZES as readonly string[]).indexOf(l.teamSize ?? ""); return i < 0 ? null : i; }, render: (l) => teamSizeLabel(l.teamSize) ?? "—" },
+        { key: "type", header: "Business type", sort: (l) => businessTypeLabel(l.businessType, l.businessTypeOther), render: (l) => businessTypeLabel(l.businessType, l.businessTypeOther) ?? "—" },
+        { key: "website", header: "Website", sort: (l) => l.website, render: (l) => (l.website ? <Website value={l.website} /> : "—") },
         { key: "date", header: "Date", sort: (l) => l.createdAt, render: (l) => <LocalTime value={l.createdAt} /> },
         {
           key: "score",
@@ -62,7 +66,7 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
               <span className="text-[var(--muted)]">Not finished</span>
             ),
         },
-        { key: "step", header: "Step", sort: (l) => (l.disqualified ? "Disqualified" : currentStep(l)), render: (l) => (l.disqualified ? <div><Badge tone="red">Disqualified</Badge><Under>{currentStep(l)}</Under></div> : currentStep(l)) },
+        { key: "step", header: "Step", sort: (l) => (l.disqualified ? "Disqualified" : l.reviewReason ? "Needs review" : currentStep(l)), render: (l) => (l.disqualified || l.reviewReason ? <div>{l.disqualified ? <Badge tone="red">Disqualified</Badge> : <Badge tone="yellow">Needs review</Badge>}<Under>{currentStep(l)}</Under></div> : currentStep(l)) },
         {
           key: "next",
           header: "Next automatic action",

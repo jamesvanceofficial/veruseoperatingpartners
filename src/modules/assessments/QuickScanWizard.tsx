@@ -1,7 +1,7 @@
 "use client";
 
 import { QualifyQuestions } from "@/modules/qualify/QualifyQuestions";
-import { answerProblems, companyProblem, nameProblem, type Answers } from "@/modules/qualify/rules";
+import { ANSWER_FIELDS, answerProblems, companyProblem, nameProblem, NO_ANSWERS, stillWrong, type AnswerProblems, type Answers } from "@/modules/qualify/rules";
 import { reportLead } from "@/modules/tracking/adTags";
 import { sendStep } from "@/modules/tracking/funnel";
 import { getVisitId } from "@/modules/tracking/visit";
@@ -19,8 +19,8 @@ import type { Question, CategoryScoreDetail } from "./types";
 
 type Step = "intake" | "questions" | "result";
 
-type Intake = { fullName: string; email: string; phone: string; companyName: string; industry: string; revenueRange: string } & Answers;
-type IntakeErrors = { fullName?: string; email?: string; companyName?: string; role?: string; teamSize?: string };
+type Intake = { fullName: string; email: string; phone: string; companyName: string; revenueRange: string };
+type IntakeErrors = { fullName?: string; email?: string; companyName?: string };
 
 type ScanResultData = {
   enterpriseScore: number;
@@ -28,6 +28,8 @@ type ScanResultData = {
   bandDescription: string | null;
   categoryScores: CategoryScoreDetail[];
   notApplicableCount: number;
+  /** They qualify, but staff look at them first. */
+  review: boolean;
   /** null: no call is offered. */
   bookHref: string | null;
 };
@@ -49,7 +51,9 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
   const carried = useMemo(() => parseCarriedLead(carriedRaw), [carriedRaw]);
   const [chosenStep, setStep] = useState<Step>("intake");
   const step: Step = carried && chosenStep === "intake" ? "questions" : chosenStep;
-  const [intake, setIntake] = useState<Intake>({ fullName: "", email: "", phone: "", companyName: "", industry: "", revenueRange: "", role: null, teamSize: null });
+  const [intake, setIntake] = useState<Intake>({ fullName: "", email: "", phone: "", companyName: "", revenueRange: "" });
+  const [about, setAbout] = useState<Answers>(NO_ANSWERS);
+  const [aboutErrors, setAboutErrors] = useState<AnswerProblems>({});
   const [intakeErrors, setIntakeErrors] = useState<IntakeErrors>({});
   const intakeForm = useRef<HTMLFormElement>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -90,9 +94,8 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
             email: carried?.email ?? intake.email,
             phone: carried?.phone ?? intake.phone,
             company_name: carried?.companyName ?? intake.companyName,
-            industry: intake.industry,
             revenue_range: intake.revenueRange,
-            ...(carried ? {} : { role: intake.role, teamSize: intake.teamSize }),
+            ...(carried ? {} : about),
             visitId: getVisitId(),
             page: window.location.pathname,
             answers: questions.map((q) =>
@@ -108,17 +111,18 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
           setSubmitting(false);
           return;
         }
-        const token = payload.data.bookingToken ?? carried?.token ?? null;
+        const token = payload.data.bookingToken;
         setResult({
           enterpriseScore: payload.data.enterpriseScore,
           bandLabel: payload.data.bandLabel,
           bandDescription: payload.data.bandDescription,
           categoryScores: payload.data.categoryScores ?? [],
           notApplicableCount: payload.data.notApplicableCount ?? 0,
+          review: payload.data.qualified === true && payload.data.canBook === false,
           bookHref: payload.data.canBook === false ? null : token ? `/book/${token}` : "/book",
         });
         // A carried-over lead was already reported when the form was sent: report it once, not twice.
-        if (!carried) reportLead(payload.data.qualified);
+        if (!carried) reportLead(payload.data.newLead);
         clearCarriedLead();
         setStep("result");
       } catch {
@@ -126,7 +130,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
         setSubmitting(false);
       }
     },
-    [carried, intake, questions]
+    [carried, intake, about, questions]
   );
 
   const advance = useCallback(() => {
@@ -204,12 +208,13 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
       fullName: nameProblem(intake.fullName) ?? undefined,
       email: /^\S+@\S+\.\S+$/.test(intake.email.trim()) ? undefined : "Enter an email we can reply to.",
       companyName: companyProblem(intake.companyName) ?? undefined,
-      ...answerProblems(intake.role, intake.teamSize),
     };
+    const unanswered = answerProblems(about);
     setIntakeErrors(found);
-    const first = (["fullName", "email", "companyName", "role", "teamSize"] as const).find((k) => found[k]);
+    setAboutErrors(unanswered);
+    const first = (["fullName", "email", "companyName"] as const).find((k) => found[k]) ?? ANSWER_FIELDS.find((k) => unanswered[k]);
     if (first) {
-      intakeForm.current?.querySelector<HTMLInputElement>(`[name=${first}]`)?.focus();
+      intakeForm.current?.querySelector<HTMLElement>(`[name=${first}]`)?.focus();
       return;
     }
     sendStep("form_submitted");
@@ -225,7 +230,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
         categoryScores={result.categoryScores}
         notApplicableCount={result.notApplicableCount}
         bookHref={result.bookHref ?? undefined}
-        thanks={result.bookHref === null}
+        thanks={result.bookHref !== null ? undefined : result.review ? "review" : "not-qualified"}
         onBook={() => sendStep("booking_clicked")}
       />
     );
@@ -236,7 +241,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
     const message = (k: keyof IntakeErrors) => (intakeErrors[k] ? <p id={`${k}-error`} className="lead-error">{intakeErrors[k]}</p> : null);
     const change = (next: Partial<Intake>) => {
       setIntake({ ...intake, ...next });
-      setIntakeErrors((old) => ({ ...old, ...Object.fromEntries(Object.entries(next).filter(([, v]) => v !== null).map(([k]) => [k, undefined])) }));
+      setIntakeErrors((old) => ({ ...old, ...Object.fromEntries(Object.keys(next).map((k) => [k, undefined])) }));
     };
     return (
       <form ref={intakeForm} noValidate onSubmit={handleIntakeSubmit} className="flex flex-col gap-5">
@@ -257,9 +262,6 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
               <Input id="companyName" name="companyName" autoComplete="organization" required {...wrong("companyName")} value={intake.companyName} onChange={(e) => change({ companyName: e.target.value })} />
               {message("companyName")}
             </FormField>
-            <FormField label="Industry" htmlFor="industry">
-              <Input id="industry" value={intake.industry} onChange={(e) => setIntake({ ...intake, industry: e.target.value })} />
-            </FormField>
             <FormField label="Annual revenue" htmlFor="revenueRange">
               <Select id="revenueRange" value={intake.revenueRange} onChange={(e) => setIntake({ ...intake, revenueRange: e.target.value })}>
                 <option value="">Prefer not to say</option>
@@ -271,7 +273,14 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
               </Select>
             </FormField>
           </div>
-          <QualifyQuestions value={intake} errors={intakeErrors} onChange={change} />
+          <QualifyQuestions
+            value={about}
+            errors={aboutErrors}
+            onChange={(next) => {
+              setAbout(next);
+              setAboutErrors((old) => stillWrong(old, next));
+            }}
+          />
         </Card>
         <Button type="submit" variant="primary" className="w-full px-6 py-3.5 text-[13.5px] sm:w-auto">
           Start your free assessment

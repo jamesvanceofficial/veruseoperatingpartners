@@ -15,10 +15,11 @@ export type TableColumn<T> = {
  * sort values are worked out here, and only the finished pieces go to the
  * browser, where the header sorts them.
  */
-export function Table<T extends { id: string }>({ columns, rows, label }: { columns: TableColumn<T>[]; rows: T[]; label?: string }) {
+export function Table<T extends { id: string }>({ columns, rows, label, dense }: { columns: TableColumn<T>[]; rows: T[]; label?: string; /** For a list with many columns. */ dense?: boolean }) {
   return (
     <SortableTable
       label={label}
+      dense={dense}
       columns={columns.map((c) => ({ key: c.key, header: c.header, align: c.align, sortable: Boolean(c.sort) || !c.render }))}
       rows={rows.map((row) => ({
         id: row.id,

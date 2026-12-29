@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { renderEmail } from "@/modules/automation/templates";
-import { roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
+import { leadFacts } from "@/modules/qualify/leadFacts";
+import { NO_ANSWERS } from "@/modules/qualify/rules";
 import type { ContactInquiryInput } from "./data";
 
 /**
@@ -12,13 +13,13 @@ import type { ContactInquiryInput } from "./data";
  * LEAD_NOTIFICATION_TO aren't set yet — same "app works without every
  * optional integration configured" convention as everywhere else.
  */
-export async function notifyNewLead(input: ContactInquiryInput, orgUrl: string): Promise<void> {
+export async function notifyNewLead(input: ContactInquiryInput, orgUrl: string, ad: string, /** Stage 62: they already are a lead, so this form was kept with it. */ again?: { stage: string | null }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.LEAD_NOTIFICATION_FROM;
   const to = process.env.LEAD_NOTIFICATION_TO;
   if (!apiKey || !from || !to) return;
 
-  const subject = `New website inquiry: ${input.companyName}`;
+  const subject = `${again ? "Existing lead wrote again" : "New website inquiry"}: ${input.companyName}`;
   try {
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
@@ -27,18 +28,10 @@ export async function notifyNewLead(input: ContactInquiryInput, orgUrl: string):
       subject,
       ...renderEmail({
         subject,
-        body: ["A new lead from the VERUS website contact form."],
+        body: [again ? `This person is already a lead, so the new form was added to it.${again.stage ? ` Their deal is at ${again.stage}.` : ""}` : "A new lead from a form on the VERUS website."],
         facts: [
-          ["Role", roleLabel(input.answers?.role) ?? "Not asked on this form"],
-          ["Team size", teamSizeLabel(input.answers?.teamSize) ?? "—"],
-          ["Name", input.fullName],
-          ["Email", input.email],
-          ["Phone", input.phone || "—"],
-          ["Company", input.companyName],
-          ["Website", input.website || "—"],
-          ["Industry", input.industry || "—"],
+          ...leadFacts({ ...input, answers: input.answers ?? NO_ANSWERS }, ad),
           ["Revenue range", input.revenueRange || "—"],
-          ["Employee count", String(input.employeeCount ?? "—")],
           ["Timeline", input.timeline || "—"],
           ["Biggest business problem", input.biggestProblem || "—"],
           ["What they want built", input.whatTheyWantBuilt || "—"],

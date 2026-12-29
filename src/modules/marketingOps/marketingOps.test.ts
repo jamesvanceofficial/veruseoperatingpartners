@@ -102,7 +102,7 @@ const H = 3_600_000;
 const ago = (h: number) => new Date(NOW - h * H).toISOString();
 const S = { reminders_enabled: true, reminder_first_hours: 24, reminder_second_hours: 1, followup_enabled: true, followup_first_days: 1, followup_second_days: 3, followup_third_days: 7 } as AutomationSettings;
 const lead = (over: Partial<MarketingLead> = {}): MarketingLead => ({
-  id: "l", orgId: "o", opportunityId: "op", origin: "contact_form", name: "A", company: "B", email: "a@example.com", phone: null, createdAt: ago(30), source: null, utmSource: null, utmCampaign: null, utmContent: null, utmTerm: null, role: null, teamSize: null, requalifiedAt: null,
+  id: "l", orgId: "o", opportunityId: "op", origin: "contact_form", name: "A", company: "B", email: "a@example.com", phone: null, createdAt: ago(30), source: null, utmSource: null, utmCampaign: null, utmContent: null, utmTerm: null, role: null, teamSize: null, requalifiedAt: null, businessType: null, businessTypeOther: null, website: null, reviewReason: null, again: [],
   disqualified: false, lostReason: null, stage: "lead", orgNotes: null, hasNewer: false, stopped: false, steps: { form_submitted: "x" }, assessment: { id: "as", score: 50, band: "B", completedAt: ago(30) }, bookings: [], emails: [], ...over,
 });
 const booking = (startsInHours: number, over = {}) => ({ id: "b", meetingId: "m", status: "booked" as const, startsAt: ago(-startsInHours), endsAt: ago(-startsInHours - 0.5), timeSetAt: ago(200), heldAt: null, missedAt: null, ...over });

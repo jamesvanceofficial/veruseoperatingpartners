@@ -11,7 +11,7 @@ export function LeadQuality({ ctx, report }: { ctx: MarketingContext; report: Ma
   const catalog = buildCatalog(report);
   const counts = tally(report, catalog, ctx.range);
   return (
-    <Panel title="Lead quality by ad" note="Only campaigns, ad sets and ads that brought in a lead. Open a row to see what is inside.">
+    <Panel title="Lead quality by ad" note="Only campaigns, ad sets and ads that brought in a lead. Open a row to see what is inside. A lead that needs your review counts as disqualified until you approve it.">
       {counts.total.leads ? (
         <CampaignTable key={ctx.period} rows={withLeads(toRows(catalog, counts, ctx.period))} unattributed={counts.unattributed} total={counts.total} currency={null} fromMeta={catalog.fromMeta} only={["leads", "qualified", "disqualified"]} />
       ) : (

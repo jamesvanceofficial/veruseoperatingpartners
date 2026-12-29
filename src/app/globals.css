@@ -841,6 +841,29 @@ summary:focus-visible,
     top: 61px;
   }
 }
+/* Many columns (the Leads list): tighter cells and two-line headers, and it scrolls inside its own frame until the window is wide enough. */
+@media (min-width: 640px) {
+  .data-table-dense .data-table th,
+  .data-table-dense .data-table td {
+    padding-inline: 9px;
+  }
+  .data-table-dense .data-table th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
+  .data-table-dense .data-table-sort {
+    text-align: left;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .data-table-dense.data-table-wrap {
+    max-height: 80vh;
+    overflow: auto;
+  }
+  .data-table-dense .data-table th {
+    top: 0;
+  }
+}
 @media (max-width: 639px) {
   .data-table,
   .data-table tbody,
@@ -1404,6 +1427,47 @@ summary:focus-visible,
 }
 .choices .lead-error {
   margin-top: 8px;
+}
+
+/* Stage 62 — the pick-list and text boxes among those questions: the hero form's look, on every form. */
+.qualify-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.qualify-field label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.qualify-field input,
+.qualify-field select {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid color-mix(in srgb, #ffffff 34%, transparent);
+  border-radius: 12px;
+  background-color: var(--ground);
+  padding: 0 14px;
+  font-size: 16px;
+  color: var(--text);
+}
+.qualify-field select {
+  padding-right: 2.25rem;
+  cursor: pointer;
+}
+.qualify-field input:hover,
+.qualify-field select:hover {
+  border-color: color-mix(in srgb, #ffffff 60%, transparent);
+}
+.qualify-field input:focus-visible,
+.qualify-field select:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 1px;
+  border-color: var(--mark);
+}
+.qualify-field [aria-invalid="true"] {
+  border-color: #ff8f85;
 }
 
 /* Stage 50 — the day and time buttons in the booking picker. */

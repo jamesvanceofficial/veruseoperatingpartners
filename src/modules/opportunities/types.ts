@@ -34,6 +34,8 @@ export type OpportunityListRow = {
   next_action: string | null;
   next_action_date: string | null;
   primaryContactName: string | null;
+  /** Its lead waits for staff to approve or disqualify it. */
+  needsReview: boolean;
 };
 
 export type StageHistoryEntry = {

@@ -181,6 +181,17 @@ export function staffCallQuestion(p: StaffCall & { answerUrl: string }): EmailCo
   };
 }
 
+/** Stage 62 — someone turned away before now says they own or run the business. The facts come first, like in every lead alert. */
+export function staffLeadReview(p: { company: string; why: string; facts: [string, string][]; url: string }): EmailContent {
+  return {
+    subject: `Needs your review: ${p.company}`,
+    body: ["A lead is waiting for your decision. They have been sent nothing."],
+    facts: p.facts,
+    button: { label: "Review in COMPASS", url: p.url },
+    after: [`Why: ${p.why}`, "Approve starts their follow-up like any other qualified lead. Disqualify closes the deal."],
+  };
+}
+
 // ---------- proposals and client logins (Stage 58) ----------
 
 export function proposalReminder(step: 1 | 2, p: { name: string; company: string; url: string }): EmailContent {

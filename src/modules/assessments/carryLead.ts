@@ -1,6 +1,6 @@
 // Browser only. Stage 52 — /start's hero form hands its details to the free
 // assessment so nobody is asked twice. Session storage, never the address
-// bar: the page carries ad tags, and the token is the lead's private link.
+// bar: the page carries ad tags, and the token is private to this lead.
 
 const KEY = "verus_assessment_lead";
 
@@ -8,7 +8,7 @@ export type CarriedLead = { token: string; fullName: string; companyName: string
 
 /** Stores the just-created lead for /scan. False when there is no lead token or storage is blocked. */
 export function carryToAssessment(payload: unknown, details: Omit<CarriedLead, "token">): boolean {
-  const token = (payload as { data?: { booking?: { token?: unknown } | null } } | null)?.data?.booking?.token;
+  const token = (payload as { data?: { assessmentToken?: unknown } } | null)?.data?.assessmentToken;
   if (typeof token !== "string" || !token) return false;
   try {
     window.sessionStorage.setItem(KEY, JSON.stringify({ token, ...details }));

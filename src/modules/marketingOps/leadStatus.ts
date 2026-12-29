@@ -33,7 +33,7 @@ export type FollowUp = { step: 1 | 2 | 3; at: number };
 
 /** The next no-booking follow-up that will really go out, or null. */
 export function nextFollowUp(lead: MarketingLead, s: Sequences, now: number): FollowUp | null {
-  if (!s.followup_enabled || !lead.opportunityId || !FOLLOW_UP_STAGES.includes(lead.stage ?? "") || lead.hasNewer || lead.stopped || lead.bookings.length > 0) return null;
+  if (!s.followup_enabled || !lead.opportunityId || lead.reviewReason || !FOLLOW_UP_STAGES.includes(lead.stage ?? "") || lead.hasNewer || lead.stopped || lead.bookings.length > 0) return null;
   const created = Date.parse(lead.requalifiedAt ?? lead.createdAt);
   for (const [i, days] of [s.followup_first_days, s.followup_second_days, s.followup_third_days].entries()) {
     const at = created + days * DAY;
@@ -50,7 +50,8 @@ export function nextAction(lead: MarketingLead, s: Sequences, now: number): Next
   const call = upcomingCall(lead, now);
   if (call) {
     const start = Date.parse(call.startsAt);
-    if (s.reminders_enabled) {
+    // Someone who waits for review gets no reminders.
+    if (s.reminders_enabled && !lead.reviewReason) {
       for (const [which, hours] of [["first", s.reminder_first_hours], ["second", s.reminder_second_hours]] as const) {
         const at = start - hours * HOUR;
         // Matches the job: no reminder for someone who picked the time after it was due.
@@ -75,6 +76,7 @@ export function nextAction(lead: MarketingLead, s: Sequences, now: number): Next
 function whyNothing(lead: MarketingLead, s: Sequences): string {
   if (lead.steps.client_won) return "They're a client.";
   if (lead.disqualified) return "They are disqualified.";
+  if (lead.reviewReason) return "They need your review.";
   if (lead.stage && !FOLLOW_UP_STAGES.includes(lead.stage)) return `Their deal is at ${STAGE_LABELS[lead.stage as PipelineStage] ?? "a later stage"}.`;
   if (lead.hasNewer) return "They sent a newer form.";
   if (lead.stopped) return "They asked for no more follow-up email.";
@@ -96,13 +98,15 @@ export const LEAD_FILTERS = [
   { key: "no-show", label: "No-show" },
   { key: "qualified", label: "Qualified" },
   { key: "disqualified", label: "Disqualified" },
+  { key: "review", label: "Needs review" },
 ] as const;
 
 export function passesFilter(lead: MarketingLead, filter: string): boolean {
   if (filter === "not-booked") return Boolean(lead.assessment) && !lead.bookings.some((b) => b.status === "booked");
   if (filter === "booked") return lead.bookings.some((b) => b.status === "booked") && !isNoShow(lead);
   if (filter === "no-show") return isNoShow(lead);
-  if (filter === "qualified") return !lead.disqualified;
+  if (filter === "qualified") return !lead.disqualified && !lead.reviewReason;
+  if (filter === "review") return Boolean(lead.reviewReason);
   if (filter === "disqualified") return lead.disqualified;
   return true;
 }

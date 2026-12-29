@@ -51,11 +51,14 @@ async function toListRows(supabase: SupabaseClient, rows: RawOpportunity[]): Pro
   const ownerIds = [...new Set(rows.map((r) => r.owner).filter((v): v is string => Boolean(v)))];
   const contactIds = [...new Set(rows.map((r) => r.primary_contact_id).filter((v): v is string => Boolean(v)))];
 
-  const [orgMap, ownerMap, contactMap] = await Promise.all([
+  const [orgMap, ownerMap, contactMap, waiting] = await Promise.all([
     getOrgNameMap(supabase, orgIds),
     getProfileNameMap(supabase, ownerIds),
     getContactNameMap(supabase, contactIds),
+    supabase.from("leads").select("opportunity_id").not("review_reason", "is", null).is("reviewed_at", null),
   ]);
+  if (waiting.error) throw waiting.error;
+  const review = new Set((waiting.data ?? []).map((l) => l.opportunity_id as string));
 
   return rows.map((r) => ({
     id: r.id,
@@ -70,6 +73,7 @@ async function toListRows(supabase: SupabaseClient, rows: RawOpportunity[]): Pro
     next_action: r.next_action,
     next_action_date: r.next_action_date,
     primaryContactName: r.primary_contact_id ? (contactMap.get(r.primary_contact_id) ?? null) : null,
+    needsReview: review.has(r.id),
   }));
 }
 

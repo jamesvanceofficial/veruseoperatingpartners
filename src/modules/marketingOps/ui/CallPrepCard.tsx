@@ -7,9 +7,14 @@ import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { categoryScoreTone } from "@/modules/assessments/scoreTone";
 import { DealProposal } from "@/modules/proposals/DealProposal";
 import { getAutomationSettings } from "@/modules/automation/settings";
-import { roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
+import { businessTypeLabel, roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
 import { getLead, listAnswers } from "../data";
 import { currentStep, nextAction, revenueRange } from "../leadStatus";
+import type { RepeatForm } from "../types";
+import { Website } from "./Website";
+
+/** What a repeat form said, in one line. */
+const said = (f: RepeatForm) => [f.name, f.company, roleLabel(f.role), teamSizeLabel(f.teamSize), businessTypeLabel(f.businessType, f.businessTypeOther), f.website, f.email, f.phone].filter(Boolean).join(", ");
 
 async function load(supabase: SupabaseClient, leadId: string) {
   const [lead, settings] = await Promise.all([getLead(supabase, leadId), getAutomationSettings(supabase)]);
@@ -42,6 +47,8 @@ export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabas
   const facts: [string, React.ReactNode][] = [
     ["Role", roleLabel(lead.role) ?? "Not asked"],
     ["Team size", teamSizeLabel(lead.teamSize) ?? (lead.role === "none" ? "No business" : "Not asked")],
+    ["Business type", businessTypeLabel(lead.businessType, lead.businessTypeOther) ?? (lead.role === "none" ? "No business" : "Not asked")],
+    ["Website", lead.website ? <Website value={lead.website} /> : "Not given"],
     ["Score", lead.assessment ? `${lead.assessment.score ?? "—"} of 100` : "Assessment not finished"],
     ["Band", lead.assessment?.band ?? "—"],
     ["Booked call", call ? <><LocalTime value={call.startsAt} />{call.missedAt ? " (no-show)" : call.heldAt ? " (held)" : ""}</> : "Not booked"],
@@ -96,6 +103,20 @@ export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabas
             ))}
           </ol>
         </details>
+      ) : null}
+
+      {lead.again.length ? (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-[14.5px] font-semibold text-[var(--text)]">Forms they sent again</h3>
+          <ul className="flex flex-col gap-3 text-[14px] leading-relaxed text-[var(--muted)]">
+            {lead.again.map((f) => (
+              <li key={f.id} className="break-words">
+                <span className="text-[var(--text)]"><LocalTime value={f.createdAt} /></span>: {said(f)}
+                {f.message ? <span className="block whitespace-pre-wrap">{f.message}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-2">

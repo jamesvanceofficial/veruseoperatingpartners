@@ -35,7 +35,7 @@ export function OpportunityListTable({
           } as TableColumn<OpportunityListRow>,
         ]
       : []),
-    { key: "stage", header: "Stage", sort: (row) => PIPELINE_STAGES.indexOf(row.stage), render: (row) => <Badge tone={STAGE_TONE[row.stage]}>{STAGE_LABELS[row.stage]}</Badge> },
+    { key: "stage", header: "Stage", sort: (row) => PIPELINE_STAGES.indexOf(row.stage), render: (row) => <span className="inline-flex flex-wrap gap-1.5"><Badge tone={STAGE_TONE[row.stage]}>{STAGE_LABELS[row.stage]}</Badge>{row.needsReview ? <Badge tone="yellow">Needs review</Badge> : null}</span> },
     { key: "ownerName", header: "Owner", sort: (row) => row.ownerName, render: (row) => row.ownerName ?? "—" },
     { key: "expected_value", header: "Value", sort: (row) => row.expected_value, align: "right", render: (row) => formatCurrency(row.expected_value) },
     {

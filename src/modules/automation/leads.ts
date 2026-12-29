@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { FOLLOW_UP_STAGES } from "@/modules/opportunities/moves";
-import { isQualified, type Answers, type BusinessRole, type TeamSize } from "@/modules/qualify/rules";
+import { isQualified, NO_ANSWERS, phoneKey, type Answers, type BusinessRole, type BusinessType, type TeamSize } from "@/modules/qualify/rules";
 import { publicPath } from "@/modules/tracking/paths";
 import { hasStopped, newToken, normalizeEmail, queueEmail } from "./email";
 import { instantReply, scanResult, type EmailContent } from "./templates";
@@ -37,6 +37,13 @@ export type Lead = {
   team_size: TeamSize | null;
   sorted_at: string | null;
   requalified_at: string | null;
+  /** Stage 62. */
+  business_type: BusinessType | null;
+  business_type_other: string | null;
+  website: string | null;
+  phone_key: string | null;
+  review_reason: string | null;
+  reviewed_at: string | null;
 };
 
 export const bookUrl = (lead: Pick<Lead, "booking_token">) => `${SITE_URL}/book/${lead.booking_token}`;
@@ -69,8 +76,9 @@ async function firstTouch(admin: SupabaseClient, visitId: string | null) {
 /** Records the lead for an organization one of the public forms just created. The CRM records themselves are only read. */
 export async function captureLead(
   admin: SupabaseClient,
-  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; answers?: Answers }
+  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null }
 ): Promise<Lead> {
+  const answers = input.answers ?? NO_ANSWERS;
   const visitId = isUuid(input.visitId) ? input.visitId : null;
   const [{ data: contact }, { data: opportunity }, touch] = await Promise.all([
     admin.from("contacts").select("id").eq("org_id", input.orgId).limit(1).maybeSingle(),
@@ -90,8 +98,13 @@ export async function captureLead(
       booking_token: newToken(),
       stop_token: newToken(),
       visit_id: visitId,
-      business_role: input.answers?.role ?? null,
-      team_size: input.answers?.teamSize ?? null,
+      business_role: answers.role,
+      team_size: answers.teamSize,
+      business_type: answers.businessType,
+      business_type_other: answers.businessTypeOther,
+      website: answers.website,
+      phone_key: phoneKey(input.phone),
+      review_reason: input.reviewReason ?? null,
       ...touch,
       conversion_page: typeof input.page === "string" ? publicPath(input.page) : null,
     })
@@ -191,7 +204,10 @@ export async function stopEmails(admin: SupabaseClient, token: string): Promise<
 /** Their answer says they aren't a fit, and the deal hasn't been closed for it yet. */
 export const isUnsorted = (lead: Pick<Lead, "business_role" | "sorted_at">): boolean => isQualified(lead.business_role) === false && !lead.sorted_at;
 
-/** A requalified lead starts the follow-ups over, counted from that day. */
+/** Flagged for staff and not decided yet. Until then no email, reminder or follow-up goes to them. */
+export const needsReview = (lead: Pick<Lead, "review_reason" | "reviewed_at">): boolean => Boolean(lead.review_reason) && !lead.reviewed_at;
+
+/** A requalified or approved lead starts the follow-ups over, counted from that day. */
 export const followUpStart = (lead: Pick<Lead, "created_at" | "requalified_at">): string => lead.requalified_at ?? lead.created_at;
 
 /**
@@ -200,7 +216,7 @@ export const followUpStart = (lead: Pick<Lead, "created_at" | "requalified_at">)
  * leaves Lead and Assessment finished (won, lost, parked, or being worked).
  */
 export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise<boolean> {
-  if (!lead.opportunity_id || isUnsorted(lead)) return false;
+  if (!lead.opportunity_id || isUnsorted(lead) || needsReview(lead)) return false;
   const [opportunity, newer, booked, stopped] = await Promise.all([
     admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle(),
     admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).gt("created_at", lead.created_at),

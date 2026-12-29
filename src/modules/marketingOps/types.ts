@@ -1,4 +1,4 @@
-// What fn_marketing_report and fn_marketing_leads return (migration 0069).
+// What fn_marketing_report and fn_marketing_leads return (migration 0070).
 
 export type Step =
   | "landing_viewed"
@@ -27,7 +27,7 @@ export type ReportPerson = Tags & {
   band: string | null;
   /** The day their first lead was saved, whether or not it is inside the period. */
   leadDay: string | null;
-  /** Their latest deal is Lost as "Disqualified". */
+  /** Their latest deal is Lost as "Disqualified", or waits for review. */
   disqualified: boolean;
   /** Active Stripe monthly revenue of their company, when they became a client in the period. */
   monthly: number;
@@ -51,6 +51,8 @@ export type MarketingReport = {
 export type LeadBooking = { id: string; meetingId: string; status: "booked" | "cancelled"; startsAt: string; endsAt: string; timeSetAt: string; heldAt: string | null; missedAt: string | null };
 export type LeadEmail = { id: string; kind: string; audience: "visitor" | "staff"; subject: string; status: "queued" | "sending" | "sent" | "failed" | "stopped"; bookingId: string | null; createdAt: string; sentAt: string | null; notBefore: string | null };
 
+export type RepeatForm = { id: string; name: string; company: string; email: string; phone: string | null; role: string | null; teamSize: string | null; businessType: string | null; businessTypeOther: string | null; website: string | null; message: string | null; createdAt: string };
+
 export type MarketingLead = {
   id: string;
   orgId: string;
@@ -70,6 +72,13 @@ export type MarketingLead = {
   role: string | null;
   teamSize: string | null;
   requalifiedAt: string | null;
+  businessType: string | null;
+  businessTypeOther: string | null;
+  website: string | null;
+  /** Set while they wait for staff to approve or disqualify them. */
+  reviewReason: string | null;
+  /** Forms they sent after this one, latest first. */
+  again: RepeatForm[];
   stage: string | null;
   disqualified: boolean;
   lostReason: string | null;

@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NOT_QUALIFIED_REASON, NOT_QUALIFIED_ROLES, isQualified } from "@/modules/qualify/rules";
 import { dropEmail, isStoppable, normalizeEmail } from "@/modules/automation/email";
-import { isUnsorted, liftStops, stopAddresses, type Lead, type StopReason } from "@/modules/automation/leads";
+import { isUnsorted, liftStops, needsReview, stopAddresses, type Lead, type StopReason } from "@/modules/automation/leads";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { isDisqualified, stageAfter } from "./moves";
 import { transitionStage } from "./stageTransition";
@@ -58,6 +58,9 @@ export async function disqualify(admin: SupabaseClient, target: DisqualifyTarget
   }
   const { error: orgError } = await admin.from("organizations").update({ status: "inactive" }).eq("id", orgId);
   if (orgError) throw orgError;
+  // One that was waiting for review has its answer. Last, so a failure above leaves it waiting.
+  const { error: reviewError } = await admin.from("leads").update({ reviewed_at: new Date().toISOString() }).eq("org_id", orgId).is("reviewed_at", null).not("review_reason", "is", null);
+  if (reviewError) throw reviewError;
   await reconcileFunnel(admin);
   return { deals: deals.data?.length ?? 0 };
 }
@@ -78,9 +81,11 @@ async function hasLiveDeal(admin: SupabaseClient, email: string, exceptOrgId: st
 /**
  * Acts on what a new lead answered about their role. Not qualified: the same
  * path as the Disqualify button. Qualified: an address stopped only because of
- * an earlier answer gets its follow-ups. Never asked: nothing happens.
+ * an earlier answer gets its follow-ups. Never asked, or waiting for staff
+ * to review it: nothing happens.
  */
-export async function sortLead(admin: SupabaseClient, lead: Pick<Lead, "id" | "email" | "business_role">): Promise<void> {
+export async function sortLead(admin: SupabaseClient, lead: Pick<Lead, "id" | "email" | "business_role" | "review_reason" | "reviewed_at">): Promise<void> {
+  if (needsReview(lead)) return;
   const qualified = isQualified(lead.business_role);
   if (qualified === null) return;
   if (qualified) await liftStops(admin, [lead.email], ["role"]);
@@ -96,9 +101,9 @@ export async function sortLeftovers(admin: SupabaseClient, now: number): Promise
   for (const lead of (data ?? []) as Lead[]) await sortLead(admin, lead);
 }
 
-/** Disqualified, or about to be: no results email, no booking push, no owner alert. */
-export async function isTurnedAway(admin: SupabaseClient, lead: Pick<Lead, "opportunity_id" | "business_role" | "sorted_at">): Promise<boolean> {
-  if (isUnsorted(lead)) return true;
+/** Disqualified, about to be, or waiting for review: no results email, no booking push, no owner alert. */
+export async function isTurnedAway(admin: SupabaseClient, lead: Pick<Lead, "opportunity_id" | "business_role" | "sorted_at" | "review_reason" | "reviewed_at">): Promise<boolean> {
+  if (isUnsorted(lead) || needsReview(lead)) return true;
   if (!lead.opportunity_id) return false;
   const { data, error } = await admin.from("opportunities").select("stage, lost_reason").eq("id", lead.opportunity_id).maybeSingle();
   if (error) throw error;

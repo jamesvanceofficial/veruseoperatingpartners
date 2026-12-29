@@ -119,6 +119,7 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
                           {card.name}
                         </Link>
                         <p className="text-[12.5px] text-[var(--muted)]">{card.orgName}</p>
+                        {card.needsReview ? <span><Badge tone="yellow">Needs review</Badge></span> : null}
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-tabular text-[14px] text-[var(--accent-text)]">{formatCurrency(card.expected_value)}</span>
                           {card.ownerName ? <span className="text-[12.5px] text-[var(--muted)]">{card.ownerName}</span> : null}

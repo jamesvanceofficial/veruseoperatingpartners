@@ -2395,6 +2395,40 @@ columns; `rows.ts` builds the tree for both.
 
 *Tests*: `modules/qualify/qualify.test.ts`.
 
+## Company info, contact form, repeat forms (Stage 62)
+
+Supersedes Stage 61 where it says /contact doesn't ask, and older notes on the
+/contact fields: its Industry, Website and Employee count boxes are gone, since
+the shared questions cover them. Only a direct booking on /book still asks none.
+
+*Questions*: `QualifyQuestions` now also asks the kind of business (a pick-list,
+"Other" needs their own words) and an optional website or Facebook page, on the
+hero form, /scan and /contact. "I don't have a business" hides all of them. The
+list, checks and `tidyWebsite()` are in `qualify/rules.ts`. Saved on the lead
+(`business_type`, `business_type_other`, `website`) and in the company's own
+`industry` and `website`. Only `isWebAddress()` values may become a link.
+
+*Repeat forms* (`qualify/repeat.ts`, rule in `repeatRule()`): matched by email,
+or by phone when the email is new. Someone still in play gets no second lead: the
+form goes to `lead_submissions`, blanks are filled in, nothing on file is
+replaced, the owner is told, and an answer that doesn't qualify never disqualifies
+the lead that is already there. The browser gets the submission's own token,
+never the lead's booking link, because anyone can type anyone's address.
+
+*Needs review*: someone disqualified before who now claims a qualifying role is a
+new lead with `review_reason` set and `reviewed_at` empty (`needsReview()`).
+Until staff press Approve (`opportunities/review.ts`) or Disqualify they get no
+email, reminder or booking button, and the owner gets one alert. Marketing counts
+them as disqualified until approved. Approving counts follow-ups from that day
+through `requalified_at`.
+
+*What the forms answer*: `qualified` is their role, `canBook` whether a call is
+offered, `newLead` the only thing `reportLead()` may be given.
+
+*Alerts*: every owner alert about a lead opens with `leadFacts()`, the ad last.
+
+*Tests*: `modules/qualify/company.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2907,5 +2941,9 @@ other table below is still staff-write-only, no exceptions.
 - Stage 61, migration `0069`: `business_role`/`team_size` on `leads`,
   `contacts` and `organizations`, `leads.sorted_at`/`requalified_at`,
   `email_stops.reason`, and new versions of the two marketing functions.
+- Stage 62, migration `0070`: `lead_submissions` (a form sent by someone who
+  already is a lead; staff-only read, no write policy), `business_type`,
+  `business_type_other`, `website`, `phone_key`, `review_reason` and
+  `reviewed_at` on `leads`, and new versions of the two marketing functions.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

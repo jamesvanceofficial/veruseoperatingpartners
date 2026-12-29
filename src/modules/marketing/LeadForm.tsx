@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { carryToAssessment } from "@/modules/assessments/carryLead";
 import { rememberLead } from "@/modules/automation/rememberLead";
 import { QualifyQuestions } from "@/modules/qualify/QualifyQuestions";
-import { answerProblems, companyProblem, nameProblem, type Answers } from "@/modules/qualify/rules";
+import { ANSWER_FIELDS, answerProblems, companyProblem, nameProblem, NO_ANSWERS, stillWrong, type AnswerProblems, type Answers } from "@/modules/qualify/rules";
+import { DetailsReceived } from "./DetailsReceived";
 import { reportLead } from "@/modules/tracking/adTags";
 import { getVisitId } from "@/modules/tracking/visit";
 
@@ -41,8 +42,8 @@ export function LeadForm() {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [answers, setAnswers] = useState<Answers>({ role: null, teamSize: null });
-  const [answerErrors, setAnswerErrors] = useState<{ role?: string; teamSize?: string }>({});
+  const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
+  const [answerErrors, setAnswerErrors] = useState<AnswerProblems>({});
   const [thanked, setThanked] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -57,14 +58,14 @@ export function LeadForm() {
       const problem = check(f.name, value(f.name));
       if (problem) found[f.name] = problem;
     }
-    const unanswered = answerProblems(answers.role, answers.teamSize);
+    const unanswered = answerProblems(answers);
     setErrors(found);
     setAnswerErrors(unanswered);
     setFailure(null);
     const first = FIELDS.find((f) => found[f.name]);
-    const stopAt = first?.name ?? (unanswered.role ? "role" : unanswered.teamSize ? "teamSize" : null);
+    const stopAt = first?.name ?? ANSWER_FIELDS.find((f) => unanswered[f]);
     if (stopAt) {
-      form.current?.querySelector<HTMLInputElement>(`[name=${stopAt}]`)?.focus();
+      form.current?.querySelector<HTMLElement>(`[name=${stopAt}]`)?.focus();
       return;
     }
 
@@ -79,23 +80,21 @@ export function LeadForm() {
           email: value("email"),
           phone: value("phone"),
           biggestProblem: value("biggestProblem"),
-          role: answers.role,
-          teamSize: answers.teamSize,
+          ...answers,
           visitId: getVisitId(),
           page: window.location.pathname,
         }),
       });
       if (res.ok) {
         const payload = await res.json().catch(() => null);
-        const qualified = payload?.data?.qualified;
-        // The thank-you page offers a call, so a lead who isn't a fit is never sent there.
-        rememberLead(qualified === false ? null : payload);
-        reportLead(qualified);
+        rememberLead(payload);
+        reportLead(payload?.data?.newLead);
         if (carryToAssessment(payload, { fullName: value("fullName"), companyName: value("companyName"), email: value("email"), phone: value("phone") })) {
           router.push("/scan");
           return;
         }
-        if (qualified === false) {
+        // The thank-you page offers a call, so someone who isn't offered one is never sent there.
+        if (payload?.data?.canBook === false) {
           setThanked(true);
           return;
         }
@@ -112,9 +111,8 @@ export function LeadForm() {
 
   if (thanked) {
     return (
-      <div id={LEAD_FORM_ID} role="status" className="lead-form">
-        <h2 className="text-[24px] leading-tight sm:text-[28px]">Thank you. We&apos;ve got your details.</h2>
-        <p className="text-[16px] leading-relaxed">We appreciate you taking the time to tell us about yourself.</p>
+      <div id={LEAD_FORM_ID}>
+        <DetailsReceived />
       </div>
     );
   }
@@ -158,7 +156,7 @@ export function LeadForm() {
             errors={answerErrors}
             onChange={(next) => {
               setAnswers(next);
-              setAnswerErrors((old) => ({ role: next.role ? undefined : old.role, teamSize: next.teamSize ? undefined : old.teamSize }));
+              setAnswerErrors((old) => stillWrong(old, next));
             }}
           />
         </div>

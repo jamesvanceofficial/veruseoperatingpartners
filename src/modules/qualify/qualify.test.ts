@@ -8,7 +8,7 @@ import { nextFollowUp } from "../marketingOps/leadStatus";
 import { toRows, withLeads } from "../marketingOps/rows";
 import type { MarketingLead, MarketingReport, ReportPerson } from "../marketingOps/types";
 import { DisqualifyError, disqualify, isTurnedAway, requalify, sortLead, sortLeftovers } from "../opportunities/disqualify";
-import { answerProblems, companyProblem, contactRoleFor, isQualified, nameProblem, readAnswers, ROLES } from "./rules";
+import { answerProblems, companyProblem, contactRoleFor, isQualified, nameProblem, NO_ANSWERS, readAnswers, ROLES } from "./rules";
 
 delete process.env.RESEND_API_KEY;
 
@@ -29,13 +29,13 @@ test("a company name needs two letters", () => {
 });
 
 test("both questions are required, except team size without a business", () => {
-  assert.ok(answerProblems(null, "1").role);
-  assert.ok(answerProblems("boss", "1").role);
-  assert.ok(answerProblems("owner", null).teamSize);
-  assert.ok(answerProblems("employee", "many").teamSize);
-  assert.deepEqual(answerProblems("none", null), {});
-  assert.deepEqual(readAnswers({ role: "none", teamSize: "2-5" }, "Pat", "None yet"), { answers: { role: "none", teamSize: null } });
-  assert.deepEqual(readAnswers({}, "Pat", "20%"), { answers: { role: null, teamSize: null } }, "a form that never asks is left as it was");
+  assert.ok(answerProblems({ role: null, teamSize: "1" }).role);
+  assert.ok(answerProblems({ role: "boss", teamSize: "1" }).role);
+  assert.ok(answerProblems({ role: "owner", teamSize: null }).teamSize);
+  assert.ok(answerProblems({ role: "employee", teamSize: "many" }).teamSize);
+  assert.deepEqual(answerProblems({ role: "none", teamSize: null }), {});
+  assert.deepEqual(readAnswers({ role: "none", teamSize: "2-5" }, "Pat", "None yet"), { answers: { ...NO_ANSWERS, role: "none" } });
+  assert.deepEqual(readAnswers({}, "Pat", "20%"), { answers: NO_ANSWERS }, "a form that never asks is left as it was");
   assert.ok("problem" in readAnswers({ role: "owner", teamSize: "1" }, "Pat", "20%"));
   assert.ok("problem" in readAnswers({ role: null, teamSize: "1" }, "Pat", "Acme"));
 });

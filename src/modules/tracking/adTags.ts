@@ -66,12 +66,12 @@ export function applyAdTags(ids: AdTagIds, newPage: boolean): void {
 }
 
 /**
- * Stage 61 — the only way a lead is ever reported. `qualified` is the server's
+ * Stage 61 — the only way a lead is ever reported. `newLead` is the server's
  * answer for the form just sent. Anything but a plain yes sends nothing: not
- * qualified, or a form that never asked.
+ * qualified, never asked, waiting for review, or already a lead (Stage 62).
  */
-export function reportLead(qualified: unknown): void {
-  if (qualified === true) trackAdEvent("lead");
+export function reportLead(newLead: unknown): void {
+  if (newLead === true) trackAdEvent("lead");
 }
 
 /** Reports a lead or a booking to whichever tags are on. Does nothing when both are off. */

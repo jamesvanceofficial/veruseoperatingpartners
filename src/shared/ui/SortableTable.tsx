@@ -9,7 +9,7 @@ type Column = { key: string; header: React.ReactNode; align?: "left" | "right"; 
 type Row = { id: string; cells: React.ReactNode[]; sort: SortValue[] };
 
 /** The browser half of <Table>: sticky header, a click (or the phone's "Sort by") to sort. Layout per screen width is .data-table in globals.css. */
-export function SortableTable({ columns, rows, label }: { columns: Column[]; rows: Row[]; label?: string }) {
+export function SortableTable({ columns, rows, label, dense }: { columns: Column[]; rows: Row[]; label?: string; dense?: boolean }) {
   const [order, setOrder] = useState<{ index: number; dir: "asc" | "desc" } | null>(null);
   const shown = order ? sortRows(rows, order.index, order.dir) : rows;
   const toggle = (index: number) => setOrder((o) => (o?.index === index ? (o.dir === "asc" ? { index, dir: "desc" } : null) : { index, dir: "asc" }));
@@ -36,7 +36,7 @@ export function SortableTable({ columns, rows, label }: { columns: Column[]; row
           </select>
         </label>
       ) : null}
-      <div className="glass-panel data-table-wrap" tabIndex={-1}>
+      <div className={cn("glass-panel data-table-wrap", dense && "data-table-dense")} tabIndex={-1}>
         <table className="data-table" aria-label={label}>
           <thead>
             <tr>

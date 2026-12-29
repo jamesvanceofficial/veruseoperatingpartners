@@ -1,6 +1,7 @@
 // Server-only. Booking, moving and cancelling a call.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { submitContactInquiry } from "@/modules/marketing/data";
+import { phoneKey } from "@/modules/qualify/rules";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { createMeeting } from "@/modules/meetings/data";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
@@ -146,20 +147,21 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
       email: input.email,
       phone: input.phone,
       companyName: input.companyName,
-      website: "",
-      industry: "",
       revenueRange: "",
       employeeCount: null,
       biggestProblem: "",
       whatTheyWantBuilt: "",
       timeline: "",
     });
-    lead = await captureLead(admin, { orgId: organizationId, origin: "booking", fullName: input.fullName, email: input.email, companyName: input.companyName, visitId: input.visitId, page: input.page });
+    lead = await captureLead(admin, { orgId: organizationId, origin: "booking", fullName: input.fullName, email: input.email, companyName: input.companyName, phone: input.phone, visitId: input.visitId, page: input.page });
   }
 
   const storedPhone = await getLeadPhone(admin, lead);
   const phone = input.phone || storedPhone;
-  if (!storedPhone && phone && lead.contact_id) await admin.from("contacts").update({ phone }).eq("id", lead.contact_id).is("phone", null);
+  if (!storedPhone && phone && lead.contact_id) {
+    await admin.from("contacts").update({ phone }).eq("id", lead.contact_id).is("phone", null);
+    await admin.from("leads").update({ phone_key: phoneKey(phone) }).eq("id", lead.id).is("phone_key", null);
+  }
 
   const staff = await adminContact(admin);
   const meetingId = await createMeeting(

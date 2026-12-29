@@ -8,6 +8,7 @@ import { AutoSubmitFilters } from "@/modules/marketingOps/ui/AutoSubmitFilters";
 import { LeadList } from "@/modules/marketingOps/ui/LeadList";
 import { LeadQuality } from "@/modules/marketingOps/ui/LeadQuality";
 import { LoadFailed, Panel, Quiet, Screen, withQuery } from "@/modules/marketingOps/ui/Screen";
+import { BUSINESS_TYPE_LABELS, BUSINESS_TYPES } from "@/modules/qualify/rules";
 import { buttonClassName } from "@/shared/ui/buttonStyles";
 
 const HEAD = { title: "Leads", subtitle: "Everyone who came in through the website, where they came from, and what COMPASS does for them next. Choose a name for the call prep.", path: "/marketing/leads" };
@@ -32,20 +33,21 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
   const match = matcher(catalog);
   const show = LEAD_FILTERS.find((f) => f.key === oneParam(ctx.params.show))?.key ?? "";
   const ad = oneParam(ctx.params.ad) ?? "";
-  const leads = data.leads.filter((l) => passesFilter(l, show) && (!ad || match(l)?.adId === ad));
+  const type = BUSINESS_TYPES.find((t) => t === oneParam(ctx.params.type)) ?? "";
+  const leads = data.leads.filter((l) => passesFilter(l, show) && (!ad || match(l)?.adId === ad) && (!type || l.businessType === type));
 
   return (
-    <Screen {...HEAD} period={ctx.period} keep={{ show, ad }}>
+    <Screen {...HEAD} period={ctx.period} keep={{ show, ad, type }}>
       <LeadQuality ctx={ctx} report={data.report} />
       <div className="flex flex-col gap-5">
         <nav aria-label="Show" className="flex flex-wrap gap-2">
           {LEAD_FILTERS.map((f) => (
-            <Link key={f.key} href={withQuery(HEAD.path, { days: ctx.period, show: f.key, ad })} aria-current={f.key === show ? "page" : undefined} className={buttonClassName({ variant: f.key === show ? "primary" : "secondary" })}>
+            <Link key={f.key} href={withQuery(HEAD.path, { days: ctx.period, show: f.key, ad, type })} aria-current={f.key === show ? "page" : undefined} className={buttonClassName({ variant: f.key === show ? "primary" : "secondary" })}>
               {f.label}
             </Link>
           ))}
         </nav>
-        <AutoSubmitFilters path={HEAD.path} keep={{ days: ctx.period, show }} filters={[{ name: "ad", label: "Ad", all: "Every source", value: ad, options: catalog.ads.map((a) => ({ value: a.id, label: a.name })) }]} />
+        <AutoSubmitFilters path={HEAD.path} keep={{ days: ctx.period, show }} filters={[{ name: "ad", label: "Ad", all: "Every source", value: ad, options: catalog.ads.map((a) => ({ value: a.id, label: a.name })) }, { name: "type", label: "Business type", all: "Every type", value: type, options: BUSINESS_TYPES.map((t) => ({ value: t, label: BUSINESS_TYPE_LABELS[t] })) }]} />
       </div>
       {leads.length ? (
         <LeadList leads={leads} catalog={catalog} match={match} next={(l) => nextAction(l, ctx.automation, now)} />
