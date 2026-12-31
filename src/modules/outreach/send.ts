@@ -4,7 +4,7 @@
 // nothing has happened to. Every email is recorded before it is sent, so no
 // step can reach one person twice.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminContact } from "@/modules/automation/email";
+import { adminContact, replyAddress } from "@/modules/automation/email";
 import { dateIn, zonedToUtc } from "@/modules/automation/time";
 import { knownAddresses } from "./importer";
 import { NOT_SET_UP, outreachProvider, type OutreachProvider } from "./provider";
@@ -130,7 +130,7 @@ async function sendStep(admin: SupabaseClient, provider: OutreachProvider, e: En
       to: p.email,
       subject: message.subject,
       text: message.body,
-      replyTo: (await adminContact(admin)).email,
+      replyTo: (await replyAddress(admin)) ?? (await adminContact(admin)).email,
       headers: unsubscribeHeaders(p.stop_token),
       idempotencyKey: `outreach-${message.id}`,
     }));

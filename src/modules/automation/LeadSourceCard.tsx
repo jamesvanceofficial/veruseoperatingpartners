@@ -2,7 +2,7 @@ import { Card } from "@/shared/ui/Card";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import type { LeadSource } from "./data";
 
-const ORIGIN: Record<LeadSource["origin"], string> = { contact_form: "Website form", quick_scan: "Free assessment", booking: "Booked a call", webhook: "Sent by a webhook", api: "Added with an API key" };
+const ORIGIN: Record<LeadSource["origin"], string> = { contact_form: "Website form", quick_scan: "Free assessment", booking: "Booked a call", chat: "Website chat", webhook: "Sent by a webhook", api: "Added with an API key" };
 
 /** Where a website lead came from: on the business page, staff only. */
 export function LeadSourceCard({ lead }: { lead: LeadSource }) {

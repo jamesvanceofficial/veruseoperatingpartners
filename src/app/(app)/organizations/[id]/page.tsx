@@ -41,6 +41,9 @@ import { GenerateProposalButton } from "@/modules/proposals/GenerateProposalButt
 import { PaymentSchedule } from "@/modules/proposals/PaymentSchedule";
 import { ProposalListTable } from "@/modules/proposals/ProposalListTable";
 import { listPayments } from "@/modules/proposals/schedule";
+import { getAssistantSettings } from "@/modules/assistant/settings";
+import { listThreads } from "@/modules/assistant/staff";
+import { Thread } from "@/modules/assistant/ui/Thread";
 import { businessTypeLabel, roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
 import { listStripeSubscriptionsForOrg } from "@/modules/stripe/data";
 import { BusinessSubscriptions } from "@/modules/subscriptions/BusinessSubscriptions";
@@ -131,6 +134,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
   ]);
   if (newestLead.error) throw newestLead.error;
 
+  const [threads, assistantName] = await Promise.all([listThreads(supabase, id).catch(() => null), getAssistantSettings(createAdminClient()).then((s) => s.name, () => "Assistant")]);
   const record = mainRecord(records);
   const [lead, proposalState, history, recordPreview] = await Promise.all([
     newestLead.data ? getLead(supabase, newestLead.data.id as string) : null,
@@ -248,6 +252,16 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
       <Section id="calls" title="Calls and meetings" actions={open ? <LinkButton href={`/meetings/new?org_id=${id}`}>Schedule a meeting</LinkButton> : null}>
         {call ? <p className="text-[14px] text-[var(--text)]">Booked call: <LocalTime value={call.startsAt} />{call.missedAt ? " (no-show)" : call.heldAt ? " (held)" : ""}</p> : null}
         {meetings.length ? <MeetingListTable rows={meetings} showOrgColumn={false} /> : <Quiet>None yet.</Quiet>}
+      </Section>
+
+      <Section id="conversations" title="Conversations">
+        {threads === null ? <Quiet>These couldn&apos;t be loaded. Reload the page.</Quiet> : null}
+        {threads?.map((t) => (
+          <Card key={t.conversation.id}>
+            <Thread thread={t} assistant={assistantName} />
+          </Card>
+        ))}
+        {threads?.length === 0 ? <Quiet>None yet.</Quiet> : null}
       </Section>
 
       <Section id="proposals" title="Proposals" actions={canPropose && step.button.kind !== "proposal" ? <GenerateProposalButton opportunityId={record.id} label="Create proposal" variant="secondary" /> : null}>

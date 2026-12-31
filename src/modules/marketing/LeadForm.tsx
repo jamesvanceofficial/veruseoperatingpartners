@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { carryToAssessment } from "@/modules/assessments/carryLead";
 import { rememberLead } from "@/modules/automation/rememberLead";
 import { QualifyQuestions } from "@/modules/qualify/QualifyQuestions";
+import { markFormStarted } from "@/modules/assistant/ui/formStarted";
+import { AgreementCheckbox } from "@/modules/qualify/AgreementCheckbox";
+import { AGREEMENT_MISSED } from "@/modules/qualify/consent";
 import { ANSWER_FIELDS, answerProblems, companyProblem, nameProblem, NO_ANSWERS, stillWrong, type AnswerProblems, type Answers } from "@/modules/qualify/rules";
 import { DetailsReceived } from "./DetailsReceived";
 import { reportLead } from "@/modules/tracking/adTags";
@@ -44,6 +47,8 @@ export function LeadForm() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
   const [answerErrors, setAnswerErrors] = useState<AnswerProblems>({});
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState<string | null>(null);
   const [thanked, setThanked] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -61,9 +66,10 @@ export function LeadForm() {
     const unanswered = answerProblems(answers);
     setErrors(found);
     setAnswerErrors(unanswered);
+    setAgreeError(agreed ? null : AGREEMENT_MISSED);
     setFailure(null);
     const first = FIELDS.find((f) => found[f.name]);
-    const stopAt = first?.name ?? ANSWER_FIELDS.find((f) => unanswered[f]);
+    const stopAt = first?.name ?? ANSWER_FIELDS.find((f) => unanswered[f]) ?? (agreed ? undefined : "agreed");
     if (stopAt) {
       form.current?.querySelector<HTMLElement>(`[name=${stopAt}]`)?.focus();
       return;
@@ -81,6 +87,8 @@ export function LeadForm() {
           phone: value("phone"),
           biggestProblem: value("biggestProblem"),
           ...answers,
+          agreed,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           visitId: getVisitId(),
           page: window.location.pathname,
         }),
@@ -119,7 +127,7 @@ export function LeadForm() {
 
   return (
     // method="post" only matters before hydration: a native submit must never put someone's details in the URL.
-    <form ref={form} id={LEAD_FORM_ID} method="post" onSubmit={submit} noValidate aria-labelledby="lead-form-title" className="lead-form">
+    <form onFocus={markFormStarted} ref={form} id={LEAD_FORM_ID} method="post" onSubmit={submit} noValidate aria-labelledby="lead-form-title" className="lead-form">
       <h2 id="lead-form-title" className="text-[24px] leading-tight sm:text-[28px]">
         Tell us where to reach you.
       </h2>
@@ -168,6 +176,14 @@ export function LeadForm() {
         </div>
       </div>
       <div aria-live="assertive">{failure ? <p className="lead-error">{failure}</p> : null}</div>
+      <AgreementCheckbox
+        checked={agreed}
+        error={agreeError}
+        onChange={(v) => {
+          setAgreed(v);
+          if (v) setAgreeError(null);
+        }}
+      />
       <button type="submit" className="btn btn-primary btn-lg w-full" aria-disabled={sending}>
         {sending ? "Sending..." : "Get my free assessment"}
       </button>

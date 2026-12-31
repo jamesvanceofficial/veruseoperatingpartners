@@ -19,6 +19,8 @@ export type EmailContent = {
   /** Plain links under the button. */
   links?: { label: string; url: string }[];
   after?: string[];
+  /** Who signs it, when it isn't James (Stage 67). */
+  signature?: string;
 };
 
 /** Typed into a public form, then emailed from our domain: anything that isn't plainly a name is left out. */
@@ -64,6 +66,21 @@ export function scanResult(p: { name: string; company: string; score: number; ba
       RESULTS_CALL_NOTE,
     ],
     button: { label: RESULTS_CALL_LABEL, url: p.bookUrl },
+    after: [REPLY],
+  };
+}
+
+/** Stage 67: an unfinished free assessment. The link opens it with their answers in place. */
+export function pickUp(step: 1 | 2, p: { name: string; done: number; url: string }): EmailContent {
+  const left = Math.max(1, 20 - p.done);
+  return {
+    subject: step === 1 ? "Pick up where you left off" : "Your free assessment is still open",
+    body: [
+      greeting(p.name),
+      `You answered ${p.done} of the 20 questions in the free assessment. Your answers are saved.`,
+      `${left === 1 ? "One question is" : `${left} questions are`} left. Then you get your score and your three weakest areas, with what we would fix first.`,
+    ],
+    button: { label: "Finish your assessment", url: p.url },
     after: [REPLY],
   };
 }
@@ -311,10 +328,12 @@ const STOP_LABEL = "Stop follow-up email from VERUS";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
+const SIGNER = "James Vance";
+
 /** Builds the HTML and text versions, plus the copy kept in COMPASS (which carries no working links). stopUrl is set for visitors only; `signed` adds the sign-off and address without it. */
 export function renderEmail(c: EmailContent, stopUrl: string | null, signed = Boolean(stopUrl)): { html: string; text: string; log: string } {
   const p = (s: string) => `<p style="margin:0 0 16px">${esc(s).replace(/\n/g, "<br>")}</p>`;
-  const sign = signed ? `<p style="margin:24px 0 0">James Vance<br>VERUS Operating Partners</p>` : "";
+  const sign = signed ? `<p style="margin:24px 0 0">${esc(c.signature ?? SIGNER)}<br>VERUS Operating Partners</p>` : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(c.subject)}</title></head>
 <body style="margin:0;background:#f4f4f0;padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
@@ -341,7 +360,7 @@ ${signed ? `<tr><td style="padding:18px 28px;border-top:1px solid #e3e3de;${FONT
       ...(c.after ?? []),
     ].join("\n\n");
   const text = signed
-    ? `${lines(true)}\n\nJames Vance\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\n${stopUrl ? `${STOP_LABEL}: ${stopUrl}\n` : ""}`
+    ? `${lines(true)}\n\n${c.signature ?? SIGNER}\nVERUS Operating Partners\n\n--\nVERUS Operating Partners, ${SITE_ADDRESS}\n${stopUrl ? `${STOP_LABEL}: ${stopUrl}\n` : ""}`
     : `${lines(true)}\n`;
   return { html, text, log: lines(false) };
 }

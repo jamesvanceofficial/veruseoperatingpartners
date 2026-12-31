@@ -13,7 +13,8 @@ const URL = "/api/integrations/connections/built-in";
 
 export function BuiltInCard({ c }: { c: BuiltInView }) {
   const { busy, message, run } = useAction();
-  const savable = c.kind === "meta" || c.kind === "apollo";
+  const savable = c.kind === "meta" || c.kind === "apollo" || c.kind === "anthropic" || c.kind === "twilio";
+  const twilio = c.kind === "twilio";
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
@@ -40,15 +41,25 @@ export function BuiltInCard({ c }: { c: BuiltInView }) {
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget;
-            const saved = await run("save", "PATCH", URL, { kind: c.kind, secret: new FormData(form).get("secret") }, () => (c.kind === "meta" ? "Saved. Copying the ad figures now." : "Saved."));
+            const saved = await run("save", "PATCH", URL, { kind: c.kind, ...Object.fromEntries(new FormData(form)) }, () => (c.kind === "meta" ? "Saved. Copying the ad figures now." : twilio ? "Saved. Press Test to check your registration." : "Saved."));
             if (saved.ok) form.reset();
           }}
         >
-          <FormField label={c.connected ? "New key" : "Key"} htmlFor={`${c.kind}-secret`} hint={c.kind === "meta" ? "Needs the ads_read permission." : undefined}>
+          {twilio ? (
+            <>
+              <FormField label="Account SID" htmlFor="twilio-sid">
+                <Input id="twilio-sid" name="sid" autoComplete="off" spellCheck={false} required placeholder="AC..." />
+              </FormField>
+              <FormField label="Messaging service SID" htmlFor="twilio-service">
+                <Input id="twilio-service" name="service" autoComplete="off" spellCheck={false} required placeholder="MG..." />
+              </FormField>
+            </>
+          ) : null}
+          <FormField label={twilio ? "Auth token" : c.connected ? "New key" : "Key"} htmlFor={`${c.kind}-secret`} hint={c.kind === "meta" ? "Needs the ads_read permission." : undefined}>
             <Input id={`${c.kind}-secret`} name="secret" type="password" autoComplete="new-password" spellCheck={false} required placeholder={c.connected ? "Paste a new key to replace it" : "Paste the key here"} />
           </FormField>
           <Button type="submit" className="self-start" loading={busy === "save"} disabled={busy !== null}>
-            Save key
+            {twilio ? "Save account" : "Save key"}
           </Button>
         </form>
       ) : null}

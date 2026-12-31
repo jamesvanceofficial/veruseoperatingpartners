@@ -1,3 +1,4 @@
+import { ChatWidget } from "@/modules/assistant/ui/ChatWidget";
 import { MarketingHeader } from "@/modules/marketing/MarketingHeader";
 import { MarketingFooter } from "@/modules/marketing/MarketingFooter";
 import { MobileCallBar } from "@/modules/marketing/MobileCallBar";
@@ -22,6 +23,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       </main>
       <MarketingFooter />
       <MobileCallBar />
+      <ChatWidget />
     </div>
   );
 }

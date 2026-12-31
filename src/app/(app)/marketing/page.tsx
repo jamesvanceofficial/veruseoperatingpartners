@@ -10,6 +10,8 @@ import { inPeriod } from "@/modules/marketingOps/period";
 import { trend } from "@/modules/marketingOps/trend";
 import { LoadFailed, Panel, Quiet, Screen, SyncStatus, TrackingNote } from "@/modules/marketingOps/ui/Screen";
 import { LeadQuality } from "@/modules/marketingOps/ui/LeadQuality";
+import { AssistantPanel } from "@/modules/assistant/ui/AssistantPanel";
+import { assistantStats } from "@/modules/assistant/staff";
 import { TrendChart } from "@/modules/marketingOps/ui/TrendChart";
 
 const HEAD = { title: "Overview", subtitle: "What the advertising costs and what it brings in. Every step is counted on the day it happened.", path: "/marketing" };
@@ -17,16 +19,16 @@ const HEAD = { title: "Overview", subtitle: "What the advertising costs and what
 async function load(searchParams: SearchParams) {
   const ctx = await loadMarketing(searchParams);
   try {
-    const [report, flags] = await Promise.all([getReport(ctx.supabase, ctx.range, ctx.timeZone), listOpenFlags(ctx.supabase)]);
-    return { ctx, report, flags };
+    const [report, flags, chats] = await Promise.all([getReport(ctx.supabase, ctx.range, ctx.timeZone), listOpenFlags(ctx.supabase), assistantStats(ctx.supabase, ctx.range, ctx.timeZone)]);
+    return { ctx, report, flags, chats };
   } catch (err) {
     logFailure("overview", err);
-    return { ctx, report: null, flags: [] };
+    return { ctx, report: null, flags: [], chats: [] };
   }
 }
 
 export default async function MarketingOverviewPage({ searchParams }: { searchParams: SearchParams }) {
-  const { ctx, report, flags } = await load(searchParams);
+  const { ctx, report, flags, chats } = await load(searchParams);
   if (!report) return <Screen {...HEAD} period={ctx.period}><LoadFailed /></Screen>;
 
   const catalog = buildCatalog(report);
@@ -89,6 +91,8 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
           <Quiet>Costs need ad spend, which isn&apos;t connected yet.</Quiet>
         )}
       </Panel>
+
+      <AssistantPanel stats={chats} period={inPeriod(ctx.period)} />
 
       <Panel title="Watch list" note="Checked every hour. You get one email for each new item, and it leaves the list by itself once it's fixed.">
         {flags.length ? (

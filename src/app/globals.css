@@ -1360,6 +1360,45 @@ summary:focus-visible,
   color: #ff9d94;
 }
 
+/* Stage 67 — the one agreement checkbox. Same on the lead form, /contact, /scan and in the chat. */
+.agreement {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.agreement label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--white);
+  cursor: pointer;
+}
+.agreement input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--mark);
+  cursor: pointer;
+}
+.agreement a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.agreement a:hover {
+  color: var(--accent-text);
+}
+.agreement-note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted-dark);
+}
+
 /* Stage 61 — the role and team-size buttons on the lead forms. After .lead-form, whose input and label rules it resets. */
 .choices {
   min-width: 0;
@@ -1590,6 +1629,200 @@ summary:focus-visible,
     left: 90%;
     opacity: 0.7;
   }
+}
+
+/* Stage 67 — the assistant's chat, bottom right. On a phone the panel takes the screen, and the button sits above the call bar. */
+.chat-button {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 14px 40px -10px rgb(0 0 0 / 0.8);
+}
+.chat-button[hidden] {
+  display: none;
+}
+.chat-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: min(640px, calc(100dvh - 40px));
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--mark) 45%, transparent);
+  border-radius: 20px;
+  background: var(--ground);
+  color: var(--white);
+  box-shadow: 0 40px 90px -20px rgb(0 0 0 / 0.9);
+}
+@media (max-width: 767px) {
+  .chat-panel {
+    inset: 0;
+    width: auto;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  /* Round and small, so it covers as little of a form as it can. */
+  .chat-button {
+    right: 12px;
+    bottom: 16px;
+    width: 52px;
+    height: 52px;
+    justify-content: center;
+    padding: 0;
+  }
+  .chat-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mkt:has(.call-bar) .chat-button {
+    right: 12px;
+    bottom: 88px;
+  }
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--hairline-strong);
+  background: var(--raised);
+  padding: 14px 14px 14px 18px;
+}
+.chat-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--white);
+  cursor: pointer;
+}
+.chat-close:hover {
+  background: var(--ground);
+}
+.chat-close:focus-visible,
+.chat-log:focus-visible,
+.chat-details:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: -2px;
+}
+.chat-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+}
+.chat-line {
+  max-width: 86%;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border-radius: 16px;
+  background: var(--raised);
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.chat-line[data-from="lead"] {
+  align-self: flex-end;
+  background: var(--mark);
+  color: #08090b;
+}
+.chat-line[data-from="owner"] {
+  border: 1px solid var(--mark);
+}
+.chat-who {
+  display: block;
+  font-size: 13px;
+  color: var(--accent-text);
+}
+.chat-typing {
+  display: flex;
+  gap: 5px;
+  padding: 12px 14px;
+}
+.chat-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted-dark);
+  animation: chat-typing 1.2s infinite both;
+}
+.chat-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chat-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes chat-typing {
+  40% {
+    background: var(--mark);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-typing span {
+    animation: none;
+  }
+}
+.chat-error {
+  padding: 0 18px 10px;
+  font-size: 14px;
+  color: #ff9d94;
+}
+.chat-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--hairline-strong);
+  padding: 14px 18px;
+}
+.chat-foot textarea {
+  flex: 1;
+  min-height: 46px;
+  max-height: 120px;
+  resize: none;
+  field-sizing: content;
+  border: 1px solid color-mix(in srgb, #ffffff 34%, transparent);
+  border-radius: 14px;
+  background: var(--raised);
+  padding: 11px 14px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--white);
+}
+.chat-foot textarea:focus-visible {
+  outline: 2px solid var(--mark);
+}
+.chat-details {
+  min-height: 44px;
+  align-self: flex-start;
+  font-size: 14px;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lead-form.chat-form {
+  flex: none;
+  gap: 14px;
+  border-radius: 16px;
+  padding: 18px 16px;
+  box-shadow: none;
 }
 
 /* Stage 50 — /book, /call and /stop: on phones the hub sits in the corner above the headline, clear of the text. */

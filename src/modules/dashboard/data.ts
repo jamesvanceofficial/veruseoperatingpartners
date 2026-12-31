@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAutomationSettings } from "@/modules/automation/settings";
-import { zonedToUtc } from "@/modules/automation/time";
+import { dayBounds } from "@/shared/dayBounds";
 import { buildCatalog, tally } from "@/modules/marketingOps/attribution";
 import { getReport, getSyncState, listOpenFlags } from "@/modules/marketingOps/data";
-import { addDays, rangeOf } from "@/modules/marketingOps/period";
+import { rangeOf } from "@/modules/marketingOps/period";
 import { getMarketingSettings } from "@/modules/marketingOps/settings";
 import { OPEN_STATUSES } from "@/modules/support/labels";
 import type { PipelineStage } from "@/modules/opportunities/labels";
@@ -18,15 +18,7 @@ export async function section<T>(name: string, work: Promise<T>): Promise<T | nu
   }
 }
 
-/** First and last instant of the owner's calendar day. */
-export function dayBounds(day: string, timeZone: string): { from: string; to: string } {
-  const start = (d: string) => {
-    const [y, m, n] = d.split("-").map(Number);
-    // Midnight doesn't exist on the day clocks change in a few zones; one o'clock does.
-    return (zonedToUtc(y, m, n, 0, 0, timeZone) ?? zonedToUtc(y, m, n, 1, 0, timeZone))!.toISOString();
-  };
-  return { from: start(day), to: start(addDays(day, 1)) };
-}
+export { dayBounds };
 
 /** The made-up demo company never counts on the dashboard. */
 const real = (row: { organization: { is_demo: boolean } | null }) => !row.organization?.is_demo;

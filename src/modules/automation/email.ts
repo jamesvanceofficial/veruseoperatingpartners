@@ -40,8 +40,14 @@ export async function adminContact(admin: SupabaseClient): Promise<{ id: string 
   return { id: (data?.id as string) ?? null, email: (data?.email as string) ?? process.env.LEAD_NOTIFICATION_TO ?? null };
 }
 
+/** Where COMPASS itself receives replies (Stage 67): only once an email has really arrived there. Null: replies go to the owner's inbox. */
+export async function replyAddress(admin: SupabaseClient): Promise<string | null> {
+  const { data } = await admin.from("assistant_settings").select("reply_address, reply_address_ok_at").eq("id", 1).maybeSingle();
+  return data?.reply_address_ok_at ? ((data.reply_address as string) ?? null) : null;
+}
+
 /** What the stop link ends. Anything about a call the person booked themselves, and the first reply to a form they sent, still arrives. */
-export const isStoppable = (kind: string) => kind.startsWith("followup_") || kind.startsWith("proposal_reminder_") || kind === "missed_call";
+export const isStoppable = (kind: string) => kind.startsWith("followup_") || kind.startsWith("proposal_reminder_") || kind === "missed_call" || kind.startsWith("pickup_") || kind.startsWith("assistant_");
 
 export async function hasStopped(admin: SupabaseClient, email: string): Promise<boolean> {
   const { data, error } = await admin.from("email_stops").select("email").eq("email", normalizeEmail(email)).maybeSingle();
@@ -63,6 +69,8 @@ export type QueueInput = {
   expiresAt: Date;
   /** Hold it until then; the background job sends it. */
   notBefore?: Date;
+  /** The name in the From line, when it isn't James (Stage 67). */
+  fromName?: string;
 } & (
   | { audience: "visitor"; to: string; stopToken: string }
   /** About an agreement or a login they already have, so it carries no stop link. Recorded as "visitor". */
@@ -70,7 +78,7 @@ export type QueueInput = {
   | { audience: "staff" }
 );
 
-type Payload = { html: string; text: string; log: string; stopToken: string | null; invite: { ics: string; method: string } | null };
+type Payload = { html: string; text: string; log: string; stopToken: string | null; invite: { ics: string; method: string } | null; fromName?: string };
 
 /** Records one email. Returns its id, or null when it was already recorded or there is nobody to send to. */
 export async function queueEmail(admin: SupabaseClient, input: QueueInput): Promise<string | null> {
@@ -78,7 +86,7 @@ export async function queueEmail(admin: SupabaseClient, input: QueueInput): Prom
   if (!to) return null;
   const stopToken = input.audience === "visitor" ? input.stopToken : null;
   const rendered = renderEmail(input.content, stopToken ? `${SITE_URL}/stop/${stopToken}` : null, input.audience !== "staff");
-  const payload: Payload = { ...rendered, stopToken, invite: input.invite ?? null };
+  const payload: Payload = { ...rendered, stopToken, invite: input.invite ?? null, ...(input.fromName ? { fromName: input.fromName.replace(/["\r\n<>]/g, "") } : {}) };
   const { data, error } = await admin
     .from("automated_emails")
     .insert({
@@ -154,14 +162,14 @@ export async function deliverEmail(admin: SupabaseClient, id: string): Promise<v
     const from = senderAddress();
     if (!apiKey || !from) return await finish(admin, row, { status: "failed", error: "Email is not set up on the server", result: "Failed: email is not set up on the server" });
 
-    const replyTo = (await adminContact(admin)).email;
     const { payload } = row;
+    const replyTo = (/^(assistant|pickup)_/.test(row.kind) ? await replyAddress(admin) : null) ?? (await adminContact(admin)).email;
     let failure: string | null = null;
     let providerId: string | null = null;
     try {
       const { data: sent, error } = await new Resend(apiKey).emails.send(
         {
-          from: `"${FROM_NAME}" <${from}>`,
+          from: `"${payload.fromName ?? FROM_NAME}" <${from}>`,
           to: row.recipient,
           ...(replyTo && row.audience === "visitor" ? { replyTo } : {}),
           subject: row.subject,

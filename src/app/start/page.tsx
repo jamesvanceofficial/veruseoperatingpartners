@@ -8,6 +8,8 @@ import { OrganizationJsonLd, pageMetadata } from "@/modules/marketing/seo";
 import { CtaBand, MidCta } from "@/modules/marketing/home/CtaBand";
 import { PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
+import { ChatWidget } from "@/modules/assistant/ui/ChatWidget";
+import { LegalLinks } from "@/modules/marketing/MarketingFooter";
 import { MobileCallBar } from "@/modules/marketing/MobileCallBar";
 import { SiteTracker } from "@/modules/tracking/SiteTracker";
 import { LinkButton } from "@/shared/ui/LinkButton";
@@ -123,11 +125,15 @@ export default function StartPage() {
         <CtaBand heading="Find out what's holding the company back." line="One call with an operating partner. About 30 minutes." />
       </main>
 
-      {/* Deliberately no footer nav — plain, non-linked close. */}
-      <footer className="page-container py-8 text-[14px] text-[var(--muted)]">
-        &copy; {new Date().getFullYear()} {IDENTITY.name}. {IDENTITY.delivery}
+      {/* Deliberately no site navigation: only the two legal pages (Stage 67). */}
+      <footer className="page-container flex flex-wrap items-center gap-x-6 gap-y-1 py-8 text-[14px] text-[var(--muted)]">
+        <p>
+          &copy; {new Date().getFullYear()} {IDENTITY.name}. {IDENTITY.delivery}
+        </p>
+        <LegalLinks />
       </footer>
       <MobileCallBar />
+      <ChatWidget />
     </div>
   );
 }

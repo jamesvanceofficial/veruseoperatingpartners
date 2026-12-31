@@ -4,6 +4,8 @@ import { newToken, normalizeEmail } from "@/modules/automation/email";
 import { isToken, isUnsorted, isUuid, needsReview, type Lead } from "@/modules/automation/leads";
 import { isDisqualified } from "@/modules/opportunities/moves";
 import { formatLongDate } from "@/shared/format";
+import { isTimeZone } from "@/modules/automation/time";
+import { consentColumns, type Consent } from "./consent";
 import { adLine, type LeadTags } from "./leadFacts";
 import { industryFrom, isQualified, phoneKey, repeatRule, ROLE_LABELS, type Answers, type BusinessRole, type LeadState } from "./rules";
 
@@ -72,7 +74,7 @@ export type Submission = {
 
 export const answersOf = (r: Pick<Submission, "business_role" | "team_size" | "business_type" | "business_type_other" | "website">): Answers => ({ role: r.business_role, teamSize: r.team_size, businessType: r.business_type, businessTypeOther: r.business_type_other, website: r.website });
 
-export type Form = { origin: "contact_form" | "quick_scan" | "webhook" | "api"; fullName: string; companyName: string; email: string; phone: string; answers: Answers; message: string; visitId: unknown };
+export type Form = { origin: "contact_form" | "quick_scan" | "webhook" | "api" | "chat"; fullName: string; companyName: string; email: string; phone: string; answers: Answers; message: string; visitId: unknown; consent?: Consent | null; timeZone?: unknown };
 
 /** Keeps a repeat form with its lead, and fills in what we didn't know yet. Nothing already on file is replaced: anyone can type anyone's address into a form. */
 export async function attachForm(admin: SupabaseClient, lead: Lead, form: Form): Promise<Submission> {
@@ -94,6 +96,7 @@ export async function attachForm(admin: SupabaseClient, lead: Lead, form: Form):
       website: a.website,
       message: form.message || null,
       visit_id: isUuid(form.visitId) ? form.visitId : null,
+      ...consentColumns(form.consent),
     })
     .select("*")
     .single();
@@ -104,7 +107,27 @@ export async function attachForm(admin: SupabaseClient, lead: Lead, form: Form):
   } catch (err) {
     console.error("[automation] lead details not filled in:", err instanceof Error ? err.message : JSON.stringify(err));
   }
+  try {
+    await recordConsent(admin, lead, form);
+  } catch (err) {
+    console.error("[automation] agreement not added to the lead:", err instanceof Error ? err.message : JSON.stringify(err));
+  }
   return data as Submission;
+}
+
+/**
+ * The agreement on a repeat form counts for the lead itself only when it is
+ * theirs: the same email, and no other phone number than the one on file.
+ * Otherwise it stays on that form, or someone could sign up a stranger's phone.
+ */
+async function recordConsent(admin: SupabaseClient, lead: Lead, form: Form): Promise<void> {
+  const typed = phoneKey(form.phone);
+  if (!form.consent || normalizeEmail(form.email) !== lead.email || (typed && lead.phone_key && typed !== lead.phone_key)) return;
+  const { error } = await admin.from("leads").update({ ...consentColumns(form.consent), ...(!lead.time_zone && isTimeZone(form.timeZone) ? { time_zone: form.timeZone } : {}) }).eq("id", lead.id);
+  if (error) throw error;
+  if (!lead.contact_id) return;
+  const { error: contactError } = await admin.from("contacts").update(consentColumns(form.consent)).eq("id", lead.contact_id);
+  if (contactError) throw contactError;
 }
 
 async function fillBlanks(admin: SupabaseClient, lead: Lead, form: Form): Promise<void> {

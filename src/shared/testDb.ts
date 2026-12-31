@@ -3,12 +3,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
-const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"], outreach_prospects: ["email"], outreach_lists: ["name"], stripe_payments: ["id"] };
+const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"], outreach_prospects: ["email"], outreach_lists: ["name"], stripe_payments: ["id"], assistant_conversations: ["token"], assistant_messages: ["provider_id"], text_stops: ["phone_key"], assessment_drafts: ["token", "form_token"] };
 /** Rules over more than one column. */
 const UNIQUE_TOGETHER: Record<string, string[]> = { client_payments: ["proposal_id", "number"], outreach_enrollments: ["campaign_id", "prospect_id"], outreach_messages: ["enrollment_id", "step"], inbound_calls: ["webhook_id", "dedupe_key"], webhook_deliveries: ["endpoint_id", "event_key"] };
 /** Column defaults the database fills in. */
 const DEFAULTS: Record<string, Row> = { automated_emails: { status: "queued", attempts: 0 }, proposals: { status: "draft", platforms: [] }, client_payments: { paid_on: null, paid_source: null, marked_at: null, stripe_charge_id: null, ignored_charge_ids: [] },
-  outreach_enrollments: { status: "active", stop_reason: null, next_step: 1, next_at: "2000-01-01T00:00:00.000Z", first_sent_at: null }, api_keys: { last_used_at: null, revoked_at: null }, webhook_deliveries: { status: "queued", attempts: 0, next_attempt_at: "2000-01-01T00:00:00.000Z" }, inbound_calls: { received_at: "2027-01-01T00:00:00.000Z" } };
+  outreach_enrollments: { status: "active", stop_reason: null, next_step: 1, next_at: "2000-01-01T00:00:00.000Z", first_sent_at: null }, api_keys: { last_used_at: null, revoked_at: null }, webhook_deliveries: { status: "queued", attempts: 0, next_attempt_at: "2000-01-01T00:00:00.000Z" }, inbound_calls: { received_at: "2027-01-01T00:00:00.000Z" }, call_bookings: { status: "booked", invite_sequence: 0, counted_held_at: null }, meetings: { cancelled_at: null },
+  assistant_conversations: { status: "active", status_reason: null, taken_over_at: null, handed_back_at: null, can_book: false, verified: false, booking_id: null, booked_at: null, submission_id: null, lead_id: null, org_id: null, source: "Direct", time_zone: null, unread: 0, first_inbound_at: null },
+  assistant_messages: { error: null, provider_id: null, email_id: null, attempts: 0, attempted_at: null }, assessment_drafts: { finished_at: null } };
 
 class Query {
   private filters: ((r: Row) => boolean)[] = [];
@@ -34,6 +36,8 @@ class Query {
   is(k: string, v: unknown) { return this.where((r) => (r[k] ?? null) === v); }
   in(k: string, v: unknown[]) { return this.where((r) => v.includes(r[k])); }
   lte(k: string, v: string) { return this.where((r) => String(r[k]) <= v); }
+  gt(k: string, v: string) { return this.where((r) => r[k] != null && String(r[k]) > v); }
+  lt(k: string, v: string) { return this.where((r) => r[k] != null && String(r[k]) < v); }
   /** No wildcards: our callers match a whole address, ignoring case. */
   ilike(k: string, v: string) { return this.where((r) => String(r[k] ?? "").toLowerCase() === v.replace(/\\(.)/g, "$1").toLowerCase()); }
   gte(k: string, v: string) { return this.where((r) => String(r[k]) >= v); }
@@ -43,8 +47,13 @@ class Query {
     if (op !== "is") throw new Error(`testDb: not(${op})`);
     return this.where((r) => (r[k] ?? null) !== v);
   }
-  /** Not worked out here, so a test may only use it on an empty table. */
-  or(filter: string) { return this.where(() => { throw new Error(`testDb: or(${filter})`); }); }
+  /** eq, gte and "not is null", alone or inside and(). Anything else fails the test instead of guessing. */
+  or(filter: string) { return this.where((r) => (filter.match(/and\([^)]*\)|[^,]+/g) ?? []).some((part) => (/^and\((.*)\)$/.exec(part)?.[1] ?? part).split(",").every((one) => {
+    const [, k, op, raw] = /^(\w+)\.(eq|gte|not\.is)\.(.*)$/.exec(one) ?? [];
+    if (!k || (op === "not.is" && raw !== "null")) throw new Error(`testDb: or(${filter})`);
+    const v = raw.replace(/^"|"$/g, "");
+    return op === "eq" ? String(r[k] ?? "") === v : op === "gte" ? r[k] != null && String(r[k]) >= v : r[k] != null;
+  }))); }
   order(key: string, o: { ascending?: boolean } = {}) { this.sorts.push({ key, up: o.ascending !== false }); return this; }
   limit(n: number) { this.max = n; return this; }
   single() { this.one = "single"; return this; }

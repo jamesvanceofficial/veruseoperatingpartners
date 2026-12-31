@@ -10,13 +10,14 @@ import { sortLead } from "@/modules/opportunities/disqualify";
 import { STAGE_LABELS, type PipelineStage } from "@/modules/opportunities/labels";
 import { queueReviewAlert } from "@/modules/opportunities/review";
 import { optInQuietly, touchOf, type ProspectRef } from "@/modules/outreach/state";
+import type { Consent } from "./consent";
 import { leadFacts } from "./leadFacts";
 import { adLineFor, attachForm, findRepeat, type Submission } from "./repeat";
 import { isQualified, type Answers } from "./rules";
 
 export type IntakeForm = Omit<ContactInquiryInput, "answers" | "source"> & { answers: Answers };
 export type IntakeFrom = {
-  origin: "contact_form" | "webhook" | "api";
+  origin: "contact_form" | "webhook" | "api" | "chat";
   /** This site's own address, for the link in the owner's alert. */
   siteOrigin: string;
   visitId?: unknown;
@@ -27,6 +28,9 @@ export type IntakeFrom = {
   firstSource?: string;
   /** Added with an API key: nobody gets an email, now or later. */
   quiet?: boolean;
+  /** Stage 67: they ticked the agreement to texts and emails on this form. */
+  consent?: Consent | null;
+  timeZone?: unknown;
 };
 export type IntakeResult = {
   /** Null only when the inquiry was saved but its lead record couldn't be. */
@@ -47,14 +51,14 @@ export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: In
 
   if (repeat.decision === "attach") {
     const message = [form.biggestProblem && `Slowing them down: ${form.biggestProblem}`, form.whatTheyWantBuilt && `Wants built: ${form.whatTheyWantBuilt}`, form.revenueRange && `Revenue range: ${form.revenueRange}`, form.timeline && `Timeline: ${form.timeline}`].filter(Boolean).join("\n");
-    const submission = await attachForm(admin, repeat.lead, { origin: from.origin, fullName: form.fullName, companyName: form.companyName, email: form.email, phone: form.phone, answers, message, visitId: from.visitId });
+    const submission = await attachForm(admin, repeat.lead, { origin: from.origin, fullName: form.fullName, companyName: form.companyName, email: form.email, phone: form.phone, answers, message, visitId: from.visitId, consent: from.consent, timeZone: from.timeZone });
     await optInQuietly(admin, from.ref ?? null, repeat.lead);
     const canBook = qualified !== false && repeat.state === "live";
     if (canBook && !from.quiet) await notifyNewLead(form, `${from.siteOrigin}/organizations/${repeat.lead.org_id}`, await adLineFor(admin, repeat.lead), { stage: STAGE_LABELS[repeat.stage as PipelineStage] ?? null });
     return { lead: repeat.lead, submission, qualified, review: false, canBook, emailId: null };
   }
 
-  const { organizationId } = await submitContactInquiry(admin, { ...form, ...(from.ref ? { source: "outreach" } : from.origin === "contact_form" ? {} : { source: from.origin }) });
+  const { organizationId } = await submitContactInquiry(admin, { ...form, ...(from.ref ? { source: "outreach" } : from.origin === "contact_form" ? {} : { source: from.origin === "chat" ? "website chat" : from.origin }) });
   // Stage 50 — the lead record and the automatic reply. The inquiry is already saved, so a problem here never reaches the visitor.
   let lead: Lead | null = null;
   try {
@@ -70,6 +74,8 @@ export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: In
       answers,
       reviewReason: repeat.reviewReason,
       quiet: from.quiet,
+      consent: from.consent,
+      timeZone: from.timeZone,
       touch: from.ref ? touchOf(from.ref) : from.firstSource ? { first_source: from.firstSource } : undefined,
     });
   } catch (err) {
@@ -82,7 +88,8 @@ export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: In
   let emailId: string | null = null;
   if (lead) {
     try {
-      emailId = from.quiet || qualified === false ? null : review ? await queueReviewAlert(admin, lead, leadFacts(form, await adLineFor(admin, lead))) : await queueInstantReply(admin, lead);
+      // In the chat the assistant is already answering them.
+      emailId = from.quiet || qualified === false || (from.origin === "chat" && !review) ? null : review ? await queueReviewAlert(admin, lead, leadFacts(form, await adLineFor(admin, lead))) : await queueInstantReply(admin, lead);
       await sortLead(admin, lead);
     } catch (err) {
       console.error("[automation] contact lead not finished:", err instanceof Error ? err.message : JSON.stringify(err));

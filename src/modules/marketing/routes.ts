@@ -42,4 +42,6 @@ export const INDEXED_ROUTES: readonly string[] = [
   "/contact",
   "/the-assessment",
   "/scan",
+  "/terms",
+  "/privacy",
 ];

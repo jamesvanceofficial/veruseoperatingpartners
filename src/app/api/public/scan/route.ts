@@ -8,8 +8,10 @@ import { isTurnedAway, sortLead } from "@/modules/opportunities/disqualify";
 import { queueReviewAlert } from "@/modules/opportunities/review";
 import { leadFacts } from "@/modules/qualify/leadFacts";
 import { adLineFor, answersOf, attachForm, findRepeat, getSubmission, type Submission } from "@/modules/qualify/repeat";
+import { AGREEMENT_MISSED, readConsent } from "@/modules/qualify/consent";
 import { isQualified, readAnswers } from "@/modules/qualify/rules";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
+import { finishDraft } from "@/modules/assessments/drafts";
 import { getQuestionsForType, submitQuickScan } from "@/modules/assessments/data";
 import { notifyQuickScanCompleted } from "@/modules/assessments/notify";
 
@@ -25,7 +27,7 @@ export async function POST(request: Request) {
   if (typeof body?.leadToken === "string") {
     try {
       const lead = await getLeadByToken(admin, body.leadToken);
-      if (lead?.origin === "contact_form" && lead.org_id) known = lead;
+      if (lead && ["contact_form", "chat"].includes(lead.origin) && lead.org_id) known = lead;
       else if (!lead) {
         const repeat = await getSubmission(admin, body.leadToken);
         if (repeat) [known, again] = [repeat.lead, repeat.submission];
@@ -75,19 +77,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "All questions must be answered." }, { status: 400 });
   }
 
+  // Stage 67 — the contact step sends its own form now. Only a page still open from before that has no box to tick, and records no agreement.
+  const consent = readConsent(body);
+  if (!onFile && body?.agreed !== undefined && !consent) return NextResponse.json({ error: AGREEMENT_MISSED }, { status: 400 });
+
   const revenueRange = typeof body?.revenue_range === "string" ? body.revenue_range.trim() : "";
   try {
     // A form of its own (nothing carried over): is this someone we already have?
     const repeat = known ? null : await findRepeat(admin, { email, phone, role: qualifying.role });
     if (repeat?.decision === "attach") {
       known = repeat.lead;
-      again = await attachForm(admin, known, { origin: "quick_scan", fullName, companyName, email, phone, answers: qualifying, message: revenueRange ? `Revenue range: ${revenueRange}` : "", visitId: body?.visitId });
+      again = await attachForm(admin, known, { origin: "quick_scan", fullName, companyName, email, phone, answers: qualifying, message: revenueRange ? `Revenue range: ${revenueRange}` : "", visitId: body?.visitId, consent });
     }
     const review = repeat?.decision === "review";
     // Stage 64 — they came through an outreach email.
     const ref = await readRefQuietly(admin, request);
 
     const result = await submitQuickScan(admin, { fullName, email, phone, companyName, revenueRange, answers, qualifying }, known ? { orgId: known.org_id, opportunityId: known.opportunity_id } : undefined);
+
+    if (typeof body?.leadToken === "string") await finishDraft(admin, body.leadToken).catch((err) => console.error("[assessment] saved answers not closed:", err instanceof Error ? err.message : JSON.stringify(err)));
 
     // Not qualified, waiting for review, or disqualified by staff since: they see their result, and nothing is sent to them.
     const turnedAway = qualified === false || review || (known ? await isTurnedAway(admin, known) : false);
@@ -100,7 +108,7 @@ export async function POST(request: Request) {
       else {
         const { data: assessment, error } = await admin.from("assessments").select("org_id").eq("id", result.assessmentId).single();
         if (error) throw error;
-        lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, phone, visitId: body?.visitId, page: body?.page, answers: qualifying, reviewReason: repeat?.reviewReason, touch: ref ? touchOf(ref) : undefined });
+        lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, phone, visitId: body?.visitId, page: body?.page, answers: qualifying, reviewReason: repeat?.reviewReason, consent, touch: ref ? touchOf(ref) : undefined });
       }
       await optInQuietly(admin, ref, lead);
     } catch (err) {

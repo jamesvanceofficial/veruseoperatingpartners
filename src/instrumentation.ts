@@ -17,4 +17,7 @@ export async function register() {
   startWebhookScheduler();
   const { startOutreachScheduler } = await import("./modules/outreach/scheduler");
   startOutreachScheduler();
+  // Stage 67 — the AI assistant: texts, follow-ups, unfinished assessments, replies.
+  const { startAssistantScheduler } = await import("./modules/assistant/scheduler");
+  startAssistantScheduler();
 }

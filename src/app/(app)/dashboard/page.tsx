@@ -9,6 +9,8 @@ import { Stat } from "@/shared/ui/Stat";
 import { formatCurrency, formatDate, formatMoney, formatNumber, formatTime } from "@/shared/format";
 import { ownerToday } from "@/shared/ownerTime";
 import { listPaymentAlerts } from "@/modules/proposals/schedule";
+import { CHANNEL_LABELS } from "@/modules/assistant/rules";
+import { listConversations } from "@/modules/assistant/staff";
 import { getViewer } from "@/shared/session";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getMarketing30, getToday, listOverdueTickets, listRecentMoves, section } from "@/modules/dashboard/data";
@@ -84,7 +86,7 @@ export default async function DashboardPage() {
 }
 
 async function StaffDashboard({ supabase, owner }: { supabase: Db; owner: boolean }) {
-  const [today, pipeline, moves, marketing, finance, syncs, subscriptions, issues, overdue, tickets, payments] = await Promise.all([
+  const [today, pipeline, moves, marketing, finance, syncs, subscriptions, issues, overdue, tickets, payments, waiting] = await Promise.all([
     section("today", getToday(supabase)),
     section("pipeline", getPipelineStats(supabase)),
     section("stage moves", listRecentMoves(supabase)),
@@ -96,6 +98,7 @@ async function StaffDashboard({ supabase, owner }: { supabase: Db; owner: boolea
     section("overdue tickets", listOverdueTickets(supabase)),
     section("tickets", getOpenAndOverdueCounts(supabase)),
     section("build payments", listPaymentAlerts(supabase)),
+    section("conversations", listConversations(supabase, { status: "needs_you" })),
   ]);
 
   const deals = pipeline?.byStage.reduce((n, s) => n + s.count, 0) ?? 0;
@@ -141,6 +144,21 @@ async function StaffDashboard({ supabase, owner }: { supabase: Db; owner: boolea
               >
                 {today.calls.map((c) => (
                   <Row key={c.id} href={`/meetings/${c.id}`} title={c.title} note={c.orgName} end={formatTime(c.at)} />
+                ))}
+              </ListCard>
+              <ListCard
+                title="Conversations that need you"
+                empty={
+                  <>
+                    {waiting ? "None are waiting. " : "These couldn't be loaded. "}
+                    <Link href="/conversations" className="text-link">
+                      See all conversations
+                    </Link>
+                  </>
+                }
+              >
+                {(waiting ?? []).map((c) => (
+                  <Row key={c.id} href={`/conversations/${c.id}`} title={c.lead ? `${c.lead.full_name}, ${c.lead.company_name}` : "Website visitor"} note={`${CHANNEL_LABELS[c.channel]}. ${c.status_reason ?? ""}`} end={<LocalTime value={c.last_message_at} />} />
                 ))}
               </ListCard>
               <ListCard

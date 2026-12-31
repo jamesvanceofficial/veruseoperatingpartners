@@ -1,3 +1,4 @@
+import { CALL_FACTS } from "./callFacts";
 import { HeroCompass } from "@/modules/marketing/HeroCompass";
 
 /** The one layout for /book, /call and /stop: words on the left, the thing to do on the right. */
@@ -26,9 +27,4 @@ export function BookingStage({ title, lead, facts, children }: { title: string; 
   );
 }
 
-export const CALL_FACTS = [
-  { label: "How", detail: "Phone or video, whichever you prefer." },
-  { label: "How long", detail: "About 30 minutes." },
-  { label: "What we cover", detail: "Your company, what is slowing it down, and what we'd build first." },
-  { label: "If it isn't a fit", detail: "We'll say so on the call." },
-];
+export { CALL_FACTS };

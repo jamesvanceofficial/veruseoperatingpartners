@@ -3,6 +3,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { deliverEmail } from "@/modules/automation/email";
 import { readRefQuietly } from "@/modules/outreach/state";
 import { takeLead } from "@/modules/qualify/intake";
+import { AGREEMENT_MISSED, readConsent } from "@/modules/qualify/consent";
 import { readAnswers } from "@/modules/qualify/rules";
 
 export async function POST(request: Request) {
@@ -21,6 +22,9 @@ export async function POST(request: Request) {
   const read = readAnswers(body, fullName, companyName);
   if ("problem" in read) return NextResponse.json({ error: read.problem }, { status: 400 });
 
+  const consent = readConsent(body);
+  if (!consent) return NextResponse.json({ error: AGREEMENT_MISSED }, { status: 400 });
+
   const field = (key: string) => (typeof body?.[key] === "string" ? body[key].trim() : "");
   const phone = field("phone");
   const admin = createAdminClient();
@@ -29,7 +33,7 @@ export async function POST(request: Request) {
     const { lead, submission, qualified, review, canBook, emailId } = await takeLead(
       admin,
       { fullName, email, phone, companyName, revenueRange: field("revenueRange"), employeeCount: null, biggestProblem: field("biggestProblem"), whatTheyWantBuilt: field("whatTheyWantBuilt"), timeline: field("timeline"), answers: read.answers },
-      { origin: "contact_form", siteOrigin: new URL(request.url).origin, visitId: body?.visitId, page: body?.page, ref }
+      { origin: "contact_form", siteOrigin: new URL(request.url).origin, visitId: body?.visitId, page: body?.page, ref, consent, timeZone: body?.timeZone }
     );
     if (emailId) after(() => deliverEmail(admin, emailId));
     // `newLead` is the one thing the page may report to the ad tags. `assessmentToken` only lets this browser go on to the free assessment.

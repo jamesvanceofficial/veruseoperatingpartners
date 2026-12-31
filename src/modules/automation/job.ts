@@ -163,6 +163,16 @@ async function deliverOpen(admin: SupabaseClient): Promise<number> {
         continue;
       }
     }
+    // Stage 67 — the assistant's own follow-ups and the unfinished-assessment emails end the same way. Its replies don't: they answer someone.
+    if ((email.kind.startsWith("pickup_") || email.kind === "assistant_followup") && email.lead_id) {
+      const { data } = await admin.from("leads").select("*").eq("id", email.lead_id).maybeSingle();
+      const draftId = email.kind.startsWith("pickup_") ? email.dedupe_key.split(":")[1] : null;
+      const { data: draft } = draftId ? await admin.from("assessment_drafts").select("finished_at").eq("id", draftId).maybeSingle() : { data: null };
+      if (!data || (draftId && (!draft || draft.finished_at)) || !(await isStillWaiting(admin, data as Lead))) {
+        await dropEmail(admin, email.id, "No longer applies");
+        continue;
+      }
+    }
     if ((email.kind.startsWith("proposal_reminder_") || email.kind === "staff_proposal_unsigned" || email.kind === "proposal_sent") && !(await reminderStillApplies(admin, email.dedupe_key))) {
       await dropEmail(admin, email.id, "No longer applies");
       continue;

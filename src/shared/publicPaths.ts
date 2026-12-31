@@ -22,6 +22,8 @@ const PUBLIC_PATHS = [
   ...CASE_STUDY_ROUTES,
   "/about",
   "/contact",
+  "/terms",
+  "/privacy",
   // Booking a call, changing one, the stop-email link, and the "did the call happen?" buttons.
   "/book",
   "/call",
@@ -44,7 +46,7 @@ export function isPublicPath(pathname: string): boolean {
   return pathname === "/" || PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-const RECORD = /^\/(organizations|crm-pipeline|business-assessments|proposals|build-packages|projects|tasks|meetings|subscriptions|support-tickets)\/([^/]+)/;
+const RECORD = /^\/(organizations|crm-pipeline|business-assessments|proposals|build-packages|projects|tasks|meetings|subscriptions|support-tickets|conversations)\/([^/]+)/;
 const NAMED = new Set(["new", "stripe"]);
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

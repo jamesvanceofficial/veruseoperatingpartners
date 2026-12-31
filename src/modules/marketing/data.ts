@@ -62,7 +62,7 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
   const { error: opportunityError } = await admin.from("opportunities").insert({
     org_id: org.id,
     primary_contact_id: contact.id,
-    name: input.source === "webhook" || input.source === "api" ? input.companyName : `${input.companyName} — Website Inquiry`,
+    name: input.source === "webhook" || input.source === "api" || input.source === "website chat" ? input.companyName : `${input.companyName} — Website Inquiry`,
     stage: "lead",
     source: input.source ?? "website",
     pain_points: input.biggestProblem || null,

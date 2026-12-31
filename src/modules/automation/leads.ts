@@ -4,8 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { FOLLOW_UP_STAGES } from "@/modules/opportunities/moves";
+import { consentColumns, type Consent } from "@/modules/qualify/consent";
 import { isQualified, NO_ANSWERS, phoneKey, type Answers, type BusinessRole, type BusinessType, type TeamSize } from "@/modules/qualify/rules";
 import { publicPath } from "@/modules/tracking/paths";
+import { isTimeZone } from "./time";
 import { hasStopped, newToken, normalizeEmail, queueEmail } from "./email";
 import { instantReply, scanResult, type EmailContent } from "./templates";
 
@@ -15,7 +17,7 @@ export type Lead = {
   contact_id: string | null;
   opportunity_id: string | null;
   /** webhook and api (Stage 64): sent by another system, or added with an API key. */
-  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api";
+  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api" | "chat";
   full_name: string;
   email: string;
   company_name: string;
@@ -47,6 +49,12 @@ export type Lead = {
   reviewed_at: string | null;
   /** Stage 64. Added with an API key: nothing is ever sent to them, or about them, automatically. */
   quiet?: boolean;
+  /** Stage 67. When they ticked the agreement to texts and emails. null: never, so they are never texted. */
+  consent_at?: string | null;
+  consent_page?: string | null;
+  consent_text?: string | null;
+  /** From their browser, for the hours we may text them. */
+  time_zone?: string | null;
 };
 
 export const bookUrl = (lead: Pick<Lead, "booking_token">) => `${SITE_URL}/book/${lead.booking_token}`;
@@ -79,7 +87,7 @@ async function firstTouch(admin: SupabaseClient, visitId: string | null) {
 /** Records the lead for an organization one of the public forms just created. The CRM records themselves are only read. */
 export async function captureLead(
   admin: SupabaseClient,
-  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null; /** Where they came from, when we know it better than their first visit does. */ touch?: Partial<Record<"first_source" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content", string | null>>; quiet?: boolean }
+  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null; /** Where they came from, when we know it better than their first visit does. */ touch?: Partial<Record<"first_source" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content", string | null>>; quiet?: boolean; /** They ticked the agreement on this form. */ consent?: Consent | null; timeZone?: unknown }
 ): Promise<Lead> {
   const answers = input.answers ?? NO_ANSWERS;
   const visitId = isUuid(input.visitId) ? input.visitId : null;
@@ -111,11 +119,17 @@ export async function captureLead(
       ...touch,
       ...(input.touch ? { utm_term: null, fbclid: null, ...input.touch } : {}),
       ...(input.quiet ? { quiet: true } : {}),
+      ...consentColumns(input.consent),
+      ...(isTimeZone(input.timeZone) ? { time_zone: input.timeZone } : {}),
       conversion_page: typeof input.page === "string" ? publicPath(input.page) : null,
     })
     .select("*")
     .single();
   if (error) throw error;
+  if (input.consent && contact) {
+    const { error: contactError } = await admin.from("contacts").update(consentColumns(input.consent)).eq("id", contact.id);
+    if (contactError) throw contactError;
+  }
   await reconcileFunnel(admin);
   return data as Lead;
 }
@@ -207,6 +221,11 @@ export async function stopEmails(admin: SupabaseClient, token: string): Promise<
   }
   if (!email) return false;
   await stopAddresses(admin, [email]);
+  // Stage 67: the assistant's email conversations with this address end with it.
+  const { data: leads, error: leadsError } = await admin.from("leads").select("id").eq("email", normalizeEmail(email));
+  if (leadsError) throw leadsError;
+  const { error: endError } = await admin.from("assistant_conversations").update({ status: "stopped", status_reason: "They used the stop link" }).eq("channel", "email").in("lead_id", (leads ?? []).map((l) => l.id as string));
+  if (endError) throw endError;
   return true;
 }
 

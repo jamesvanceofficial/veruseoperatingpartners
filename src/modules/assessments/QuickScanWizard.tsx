@@ -1,7 +1,10 @@
 "use client";
 
 import { QualifyQuestions } from "@/modules/qualify/QualifyQuestions";
+import { AgreementCheckbox } from "@/modules/qualify/AgreementCheckbox";
+import { AGREEMENT_MISSED } from "@/modules/qualify/consent";
 import { ANSWER_FIELDS, answerProblems, companyProblem, nameProblem, NO_ANSWERS, stillWrong, type AnswerProblems, type Answers } from "@/modules/qualify/rules";
+import { rememberLead } from "@/modules/automation/rememberLead";
 import { reportLead } from "@/modules/tracking/adTags";
 import { sendStep } from "@/modules/tracking/funnel";
 import { getVisitId } from "@/modules/tracking/visit";
@@ -9,9 +12,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select } from "@/shared/ui/FormField";
-import { PrivacyNote } from "@/shared/ui/PrivacyNote";
 import { cn } from "@/shared/ui/cn";
-import { clearCarriedLead, parseCarriedLead, readCarriedLead } from "./carryLead";
+import { carryToAssessment, clearCarriedLead, parseCarriedLead, readCarriedLead, type CarriedLead } from "./carryLead";
+import { loadProgress, saveProgress, type Progress } from "./progress";
 import { STRENGTH_REPLY } from "./freeAssessment";
 import { REVENUE_RANGES } from "./labels";
 import { QuickScanResult } from "./QuickScanResult";
@@ -37,6 +40,14 @@ type ScanResultData = {
 /** How long a reply stays up before the next question appears on its own. */
 const REPLY_MS = 2000;
 
+const scoresOf = (p?: Progress): Record<string, number> => Object.fromEntries(Object.entries(p?.answers ?? {}).filter((a): a is [string, number] => a[1] !== null));
+const skippedOf = (p?: Progress): Set<string> => new Set(Object.entries(p?.answers ?? {}).flatMap(([id, v]) => (v === null ? [id] : [])));
+/** The first question without an answer; the last one when they are all there. */
+const firstOpen = (questions: Question[], p: Progress): number => {
+  const at = questions.findIndex((q) => !(q.id in p.answers));
+  return at < 0 ? questions.length - 1 : at;
+};
+
 const noSubscribe = () => () => {};
 
 /**
@@ -45,10 +56,12 @@ const noSubscribe = () => () => {};
  * (or at the next tap anywhere) the next question appears. Back steps to the
  * previous question to change it. After the last reply the answers go in.
  */
-export function QuickScanWizard({ questions }: { questions: Question[] }) {
+export function QuickScanWizard({ questions, resume }: { questions: Question[]; /** Stage 67: opened from a pick-up email, with the answers so far. */ resume?: { lead: CarriedLead; progress: Progress } }) {
   // Stage 52 — arriving from a hero form: their details are already on file, so skip straight to the questions.
   const carriedRaw = useSyncExternalStore(noSubscribe, readCarriedLead, () => null);
-  const carried = useMemo(() => parseCarriedLead(carriedRaw), [carriedRaw]);
+  // Stage 67 — the contact step here creates the lead too, so an unfinished assessment is never lost. Kept in memory for a browser that blocks storage.
+  const [sentLead, setSentLead] = useState<CarriedLead | null>(null);
+  const carried = useMemo(() => resume?.lead ?? sentLead ?? parseCarriedLead(carriedRaw), [resume, sentLead, carriedRaw]);
   const [chosenStep, setStep] = useState<Step>("intake");
   const step: Step = carried && chosenStep === "intake" ? "questions" : chosenStep;
   const [intake, setIntake] = useState<Intake>({ fullName: "", email: "", phone: "", companyName: "", revenueRange: "" });
@@ -56,9 +69,13 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
   const [aboutErrors, setAboutErrors] = useState<AnswerProblems>({});
   const [intakeErrors, setIntakeErrors] = useState<IntakeErrors>({});
   const intakeForm = useRef<HTMLFormElement>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [notApplicable, setNotApplicable] = useState<Set<string>>(new Set());
-  const [index, setIndex] = useState(0);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, number>>(() => scoresOf(resume?.progress));
+  const [notApplicable, setNotApplicable] = useState<Set<string>>(() => skippedOf(resume?.progress));
+  const [index, setIndex] = useState(() => (resume ? firstOpen(questions, resume.progress) : 0));
   const [reply, setReply] = useState<{ text: string; strength: boolean } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +93,24 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
     if (step === "questions") sendStep("assessment_started");
     if (step === "result") sendStep("result_viewed");
   }, [step]);
+
+  // Stage 67 — the answers are saved as they are given, so a reload, a restart of the site or another day picks up where they stopped.
+  const token = carried?.token;
+  const restored = useRef(Boolean(resume));
+  useEffect(() => {
+    if (!token || restored.current) return;
+    restored.current = true;
+    void loadProgress(token).then((p) => {
+      if (!p || !Object.keys(p.answers).length) return;
+      setAnswers((now) => (Object.keys(now).length ? now : scoresOf(p)));
+      setNotApplicable((now) => (now.size ? now : skippedOf(p)));
+      setIndex((now) => now || firstOpen(questions, p));
+    });
+  }, [token, questions]);
+
+  const save = (nextAnswers: Record<string, number>, nextSkipped: Set<string>, position: number) => {
+    if (token) saveProgress(token, { answers: { ...nextAnswers, ...Object.fromEntries([...nextSkipped].map((id) => [id, null])) }, position });
+  };
 
   const current = questions[index];
   const isLast = index === questions.length - 1;
@@ -171,14 +206,12 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
 
   function choose(e: React.MouseEvent, q: Question, value: number) {
     e.stopPropagation();
-    setAnswers((prev) => ({ ...prev, [q.id]: value }));
+    const nextAnswers = { ...answers, [q.id]: value };
+    const nextSkipped = new Set([...notApplicable].filter((id) => id !== q.id));
+    setAnswers(nextAnswers);
+    setNotApplicable(nextSkipped);
     sendStep("question_answered", { question: index + 1, value });
-    setNotApplicable((prev) => {
-      if (!prev.has(q.id)) return prev;
-      const next = new Set(prev);
-      next.delete(q.id);
-      return next;
-    });
+    save(nextAnswers, nextSkipped, index + 1);
     setReply(value <= 1 ? { text: q.struggle_reply ?? "", strength: false } : { text: STRENGTH_REPLY, strength: true });
   }
 
@@ -191,6 +224,7 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
     setNotApplicable(nextNa);
     setAnswers(nextAnswers);
     setReply(null);
+    save(nextAnswers, nextNa, index + 1);
     if (isLast) void submit(nextAnswers, nextNa);
     else setIndex((i) => i + 1);
   }
@@ -202,8 +236,9 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
     setIndex((i) => Math.max(0, i - 1));
   }
 
-  function handleIntakeSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleIntakeSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (starting) return;
     const found: IntakeErrors = {
       fullName: nameProblem(intake.fullName) ?? undefined,
       email: /^\S+@\S+\.\S+$/.test(intake.email.trim()) ? undefined : "Enter an email we can reply to.",
@@ -212,13 +247,37 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
     const unanswered = answerProblems(about);
     setIntakeErrors(found);
     setAboutErrors(unanswered);
-    const first = (["fullName", "email", "companyName"] as const).find((k) => found[k]) ?? ANSWER_FIELDS.find((k) => unanswered[k]);
+    setAgreeError(agreed ? null : AGREEMENT_MISSED);
+    setStartError(null);
+    const first = (["fullName", "email", "companyName"] as const).find((k) => found[k]) ?? ANSWER_FIELDS.find((k) => unanswered[k]) ?? (agreed ? undefined : "agreed");
     if (first) {
       intakeForm.current?.querySelector<HTMLElement>(`[name=${first}]`)?.focus();
       return;
     }
-    sendStep("form_submitted");
-    setStep("questions");
+    setStarting(true);
+    try {
+      const res = await fetch("/api/public/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...intake, ...about, agreed, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, visitId: getVisitId(), page: window.location.pathname }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (res.ok && typeof payload?.data?.assessmentToken === "string") {
+        const details = { fullName: intake.fullName.trim(), companyName: intake.companyName.trim(), email: intake.email.trim(), phone: intake.phone.trim() };
+        rememberLead(payload);
+        reportLead(payload.data.newLead);
+        carryToAssessment(payload, details);
+        restored.current = true;
+        setSentLead({ token: payload.data.assessmentToken, ...details });
+        setStep("questions");
+        return;
+      }
+      setStartError(res.status === 400 && payload.error ? payload.error : "That didn't go through. Please try again in a moment.");
+    } catch {
+      setStartError("We couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setStarting(false);
+    }
   }
 
   if (step === "result" && result) {
@@ -282,10 +341,18 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
             }}
           />
         </Card>
-        <Button type="submit" variant="primary" className="w-full px-6 py-3.5 text-[13.5px] sm:w-auto">
+        <AgreementCheckbox
+          checked={agreed}
+          error={agreeError}
+          onChange={(v) => {
+            setAgreed(v);
+            if (v) setAgreeError(null);
+          }}
+        />
+        <div aria-live="assertive">{startError ? <p className="lead-error">{startError}</p> : null}</div>
+        <Button type="submit" variant="primary" loading={starting} className="w-full px-6 py-3.5 text-[13.5px] sm:w-auto">
           Start your free assessment
         </Button>
-        <PrivacyNote />
       </form>
     );
   }
@@ -311,7 +378,9 @@ export function QuickScanWizard({ questions }: { questions: Question[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {carried && index === 0 ? (
+      {resume ? (
+        <p className="text-center text-[14px] text-[var(--muted)]">Welcome back, {carried?.fullName}. Your answers are saved.</p>
+      ) : carried && !sentLead && index === 0 ? (
         <p className="text-center text-[13px] text-[var(--muted)]">
           Free assessment for {carried.fullName}, {carried.companyName}. Your details came over from the form.
         </p>

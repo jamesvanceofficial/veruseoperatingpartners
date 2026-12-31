@@ -81,7 +81,7 @@ empty shell if one was explicitly asked for, no speculative schema, no
   auto-discovery has previously failed silently for a new container on this
   VPS's Traefik instance (root cause never found on a prior project); this
   file-provider pattern is the proven-working one. Deploy with
-  `bash deploy.sh` (which just runs `docker compose up -d --build`).
+  `bash deploy.sh` (build, wait for a quiet moment, restart).
 
 ## Public / private routing split
 
@@ -2630,6 +2630,55 @@ anywhere else. Rules that must hold:
 
 *Tests*: `modules/finance/finance.test.ts`, `modules/organizations/business.test.ts`.
 
+## AI assistant, agreement checkbox, Terms and Privacy (Stage 67)
+
+Supersedes older notes where a lead is created at the end of `/scan` (now at the
+contact step), and the plain `docker compose up -d --build` in `deploy.sh`.
+
+*Agreement*: `qualify/consent.ts` holds the one checkbox's wording; what is on screen
+is what is recorded (`consent_at`, `consent_page`, `consent_text` on lead, contact and
+repeat form). Every public lead form shows `AgreementCheckbox` and its route refuses
+without it. No `consent_at` means never texted, and no assistant or pick-up email.
+A change of wording changes the Twilio registration too. `/terms` and `/privacy` are
+`LegalPage`; change `LEGAL_UPDATED` with their text.
+
+*Assistant* (`modules/assistant/`): `brain.ts` `respond()` is the one brain for every
+channel. `rules.ts` (pure) decides stops, hand-offs, quiet hours and follow-up days,
+and `guardReply()` takes prices, figures and time spans that are in no source out of
+every reply: the model is asked to follow the rules, this file makes sure.
+`knowledge.ts` is built from the public site's own copy; never add facts there. It
+books only through `bookCall()`/`rescheduleCall()`/`cancelCall()`. `whyNot()` is asked
+before any message: never to a disqualified, Lost, quiet or waiting business. A chat
+where someone only typed an address is `verified = false`: it shows nothing on file.
+The model key is `ANTHROPIC_API_KEY` or the "AI model" card (`model.ts`); without one
+web chat and follow-ups are off. Client library: `@anthropic-ai/sdk`.
+
+*Channels*: `web.ts` (browser key in `assistant_conversations.token`, never shown to
+staff screens), `emails.ts` (kinds `assistant_*` and `pickup_*`, all ended by the stop
+link; follow-ups never share a day with the day 1, 3 and 7 emails), `texts.ts` (every
+text is queued and checked again in `sendQueuedTexts()`; STOP, START and HELP are
+answered by Twilio itself, never by us; `text_stops` is for good until START).
+`/api/hooks/twilio` accepts only calls signed with the saved auth token. Texts can be
+switched on only when Twilio says the campaign is approved (`approval.ts`).
+`inbound.ts` reads replies from Resend only for our own `reply_address`; that account
+is shared, so nothing else in it may be opened. The bare domain's mail is at Zoho: never
+turn on Resend receiving for it.
+
+*Unfinished assessments*: `assessment_drafts` holds every answer as it is given;
+`/scan/<token>` restores them. Pick-up emails need no model key.
+
+*Owner*: Settings > Assistant (owner only), Conversations (staff), a section on the
+business page, dashboard Today, and Marketing's Assistant panel. Staff can reply only
+after "Take over".
+
+*Job*: `assistant/scheduler.ts`, every 20 seconds. *Deploy guard*:
+`scripts/deploy-guard.mjs`, run by `deploy.sh` between build and restart: waits up to
+ten minutes while someone is on the assessment or in a chat.
+
+*Testing*: `assistant.test.ts` plays the model, Twilio and the mailbox.
+`ANTHROPIC_BASE_URL` points the library at a local stand-in. Resend refuses
+example.com addresses, so test leads there are never emailed.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -2761,6 +2810,8 @@ never hotlinked, per the standing rule from Stage 27.
   broken submission.
 - `RESEND_WEBHOOK_SECRET` (Stage 66) — server-only, not set: the signing secret of
   a Resend webhook pointing at `/api/hooks/outreach`, if one is ever added.
+- `ANTHROPIC_API_KEY` (Stage 67) — server-only, optional, not set: the key saved on
+  the "AI model" card is used instead.
 - `STRIPE_SECRET_KEY` (Stage 40) — server-only, read-only use (GET
   requests only, see the Stripe Sync section). Lives in the gitignored
   root `.env` (compose's substitution file, NOT `.env.local`) and reaches
@@ -3168,5 +3219,10 @@ other table below is still staff-write-only, no exceptions.
   `opportunity_stage_history`, `meta_campaigns.line_id` and
   `stripe_subscriptions.ended_at`.
 - Stage 66, migration `0076`: `outreach_messages.checked_at`.
+- Stage 67, migration `0077`: `assistant_settings` (one row), `assistant_conversations`,
+  `assistant_messages`, `assistant_usage`, `text_stops`, `assessment_drafts` (**staff-only
+  read, no write policy**; the `token` columns can't be read by any login, so name the
+  columns), the consent columns on `leads`, `contacts` and `lead_submissions`,
+  `leads.time_zone`, the lead origin `chat` and two connection kinds.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

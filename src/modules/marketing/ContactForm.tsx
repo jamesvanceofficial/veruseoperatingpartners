@@ -4,13 +4,14 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { rememberLead } from "@/modules/automation/rememberLead";
 import { QualifyQuestions } from "@/modules/qualify/QualifyQuestions";
+import { AgreementCheckbox } from "@/modules/qualify/AgreementCheckbox";
+import { AGREEMENT_MISSED } from "@/modules/qualify/consent";
 import { ANSWER_FIELDS, answerProblems, companyProblem, nameProblem, NO_ANSWERS, stillWrong, type AnswerProblems, type Answers } from "@/modules/qualify/rules";
 import { reportLead } from "@/modules/tracking/adTags";
 import { getVisitId } from "@/modules/tracking/visit";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/shared/ui/FormField";
-import { PrivacyNote } from "@/shared/ui/PrivacyNote";
 import { DetailsReceived } from "./DetailsReceived";
 import { REVENUE_RANGE_OPTIONS, TIMELINE_OPTIONS } from "./formOptions";
 
@@ -40,6 +41,8 @@ export function ContactForm() {
   const [errors, setErrors] = useState<Partial<Record<Required, string>>>({});
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
   const [answerErrors, setAnswerErrors] = useState<AnswerProblems>({});
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState<string | null>(null);
   const [thanked, setThanked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,8 +55,9 @@ export function ContactForm() {
     const unanswered = answerProblems(answers);
     setErrors(found);
     setAnswerErrors(unanswered);
+    setAgreeError(agreed ? null : AGREEMENT_MISSED);
     setError(null);
-    const first = (Object.keys(REQUIRED) as Required[]).find((k) => found[k]) ?? ANSWER_FIELDS.find((k) => unanswered[k]);
+    const first = (Object.keys(REQUIRED) as Required[]).find((k) => found[k]) ?? ANSWER_FIELDS.find((k) => unanswered[k]) ?? (agreed ? undefined : "agreed");
     if (first) {
       formRef.current?.querySelector<HTMLElement>(`[name=${first}]`)?.focus();
       return;
@@ -66,6 +70,8 @@ export function ContactForm() {
       phone: String(form.get("phone") ?? ""),
       companyName: String(form.get("companyName") ?? ""),
       ...answers,
+      agreed,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       revenueRange: String(form.get("revenueRange") ?? ""),
       biggestProblem: String(form.get("biggestProblem") ?? ""),
       whatTheyWantBuilt: String(form.get("whatTheyWantBuilt") ?? ""),
@@ -182,11 +188,18 @@ export function ContactForm() {
 
       {error ? <p className="text-[12.5px] text-[var(--red)]">{error}</p> : null}
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-5">
+        <AgreementCheckbox
+          checked={agreed}
+          error={agreeError}
+          onChange={(v) => {
+            setAgreed(v);
+            if (v) setAgreeError(null);
+          }}
+        />
         <Button type="submit" variant="primary" loading={submitting} className="self-start px-6 py-3 text-[14px]">
           Submit
         </Button>
-        <PrivacyNote />
       </div>
     </form>
   );

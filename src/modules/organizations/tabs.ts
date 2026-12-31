@@ -5,6 +5,7 @@ export const SECTIONS = [
   { id: "assessment", label: "Free assessment" },
   { id: "full-assessment", label: "Full assessment" },
   { id: "calls", label: "Calls and meetings" },
+  { id: "conversations", label: "Conversations" },
   { id: "proposals", label: "Proposals" },
   { id: "payments", label: "Payments" },
   { id: "build", label: "Build and projects" },

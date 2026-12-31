@@ -47,6 +47,19 @@ function LinkColumn({ title, links }: { title: string; links: { href: string; la
   );
 }
 
+/** Also under /start and /scan, which have no other links. */
+export function LegalLinks() {
+  return (
+    <nav aria-label="Legal" className="flex gap-5">
+      {[["/terms", "Terms"], ["/privacy", "Privacy Policy"]].map(([href, label]) => (
+        <a key={href} href={href} className="py-2.5 underline-offset-4 hover:text-[var(--white)] hover:underline">
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export function MarketingFooter() {
   return (
     <footer className="no-print border-t border-[var(--hairline)] bg-[var(--ground)] py-14">
@@ -70,7 +83,10 @@ export function MarketingFooter() {
           <LinkColumn title="Get started" links={START_LINKS} />
         </div>
 
-        <p className="text-[13px] text-[var(--muted)]">&copy; 2026 VERUS OPERATING PARTNERS LLC</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-[var(--muted)]">
+          <p>&copy; 2026 VERUS OPERATING PARTNERS LLC</p>
+          <LegalLinks />
+        </div>
       </div>
     </footer>
   );
