@@ -15,7 +15,7 @@ import { WebhooksInPanel, type InboundView } from "@/modules/integrations/ui/Web
 import { WebhooksOutPanel, type EndpointView } from "@/modules/integrations/ui/WebhooksOutPanel";
 import { deliveryResult, listDeliveries } from "@/modules/integrations/webhooksOut";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
-import { outreachProvider, sendingLock } from "@/modules/outreach/provider";
+import { NOT_SET_UP, outreachProvider } from "@/modules/outreach/provider";
 import { requireAdminPage } from "@/shared/session";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { buttonClassName } from "@/shared/ui/buttonStyles";
@@ -75,7 +75,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
 }
 
 async function Connections() {
-  const [{ builtIn, custom }, lock] = await Promise.all([listConnections(createAdminClient()), sendingLock(outreachProvider())]);
+  const { builtIn, custom } = await listConnections(createAdminClient());
+  const outreach = outreachProvider();
   return (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -84,7 +85,7 @@ async function Connections() {
         ))}
       </div>
       <Card className="flex flex-col gap-2">
-        <Heading title="Outreach email" note={lock ?? "The sending domain is verified."} />
+        <Heading title="Outreach email" note={outreach ? `Sending is ready, through ${outreach.name}. Emails go out from ${outreach.from}.` : NOT_SET_UP} />
       </Card>
       <ConnectionsPanel kind="custom" connections={custom} />
     </>

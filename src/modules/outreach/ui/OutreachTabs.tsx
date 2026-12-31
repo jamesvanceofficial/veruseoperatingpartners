@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NOT_SET_UP } from "../provider";
 import { buttonClassName } from "@/shared/ui/buttonStyles";
 
 const TABS = [
@@ -19,4 +20,15 @@ export function OutreachTabs({ now }: { now: (typeof TABS)[number]["key"] }) {
   );
 }
 
-export const LockNote = ({ lock }: { lock: string | null }) => (lock ? <p className="rounded-[14px] border-l-4 border-[var(--mark)]! bg-[var(--surface)] px-4 py-3 text-[14.5px] leading-relaxed">{lock}</p> : null);
+/** What Launch will do, and who it comes from. */
+export const SendingNote = ({ from }: { from: string | null }) => (
+  <p className="rounded-[14px] border-l-4 border-[var(--mark)]! bg-[var(--surface)] px-4 py-3 text-[14.5px] leading-relaxed">
+    {from ? (
+      <>
+        <strong className="font-semibold">Sending is ready.</strong> Emails go out from <span className="break-all">{from}</span>. Replies come to your inbox: open the prospect and press Replied to stop their emails.
+      </>
+    ) : (
+      NOT_SET_UP
+    )}
+  </p>
+);

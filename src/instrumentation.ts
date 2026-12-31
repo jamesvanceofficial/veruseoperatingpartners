@@ -12,7 +12,7 @@ export async function register() {
   // Stage 54 — the hourly Meta ads sync (read only) and the marketing watch list.
   const { startMarketingScheduler } = await import("./modules/marketingOps/scheduler");
   startMarketingScheduler();
-  // Stage 64 — webhooks to other systems, and outreach (which sends nothing while it is locked).
+  // Stage 64 — webhooks to other systems, and outreach.
   const { startWebhookScheduler } = await import("./modules/integrations/scheduler");
   startWebhookScheduler();
   const { startOutreachScheduler } = await import("./modules/outreach/scheduler");

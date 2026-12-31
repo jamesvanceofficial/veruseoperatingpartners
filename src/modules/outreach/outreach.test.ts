@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { testDb, type Row } from "@/shared/testDb";
 import { isStillWaiting, type Lead } from "../automation/leads";
-import { enroll, launchProblems, OutreachError, saveSteps, setCampaign, takeOut } from "./campaigns";
+import { enroll, launchProblems, OutreachError, saveSteps, sendTest, setCampaign, takeOut } from "./campaigns";
 import { cleanMapping, matchColumns, parseCsv, rowToProspect } from "./csv";
 import { importProspects } from "./importer";
-import { NO_PROVIDER, outreachProvider, type OutreachMail, type OutreachProvider } from "./provider";
+import { signature } from "../integrations/signing";
+import { eventOf, NOT_SET_UP, outreachProvider, readResendEvents, type OutreachMail, type OutreachProvider } from "./provider";
 import { countReasons, dailyLimit, fillIn, isEmailAddress, isRoleAddress, isTestAddress, minutesLeft, nextGap, outreachFooter, pauseReason, sortProspects, stepProblem, stepsProblem, toProspect, type RemovedReason } from "./rules";
+import { checkReports } from "./reports";
 import { buildEmail, runOutreach } from "./send";
 import { parseOutreachSettings } from "./settings";
 import { handleEvents, markReplied, optIn, prospectTokens, readRef, touchOf, unsubscribe } from "./state";
@@ -144,25 +146,125 @@ function world(o: { status?: string; people?: Row[]; known?: Record<string, Remo
     (name, a) => (name === "fn_outreach_known" ? (a.p_emails as string[]).flatMap((email) => [{ email, why: o.known?.[email] ?? "prospect" }]) : null)
   );
 }
-function fakeProvider(verified = true, fail = false): { provider: OutreachProvider; mail: OutreachMail[] } {
+function fakeProvider(fail = false): { provider: OutreachProvider; mail: OutreachMail[] } {
   const mail: OutreachMail[] = [];
-  return { mail, provider: { name: "Fake", domain: async () => ({ name: "out.example.com", verified, records: [] }), send: async (m) => { if (fail) throw new Error("not accepted"); mail.push(m); return { id: `m${mail.length}` }; }, readEvents: async () => null } };
+  return { mail, provider: { name: "Fake", from: "james@example.com", send: async (m) => { if (fail) throw new Error("not accepted"); mail.push(m); return { id: `m${mail.length}` }; }, readEvents: async () => null, lookUp: async () => null } };
 }
 const TUESDAY = new Date("2027-01-05T15:00:00Z");
 const day = (n: number, minutes = 0) => new Date(TUESDAY.getTime() + n * 86_400_000 + minutes * 60_000);
 const prospect = (tables: Record<string, Row[]>, i = 0) => tables.outreach_prospects[i] as unknown as Prospect;
 
-test("sending is locked: no email service, or a domain that isn't verified", async () => {
-  assert.equal(outreachProvider(), null);
+/** Runs with Resend set up and its answers played back. Returns every request made to it. */
+async function withResend(run: () => Promise<void>, answer: () => Response = () => Response.json({ id: "re_1" })): Promise<{ url: string; headers: Headers; body: Record<string, unknown> }[]> {
+  const [realFetch, realFrom] = [globalThis.fetch, process.env.LEAD_NOTIFICATION_FROM];
+  const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+  Object.assign(process.env, { RESEND_API_KEY: "re_test", LEAD_NOTIFICATION_FROM: "VERUS <alerts@verusoperatingpartners.com>" });
+  globalThis.fetch = async (url, init) => (calls.push({ url: String(url), headers: new Headers(init?.headers), body: init?.body ? JSON.parse(String(init.body)) : {} }), answer());
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.RESEND_API_KEY;
+    if (realFrom === undefined) delete process.env.LEAD_NOTIFICATION_FROM;
+    else process.env.LEAD_NOTIFICATION_FROM = realFrom;
+  }
+  return calls;
+}
+const FROM = '"James Vance, VERUS Operating Partners" <james@verusoperatingpartners.com>';
+const FOOTER = "VERUS Operating Partners LLC, PO Box 237, Cambridge City, IN 47327";
+
+test("an outreach email goes through Resend: its own sender, replies to the owner, unsubscribe headers and footer", async () => {
   const { db, tables } = world();
-  assert.deepEqual(await runOutreach(db, { now: TUESDAY }), { sent: 0, note: NO_PROVIDER });
-  const f = fakeProvider(false);
-  assert.equal((await runOutreach(db, { provider: f.provider, now: TUESDAY })).sent, 0);
-  assert.equal(f.mail.length + tables.outreach_messages.length, 0);
-  assert.equal((await launchProblems(db, "c1", null))[0], NO_PROVIDER);
-  await assert.rejects(setCampaign(db, "c2", "launch", "o", null), OutreachError);
-  await assert.rejects(setCampaign(db, "c2", "launch", "o", f.provider), /DNS records of out\.example\.com/);
-  assert.equal(tables.outreach_campaigns[1].status, "draft");
+  const calls = await withResend(async () => assert.equal((await runOutreach(db, { now: TUESDAY })).sent, 1));
+  assert.equal(calls.length, 1, "one email, and nothing else is asked of Resend");
+  const [{ url, headers, body }] = calls;
+  const token = prospect(tables).stop_token;
+  assert.equal(url, "https://api.resend.com/emails");
+  assert.deepEqual([body.from, body.to, body.reply_to, body.subject], [FROM, "p1@acme.com", "owner@example.com", "Subject 1"]);
+  const extra = body.headers as Record<string, string>;
+  assert.ok(extra["List-Unsubscribe"].endsWith(`/api/public/outreach/unsubscribe?token=${token}>`));
+  assert.equal(extra["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
+  assert.ok(String(body.text).includes(FOOTER) && String(body.text).endsWith(`/unsubscribe/${token}`));
+  assert.equal(body.html, undefined, "plain text: nothing to track with");
+  assert.equal(headers.get("idempotency-key"), `outreach-${tables.outreach_messages[0].id}`);
+  assert.deepEqual([tables.outreach_messages[0].provider, tables.outreach_messages[0].provider_id, tables.outreach_messages[0].status], ["Resend", "re_1", "sent"]);
+});
+
+test("an email Resend refuses is kept as failed, with its reason", async () => {
+  const { db, tables } = world();
+  await withResend(async () => assert.equal((await runOutreach(db, { now: TUESDAY })).sent, 0), () => Response.json({ name: "validation_error", message: "Not today", statusCode: 422 }, { status: 422 }));
+  assert.deepEqual([tables.outreach_messages[0].status, tables.outreach_messages[0].error], ["failed", "Not today"]);
+});
+
+test("a test goes to the owner only, looks like the real one, and its links belong to nobody", async () => {
+  const { db, tables } = world();
+  const step = { id: "s", number: 1, subject: "For {{company}}", body: "Hi {{first_name}} {{link}}" };
+  const [{ body }] = await withResend(async () => sendTest(db, step, { first_name: "Pat", company: "Acme" }, outreachProvider()));
+  assert.deepEqual([body.from, body.to, body.reply_to, body.subject], [FROM, "owner@example.com", "owner@example.com", "Test: For Acme"]);
+  assert.ok((body.headers as Record<string, string>)["List-Unsubscribe"].endsWith("token=test>"));
+  assert.ok(String(body.text).includes(FOOTER) && !String(body.text).includes(prospect(tables).stop_token));
+  assert.equal(tables.outreach_messages.length, 0);
+  await assert.rejects(sendTest(db, step, null, null), OutreachError);
+});
+
+test("launch: allowed with one prospect and good emails, refused without either", async () => {
+  await withResend(async () => {
+    const { db, tables } = world({ status: "draft" });
+    const provider = outreachProvider();
+    assert.deepEqual(await launchProblems(db, "c1", provider), []);
+    await setCampaign(db, "c1", "launch", "o", provider);
+    assert.equal(tables.outreach_campaigns[0].status, "running");
+    await assert.rejects(setCampaign(db, "c2", "launch", "o", provider), /Nobody is in it yet/);
+    const bad = world({ status: "draft" });
+    bad.tables.outreach_steps[1].body = "No link";
+    await assert.rejects(setCampaign(bad.db, "c1", "launch", "o", provider), /Email 2/);
+  });
+  assert.equal(outreachProvider(), null, "no email key on the server");
+  assert.deepEqual(await runOutreach(world().db, { now: TUESDAY }), { sent: 0, note: NOT_SET_UP });
+});
+
+test("looked up at Resend: delivered, bounced and spam are recorded, end the emails and pause the campaign", async () => {
+  const { db, tables } = world({ people: ["p0", "p1", "p2", "p3"].map((id) => person(id)) });
+  const states = ["delivered", "bounced", "complained", "sent"];
+  tables.outreach_messages = states.map((_, i) => ({ id: `x${i}`, status: "sent", provider_id: `m${i}`, prospect_id: `p${i}`, campaign_id: "c1", enrollment_id: `e${i + 1}`, step: 1, sent_at: TUESDAY.toISOString(), checked_at: null, bounced_at: null, complained_at: null, delivered_at: null }));
+  const asked: string[] = [];
+  const provider = { ...fakeProvider().provider, lookUp: async (id: string) => (asked.push(id), eventOf(states[Number(id[1])], id)) };
+  assert.equal(await checkReports(db, provider, day(0, 1)), 4);
+  assert.deepEqual(asked, ["m0", "m1", "m2", "m3"]);
+  assert.ok(tables.outreach_messages[0].delivered_at && tables.outreach_messages[1].bounced_at && tables.outreach_messages[2].complained_at);
+  assert.deepEqual(tables.email_stops.map((s) => [s.email, s.reason]), [["p1@acme.com", "bounced"], ["p2@acme.com", "complained"]]);
+  assert.deepEqual(tables.outreach_enrollments.map((e) => e.status), ["active", "stopped", "stopped", "active"]);
+  assert.equal(tables.outreach_campaigns[0].status, "paused");
+  assert.equal(await checkReports(db, provider, day(0, 5)), 0, "not again within ten minutes");
+  assert.equal(await checkReports(db, provider, day(0, 12)), 2, "a dead address isn't asked about again");
+  assert.equal(await checkReports(db, provider, day(40)), 0);
+  assert.equal(await checkReports(db, null), 0);
+  assert.equal(await checkReports(db, { ...provider, lookUp: async () => Promise.reject(new Error("down")) }, day(1)), 2, "a failed look-up is not fatal");
+});
+
+test("a look-up only reads", async () => {
+  const calls = await withResend(async () => assert.deepEqual(await outreachProvider()!.lookUp("re_9"), { type: "complained", providerId: "re_9" }), () => Response.json({ id: "re_9", last_event: "complained" }));
+  assert.equal(calls[0].url, "https://api.resend.com/emails/re_9");
+});
+
+test("Resend's reports: only with its signature, only about outreach, and only dead addresses count as bounced", () => {
+  const [secret, from, at] = [`whsec_${Buffer.from("a test secret of some length").toString("base64")}`, "james@verusoperatingpartners.com", Date.parse("2027-01-05T15:00:00Z")];
+  const read = (type: string, data: Row, o: { by?: string; secret?: string; late?: number } = {}) => {
+    const body = JSON.stringify({ type, data: { email_id: "re_1", from: FROM, ...data } });
+    const stamp = String(at / 1000);
+    return readResendEvents(new Headers({ "svix-id": "msg_1", "svix-timestamp": stamp, "svix-signature": signature(o.by ?? secret, "msg_1", stamp, body) }), body, from, "secret" in o ? o.secret : secret, at + (o.late ?? 0));
+  };
+  assert.deepEqual(read("email.delivered", {}), [{ type: "delivered", providerId: "re_1" }]);
+  assert.deepEqual(read("email.complained", { from }), [{ type: "complained", providerId: "re_1" }]);
+  assert.deepEqual(read("email.bounced", { bounce: { type: "Permanent", message: "no such user" } }), [{ type: "bounced", providerId: "re_1", permanent: true, detail: "no such user" }]);
+  assert.deepEqual(read("email.bounced", { bounce: { type: "Transient", message: "full" } }), [{ type: "bounced", providerId: "re_1", permanent: false, detail: "full" }]);
+  assert.deepEqual(read("email.suppressed", { suppressed: { message: "bounced before" } }), [{ type: "bounced", providerId: "re_1", permanent: true, detail: "bounced before" }]);
+  assert.deepEqual(read("email.opened", {}), []);
+  for (const other of ["alerts@verusoperatingpartners.com", "James <james@another-site.com>"]) assert.deepEqual(read("email.bounced", { from: other, bounce: { type: "Permanent" } }), [], other);
+  assert.equal(read("email.delivered", {}, { by: `whsec_${Buffer.from("somebody else").toString("base64")}` }), null);
+  assert.equal(read("email.delivered", {}, { secret: undefined }), null);
+  assert.equal(read("email.delivered", {}, { late: 6 * 60_000 }), null);
+  assert.equal(readResendEvents(new Headers(), "{}", from, secret, at), null);
 });
 
 test("a sequence: day 0, 3 and 7, once each, with the unsubscribe headers, then done", async () => {
@@ -203,7 +305,7 @@ test("the day's limit holds, and nobody who became a lead, stopped or is a test 
 
 test("an email that isn't accepted is tried three times, as the same email, then given up", async () => {
   const { db, tables } = world();
-  const { provider } = fakeProvider(true, true);
+  const { provider } = fakeProvider(true);
   for (let i = 0; i < 4; i++) {
     tables.outreach_settings[0].next_send_at = null;
     await runOutreach(db, { provider, now: day(0, i * 40) });

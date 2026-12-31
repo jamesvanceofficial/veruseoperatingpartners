@@ -2,10 +2,10 @@ import Link from "next/link";
 import { requireMarketing } from "@/modules/marketingOps/load";
 import { Panel, Quiet, Screen } from "@/modules/marketingOps/ui/Screen";
 import { getFigures, listCampaigns } from "@/modules/outreach/campaigns";
-import { outreachProvider, sendingLock } from "@/modules/outreach/provider";
+import { outreachProvider } from "@/modules/outreach/provider";
 import { getOutreachSettings } from "@/modules/outreach/settings";
 import type { Figures } from "@/modules/outreach/types";
-import { LockNote, OutreachTabs } from "@/modules/outreach/ui/OutreachTabs";
+import { OutreachTabs, SendingNote } from "@/modules/outreach/ui/OutreachTabs";
 import { formatNumber } from "@/shared/format";
 import { createClient } from "@/shared/supabase/server";
 import { Badge } from "@/shared/ui/Badge";
@@ -32,13 +32,13 @@ const shown = (f: Pick<Figures, Key>, key: Key) => (key === "prospects" ? f.pros
 export default async function OutreachPage() {
   await requireMarketing();
   const supabase = await createClient();
-  const [figures, campaigns, settings, lock] = await Promise.all([getFigures(supabase), listCampaigns(supabase), getOutreachSettings(supabase), sendingLock(outreachProvider())]);
+  const [figures, campaigns, settings] = await Promise.all([getFigures(supabase), listCampaigns(supabase), getOutreachSettings(supabase)]);
   const total = Object.fromEntries(COLUMNS.map(([key]) => [key, figures.reduce((n, f) => n + f[key], 0)])) as Pick<Figures, Key>;
   const paused = campaigns.filter((c) => c.status === "paused" && c.pause_reason);
   return (
     <Screen title="Outreach" subtitle="Emails to people who haven't written to us yet. They stay out of the pipeline until they reply or send a form." path="/marketing/outreach">
       <OutreachTabs now="campaigns" />
-      <LockNote lock={lock} />
+      <SendingNote from={outreachProvider()?.from ?? null} />
       <Panel title="All campaigns" note="Each person counts once in every column.">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-5">
           {COLUMNS.map(([key, label]) => (

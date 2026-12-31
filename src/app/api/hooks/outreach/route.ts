@@ -3,7 +3,7 @@ import { outreachProvider } from "@/modules/outreach/provider";
 import { handleEvents } from "@/modules/outreach/state";
 import { createAdminClient } from "@/shared/supabase/admin";
 
-/** Stage 64 — what the outreach email service reports: delivered, bounced, spam, replies. Doesn't exist until one is connected. */
+/** Stage 64 — what Resend reports about outreach email: delivered, bounced, reported as spam. Signed by Resend. */
 export async function POST(request: Request) {
   const provider = outreachProvider();
   if (!provider) return NextResponse.json({ error: "Not found." }, { status: 404 });

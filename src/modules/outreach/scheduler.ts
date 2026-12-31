@@ -1,6 +1,8 @@
 // Server-only. The outreach job, started once per server process from
-// src/instrumentation.ts. While sending is locked it only says so.
+// src/instrumentation.ts.
 import { createAdminClient } from "@/shared/supabase/admin";
+import { outreachProvider } from "./provider";
+import { checkReports } from "./reports";
 import { runOutreach } from "./send";
 
 const FIRST_RUN_DELAY_MS = 45 * 1000;
@@ -17,7 +19,9 @@ export function startOutreachScheduler(): void {
     if (busy) return;
     busy = true;
     try {
-      const { note } = await runOutreach(createAdminClient());
+      const admin = createAdminClient();
+      await checkReports(admin, outreachProvider());
+      const { note } = await runOutreach(admin);
       // Once per change and once an hour: enough to see it is alive.
       if (note !== said.note || Date.now() - said.at > SAY_AGAIN_MS) {
         console.log(`[outreach] job ok: ${note}`);

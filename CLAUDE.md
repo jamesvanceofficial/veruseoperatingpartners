@@ -2517,14 +2517,8 @@ Supersedes older notes on where the Meta key is typed (now Integrations), and
 Stage 63 where it says etrax's picture is still shown: a platform with no clean
 picture has `image: null` and is shown without an empty frame.
 
-*Sending is locked, on purpose.* Resend's terms forbid cold outreach and can
-close the account that carries every other email, so the owner chose: build it
-all, connect a permitted email service later. `outreach/provider.ts` returns
-null; no outreach domain, DNS record or webhook exists. NEVER send outreach
-through Resend. To connect a service, write one `OutreachProvider` and return it
-there: launching, sending, replies, bounces and pausing already work against
-it, and `/api/hooks/outreach` starts existing. `sendingLock()` is asked before a
-launch and before every email.
+*Sending goes through Resend* (Stage 66, the owner's final decision): see
+"Outreach sends through Resend" below.
 
 *Outreach* (`modules/outreach/`, `/marketing/outreach`): prospects live in their
 own tables, never in leads or the pipeline until they answer. `importer.ts` is
@@ -2534,7 +2528,7 @@ left out, merge fields, the ramp, the send window and the pause rule.
 footer and unsubscribe link are added when an email is built, so they can't be
 edited away. No open tracking. example.com addresses import but are never sent
 to. Staff edit and enroll; only `verus_admin` launches, pauses and resumes.
-"Send test to me" uses the main domain and the owner's address only.
+"Send test to me" goes to the owner's address only.
 
 *Links*: `/go/<token>/<email>` sets an httpOnly cookie and redirects to `/scan`
 with plain tags; opening it changes nothing. A form sent with the cookie is the
@@ -2564,6 +2558,33 @@ that means saving every secret again. Every change calls `audit()`.
 
 *Jobs*: webhooks every minute, outreach every two, started in
 `instrumentation.ts`. *Tests*: `outreach.test.ts`, `integrations.test.ts`.
+
+## Outreach sends through Resend (Stage 66)
+
+*Decision, the owner's and final*: outreach campaign emails go out through the
+existing Resend account. Don't lock it again, don't ask again, and don't put
+warnings about it on the screens.
+
+*Sender*: `sendOutreachEmail()` in `automation/email.ts`, from
+`outreachAddress()`: `james@` on the domain of `LEAD_NOTIFICATION_FROM`. Lead
+follow-up and system mail keep `LEAD_NOTIFICATION_FROM` itself. Replies go to the
+`verus_admin` profile's email. `outreachProvider()` is null only when the server
+has no email key; there is no domain check. A campaign may launch once somebody is
+in it and its emails pass `stepProblem()`. "Send test to me" goes the same way as
+a real one, with links that belong to nobody.
+
+*Reports*: the Resend plan has no webhook left (its six belong to other sites), so
+`reports.ts` asks Resend about our own sent emails, by ID and GET only, before each
+run of the two-minute job: delivered, bounced, reported as spam, suppressed. It
+doesn't say whether a bounce was permanent, so every bounce stops the address.
+`/api/hooks/outreach` does the same from a signed webhook and refuses every call
+until `RESEND_WEBHOOK_SECRET` is set; both may run together. That account sends
+for other sites too, so `readResendEvents()` drops everything not sent from the
+outreach address. Never change that account's other webhooks or domains. Resend
+doesn't receive mail for this domain, so COMPASS can't see a reply by itself:
+staff press "Replied" on the prospect, which is what stops the sequence.
+
+*Tests*: `outreach.test.ts` plays Resend's answers back; no test reaches it.
 
 ## One page per business, Finance (Stage 65)
 
@@ -2738,6 +2759,8 @@ never hotlinked, per the standing rule from Stage 27.
   redeploy. All three are blank until real values are provided; the form
   degrades to "lead saved to CRM, no email sent" until then, never a
   broken submission.
+- `RESEND_WEBHOOK_SECRET` (Stage 66) — server-only, not set: the signing secret of
+  a Resend webhook pointing at `/api/hooks/outreach`, if one is ever added.
 - `STRIPE_SECRET_KEY` (Stage 40) — server-only, read-only use (GET
   requests only, see the Stripe Sync section). Lives in the gitignored
   root `.env` (compose's substitution file, NOT `.env.local`) and reaches
@@ -3144,5 +3167,6 @@ other table below is still staff-write-only, no exceptions.
   (**RLS on, no policy at all**: server only). Also `reason`/`automatic` on
   `opportunity_stage_history`, `meta_campaigns.line_id` and
   `stripe_subscriptions.ended_at`.
+- Stage 66, migration `0076`: `outreach_messages.checked_at`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

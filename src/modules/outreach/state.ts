@@ -173,3 +173,5 @@ export async function optInQuietly(admin: SupabaseClient, ref: ProspectRef | nul
 export const prospectTokens = () => ({ link_token: newToken(), stop_token: newToken() });
 export const prospectLink = (p: Pick<Prospect, "link_token">, step: number): string => `${SITE_URL}/go/${p.link_token}/${step}`;
 export const prospectStopLink = (p: Pick<Prospect, "stop_token">): string => `${SITE_URL}/unsubscribe/${p.stop_token}`;
+/** The mail app's own unsubscribe button: one click, no page (RFC 8058). */
+export const unsubscribeHeaders = (stopToken: string): Record<string, string> => ({ "List-Unsubscribe": `<${SITE_URL}/api/public/outreach/unsubscribe?token=${stopToken}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });

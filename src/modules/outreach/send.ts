@@ -1,17 +1,16 @@
 // Server-only. Sends outreach, one email at a time, only while everything
-// allows it: a connected email service with a verified domain, a running
+// allows it: a running
 // campaign, office hours on a working day, the day's limit, and a prospect
 // nothing has happened to. Every email is recorded before it is sent, so no
 // step can reach one person twice.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminContact } from "@/modules/automation/email";
 import { dateIn, zonedToUtc } from "@/modules/automation/time";
-import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { knownAddresses } from "./importer";
-import { outreachProvider, sendingLock, type OutreachProvider } from "./provider";
+import { NOT_SET_UP, outreachProvider, type OutreachProvider } from "./provider";
 import { dailyLimit, fillIn, isDone, isTestAddress, minutesLeft, nextGap, outreachFooter, OUTREACH_ZONE, REMOVED_LABELS } from "./rules";
 import { getOutreachSettings } from "./settings";
-import { prospectLink, prospectStopLink, stopSequence } from "./state";
+import { prospectLink, prospectStopLink, stopSequence, unsubscribeHeaders } from "./state";
 import type { Enrollment, Message, Prospect, Step } from "./types";
 
 const DAY = 86_400_000;
@@ -37,8 +36,7 @@ export async function runOutreach(admin: SupabaseClient, o: { provider?: Outreac
 }
 
 async function pass(admin: SupabaseClient, provider: OutreachProvider | null, now: Date, random: () => number): Promise<RunResult> {
-  const lock = await sendingLock(provider);
-  if (lock || !provider) return { sent: 0, note: lock ?? "" };
+  if (!provider) return { sent: 0, note: NOT_SET_UP };
   const { data: running, error } = await admin.from("outreach_campaigns").select("id").eq("status", "running");
   if (error) throw error;
   if (!running?.length) return { sent: 0, note: "No campaign is running." };
@@ -133,7 +131,7 @@ async function sendStep(admin: SupabaseClient, provider: OutreachProvider, e: En
       subject: message.subject,
       text: message.body,
       replyTo: (await adminContact(admin)).email,
-      headers: { "List-Unsubscribe": `<${SITE_URL}/api/public/outreach/unsubscribe?token=${p.stop_token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      headers: unsubscribeHeaders(p.stop_token),
       idempotencyKey: `outreach-${message.id}`,
     }));
   } catch (err) {

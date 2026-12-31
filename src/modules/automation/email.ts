@@ -28,6 +28,12 @@ export function senderAddress(): string | null {
   return raw.match(/<([^<>]+)>/)?.[1]?.trim() || raw.trim() || null;
 }
 
+/** Outreach has its own address on the same verified domain, so it is never mistaken for a reply to a lead or a system email (Stage 66). */
+export function outreachAddress(): string | null {
+  const domain = senderAddress()?.split("@")[1];
+  return domain ? `james@${domain.toLowerCase()}` : null;
+}
+
 /** Where replies and James's own notices go: the admin account's email. */
 export async function adminContact(admin: SupabaseClient): Promise<{ id: string | null; email: string | null }> {
   const { data } = await admin.from("profiles").select("id, email").eq("role", "verus_admin").order("created_at", { ascending: true }).limit(1).maybeSingle();
@@ -228,6 +234,27 @@ async function finish(admin: SupabaseClient, row: Row, o: { status: string; resu
   else await admin.from("automated_emails").update({ log_id: log.id }).eq("id", row.id);
 }
 
+export type OutreachMail = { to: string; subject: string; text: string; replyTo: string | null; headers: Record<string, string>; /** The same for every retry of one email. */ idempotencyKey: string };
+
+/** One outreach email (Stage 66). modules/outreach records it first, and decides who gets one and when. Throws when it wasn't accepted. */
+export async function sendOutreachEmail(mail: OutreachMail): Promise<{ id: string }> {
+  const [apiKey, from] = [process.env.RESEND_API_KEY, outreachAddress()];
+  if (!apiKey || !from) throw new Error("Email is not set up on the server");
+  const { data, error } = await new Resend(apiKey).emails.send(
+    { from: `"${FROM_NAME}" <${from}>`, to: mail.to, ...(mail.replyTo ? { replyTo: mail.replyTo } : {}), subject: mail.subject, text: mail.text, headers: mail.headers },
+    { idempotencyKey: mail.idempotencyKey.slice(0, 256) }
+  );
+  if (error || !data) throw new Error(error?.message ?? "Resend gave no answer");
+  return { id: data.id };
+}
+
+/** The last thing that happened to an outreach email, in Resend's word for it. */
+export async function outreachEmailState(id: string): Promise<string> {
+  const { data, error } = await new Resend(process.env.RESEND_API_KEY).emails.get(id);
+  if (error || !data) throw new Error(error?.message ?? "Resend gave no answer");
+  return data.last_event;
+}
+
 /** Records and sends in one go, for callers that don't need to answer a visitor first. */
 export async function sendNow(admin: SupabaseClient, input: QueueInput): Promise<boolean> {
   const id = await queueEmail(admin, input);
@@ -260,16 +287,16 @@ export async function dropEmail(admin: SupabaseClient, id: string, reason: strin
 /**
  * A notice to the owner that belongs to no company, so it has no row in
  * automated_emails: the watch list, an integration that broke, an outreach
- * reply or test. It can only ever go to the owner's own address. The key makes
+ * reply or pause. It can only ever go to the owner's own address. The key makes
  * a repeat of the same notice within a day arrive once. Returns what went
  * wrong, or null when it was sent.
  */
-export async function notifyOwner(admin: SupabaseClient, key: string, message: { subject: string; text: string; html?: string }, fromName = "VERUS COMPASS"): Promise<string | null> {
+export async function notifyOwner(admin: SupabaseClient, key: string, message: { subject: string; text: string; html?: string }): Promise<string | null> {
   const [to, from, apiKey] = [(await adminContact(admin)).email, senderAddress(), process.env.RESEND_API_KEY];
   if (!to || !from || !apiKey) return "Email is not set up on the server";
   try {
     const { error } = await new Resend(apiKey).emails.send(
-      { from: `"${fromName}" <${from}>`, to, subject: message.subject.replace(/[\r\n]+/g, " ").slice(0, 200), text: message.text, ...(message.html ? { html: message.html } : {}) },
+      { from: `"VERUS COMPASS" <${from}>`, to, subject: message.subject.replace(/[\r\n]+/g, " ").slice(0, 200), text: message.text, ...(message.html ? { html: message.html } : {}) },
       { idempotencyKey: key.slice(0, 256) }
     );
     return error?.message ?? null;

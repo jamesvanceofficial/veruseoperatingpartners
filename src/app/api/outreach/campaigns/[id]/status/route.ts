@@ -3,7 +3,7 @@ import { setCampaign } from "@/modules/outreach/campaigns";
 import { outreachProvider } from "@/modules/outreach/provider";
 import { handle, problem } from "@/modules/outreach/route";
 
-/** Stage 64 — launch, pause and resume: the owner only, and never while sending is locked. */
+/** Stage 64 — launch, pause and resume: the owner only. */
 export const POST = (request: Request, { params }: { params: Promise<{ id: string }> }) =>
   handle(request, "owner", "campaign status", async ({ admin, userId, body }) => {
     const { id } = await params;

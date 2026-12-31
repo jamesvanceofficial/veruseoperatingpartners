@@ -19,7 +19,7 @@ export type ConnectionView = Omit<ConnectionRow, "secret_ciphertext"> & { hasSec
 const SHOWN = "id, kind, name, base_url, auth_type, header_name, username, secret_last4, notes, last_ok_at, last_tested_at, last_error";
 
 export const BUILT_IN = {
-  resend: { name: "Resend", about: "Sends every COMPASS email." },
+  resend: { name: "Resend", about: "Sends every COMPASS email, outreach included." },
   stripe: { name: "Stripe", about: "Subscriptions and payments. COMPASS only reads them." },
   meta: { name: "Meta", about: "Facebook ad figures. COMPASS only reads them." },
   apollo: { name: "Apollo", about: "Finds prospects for Marketing > Outreach." },

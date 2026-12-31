@@ -1,11 +1,11 @@
 // Server-only. The campaigns: their emails, who is in them, and starting and stopping them.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { notifyOwner } from "@/modules/automation/email";
+import { adminContact } from "@/modules/automation/email";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { knownAddresses } from "./importer";
-import { sendingLock, type OutreachProvider } from "./provider";
+import { NOT_SET_UP, type OutreachProvider } from "./provider";
 import { fillIn, isDone, outreachFooter, stepProblem, stepsProblem } from "./rules";
-import { recordEvent } from "./state";
+import { recordEvent, unsubscribeHeaders } from "./state";
 import type { Campaign, Figures, Prospect, Step } from "./types";
 
 /** Safe to show as is. */
@@ -108,7 +108,7 @@ export async function launchProblems(db: SupabaseClient, campaignId: string, pro
   const { count, error } = await db.from("outreach_enrollments").select("id", { count: "exact", head: true }).eq("campaign_id", campaignId).eq("status", "active");
   if (error) throw error;
   const texts = found.steps.map((s) => ({ s, problem: stepProblem(s) })).find((x) => x.problem);
-  return [await sendingLock(provider), found.steps.length ? null : "It has no emails.", texts ? `Email ${texts.s.number}: ${texts.problem}` : stepsProblem(found.steps), count ? null : "Nobody is in it yet. Add prospects first."].filter((p): p is string => p !== null);
+  return [provider ? null : NOT_SET_UP, found.steps.length ? null : "It has no emails.", texts ? `Email ${texts.s.number}: ${texts.problem}` : stepsProblem(found.steps), count ? null : "Nobody is in it yet. Add prospects first."].filter((p): p is string => p !== null);
 }
 
 export async function setCampaign(admin: SupabaseClient, campaignId: string, action: "launch" | "pause" | "resume", by: string, provider: OutreachProvider | null): Promise<void> {
@@ -131,13 +131,18 @@ export function previewOf(step: Pick<Step, "subject" | "body">, p: Pick<Prospect
 }
 
 /**
- * "Send test to me": to the owner's own address and nobody else, from the main
- * domain, like any other notice. The links in it are plain ones, so pressing
+ * "Send test to me": to the owner's own address and nobody else, sent the
+ * way a prospect's is: same sender, reply address, headers and footer. The links in it are plain ones, so pressing
  * them can't opt in or unsubscribe the prospect whose name it shows.
  */
-export async function sendTest(admin: SupabaseClient, step: Pick<Step, "subject" | "body" | "number" | "id">, p: Pick<Prospect, "first_name" | "company"> | null): Promise<void> {
+export async function sendTest(admin: SupabaseClient, step: Pick<Step, "subject" | "body" | "number" | "id">, p: Pick<Prospect, "first_name" | "company"> | null, provider: OutreachProvider | null): Promise<void> {
   const who = p ?? { first_name: null, company: null };
   const text = fillIn(step.body.trim(), who, `${SITE_URL}/scan`) + outreachFooter(`${SITE_URL}/unsubscribe/test`);
-  const failure = await notifyOwner(admin, `outreach-test-${step.id}-${Date.now()}`, { subject: `Test: ${fillIn(step.subject, who, "")}`, text }, "James Vance, VERUS Operating Partners");
-  if (failure) throw new OutreachError(`The test didn't go out. ${failure}`);
+  const to = (await adminContact(admin)).email;
+  if (!provider || !to) throw new OutreachError(NOT_SET_UP);
+  try {
+    await provider.send({ to, subject: `Test: ${fillIn(step.subject, who, "")}`, text, replyTo: to, headers: unsubscribeHeaders("test"), idempotencyKey: `outreach-test-${step.id}-${Date.now()}` });
+  } catch (err) {
+    throw new OutreachError(`The test didn't go out. ${err instanceof Error ? err.message : ""}`.trim());
+  }
 }
