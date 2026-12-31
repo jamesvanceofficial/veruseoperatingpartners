@@ -10,6 +10,7 @@ registerHooks({
   resolve(specifier, context, next) {
     const base = specifier.startsWith("@/") ? new URL(specifier.slice(2), src) : /^\.\.?\//.test(specifier) ? new URL(specifier, context.parentURL) : null;
     if (base) for (const ext of [".ts", ".tsx"]) if (existsSync(fileURLToPath(base) + ext)) return next(base.href + ext, context);
-    return next(specifier, context);
+    // Next resolves this one without the extension; Node doesn't.
+    return next(specifier === "next/server" ? "next/server.js" : specifier, context);
   },
 });

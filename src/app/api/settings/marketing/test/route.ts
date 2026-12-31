@@ -12,7 +12,7 @@ export async function POST() {
   const admin = createAdminClient();
   try {
     const key = await readMetaKey(admin);
-    if (!key) return NextResponse.json({ error: "No access key is saved yet. Paste one above and save first." }, { status: 409 });
+    if (!key) return NextResponse.json({ error: "No access key is saved yet. Save one under Settings > Integrations first." }, { status: 409 });
     const account = await getAccount(key, (await getMarketingSettings(admin)).meta_ad_account_id);
     return NextResponse.json({ data: { name: account.name, currency: account.currency, timeZone: account.timezone_name } });
   } catch (err) {

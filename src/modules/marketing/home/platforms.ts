@@ -3,7 +3,8 @@ export type Platform = {
   slug: string;
   name: string;
   status: string;
-  image: string;
+  /** Null while there is no clean capture to show: the platform is then text only everywhere. */
+  image: string | null;
   alt: string;
   why: string;
   built: string;
@@ -39,7 +40,8 @@ export const PLATFORMS: Platform[] = [
     slug: "etrax",
     name: "etrax",
     status: "Live",
-    image: "/images/platforms/etrax.jpg",
+    // Stage 64: every capture on file shows a sync error or empty panels. Put a clean one here when it arrives.
+    image: null,
     alt: "etrax commerce operating system dashboard with marketplace pricing, purchase orders and the overnight agent brief",
     why: "Thousands of small decisions a day across marketplaces — what to buy, what to reprice, what went out of stock, what you were quietly charged. Nobody can watch it all, and the misses are the expensive ones.",
     built:

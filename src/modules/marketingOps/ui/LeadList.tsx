@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/shared/ui/Badge";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { Table } from "@/shared/ui/Table";
-import type { Catalog, Match } from "../attribution";
+import { isOutreach, type Catalog, type Match } from "../attribution";
 import { currentStep, type NextAction } from "../leadStatus";
 import type { MarketingLead } from "../types";
 import { businessTypeLabel, roleLabel, TEAM_SIZES, teamSizeLabel } from "@/modules/qualify/rules";
@@ -15,7 +15,7 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
   const ads = new Map(catalog.ads.map((a) => [a.id, a.name]));
   const adOf = (l: MarketingLead) => {
     const m = match(l);
-    return m ? [campaigns.get(m.campaignId), m.adId ? ads.get(m.adId) : null].filter(Boolean).join(" / ") : "Unattributed";
+    return m ? [campaigns.get(m.campaignId), m.adId ? ads.get(m.adId) : null].filter(Boolean).join(" / ") : isOutreach(l) ? ["Outreach", l.utmCampaign].filter(Boolean).join(" / ") : "Unattributed";
   };
   return (
     <Table

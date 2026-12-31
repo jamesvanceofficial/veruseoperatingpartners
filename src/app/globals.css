@@ -2269,3 +2269,27 @@ p.pd-lead {
     break-inside: avoid;
   }
 }
+
+/* Stage 64: a client document shown inside a COMPASS page (.print-doc) prints
+   on its own, start to finish, like the client's private link. The frame
+   around it is a full-height flex layout that a printer can't break into
+   pages, so in print it becomes plain blocks and everything beside the
+   document goes. */
+@media print {
+  .app:has(.print-doc),
+  .app :has(.print-doc) {
+    display: block !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .app :has(> .print-doc) > :not(.print-doc) {
+    display: none !important;
+  }
+  .print-doc {
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+}

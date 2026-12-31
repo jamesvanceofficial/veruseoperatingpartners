@@ -16,7 +16,7 @@ export const redact = (text: string, key: string) => text.split(key).join("[key]
 
 function explain(e: ApiError | undefined, status: number, key: string): string {
   const code = e?.code;
-  if (code === 190 || code === 102) return "The Meta access key has expired or isn't valid. Paste a new one in Settings.";
+  if (code === 190 || code === 102) return "The Meta access key has expired or isn't valid. Paste a new one in Settings > Integrations.";
   if (code === 10 || code === 294 || (code !== undefined && code >= 200 && code <= 299)) return "The Meta access key isn't allowed to read this ad account. It needs the ads_read permission.";
   if (code === 4 || code === 17 || code === 32 || code === 613 || (code !== undefined && code >= 80000 && code <= 80014)) return "Meta is limiting requests for now. The next hourly sync will try again.";
   if (code === 100 && e?.error_subcode === 33) return "Meta can't find that ad account, or the key has no access to it. Check the ad account ID.";

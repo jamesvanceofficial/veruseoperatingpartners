@@ -151,10 +151,8 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     run: ["The owner wakes to a written brief.", "A short list of decisions is waiting on a yes.", "Nothing moves money until somebody approves it."],
     photos: {},
-    shots: {
-      hero: shot("etrax-today", 800, 485, "etrax · Today", "etrax Today screen with the agent's morning brief and the list of checks it handled automatically overnight"),
-      run: shot("etrax-approvals", 715, 345, "etrax · Waiting for your OK", "etrax panel reading that nothing here runs until someone presses Approve, beside the time of the last overnight run"),
-    },
+    // Waiting for clean captures (Stage 64): the ones on file show a sync error and empty panels.
+    shots: {},
   },
   {
     slug: "verus-trading",

@@ -27,6 +27,9 @@ const PUBLIC_PATHS = [
   "/call",
   "/stop",
   "/answer",
+  // An outreach email's private link, and its unsubscribe link (Stage 64).
+  "/go",
+  "/unsubscribe",
   // Files under public/, which the matcher in proxy.ts doesn't skip.
   "/images",
   "/videos",

@@ -13,6 +13,8 @@ export type ContactInquiryInput = {
   timeline: string;
   /** Left out by the forms that don't ask. */
   answers?: Answers;
+  /** Where it came from, when it wasn't a form on the site: "outreach", "webhook", "api". */
+  source?: string;
 };
 
 /**
@@ -32,7 +34,7 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
       industry: input.answers ? industryFrom(input.answers) : null,
       website: input.answers?.website ?? null,
       employee_count_estimate: input.employeeCount,
-      source: "website",
+      source: input.source ?? "website",
       business_role: input.answers?.role ?? null,
       team_size: input.answers?.teamSize ?? null,
       notes: input.revenueRange ? `Revenue range (self-reported via Contact form): ${input.revenueRange}` : null,
@@ -60,13 +62,13 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
   const { error: opportunityError } = await admin.from("opportunities").insert({
     org_id: org.id,
     primary_contact_id: contact.id,
-    name: `${input.companyName} — Website Inquiry`,
+    name: input.source === "webhook" || input.source === "api" ? input.companyName : `${input.companyName} — Website Inquiry`,
     stage: "lead",
-    source: "website",
+    source: input.source ?? "website",
     pain_points: input.biggestProblem || null,
     business_goals: input.whatTheyWantBuilt || null,
     notes: input.timeline ? `Timeline: ${input.timeline}` : null,
-    next_action: "Follow up on website inquiry",
+    next_action: input.source === "webhook" || input.source === "api" ? "Follow up on this lead" : "Follow up on website inquiry",
   });
   if (opportunityError) throw opportunityError;
 

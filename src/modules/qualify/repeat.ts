@@ -72,7 +72,7 @@ export type Submission = {
 
 export const answersOf = (r: Pick<Submission, "business_role" | "team_size" | "business_type" | "business_type_other" | "website">): Answers => ({ role: r.business_role, teamSize: r.team_size, businessType: r.business_type, businessTypeOther: r.business_type_other, website: r.website });
 
-export type Form = { origin: "contact_form" | "quick_scan"; fullName: string; companyName: string; email: string; phone: string; answers: Answers; message: string; visitId: unknown };
+export type Form = { origin: "contact_form" | "quick_scan" | "webhook" | "api"; fullName: string; companyName: string; email: string; phone: string; answers: Answers; message: string; visitId: unknown };
 
 /** Keeps a repeat form with its lead, and fills in what we didn't know yet. Nothing already on file is replaced: anyone can type anyone's address into a form. */
 export async function attachForm(admin: SupabaseClient, lead: Lead, form: Form): Promise<Submission> {

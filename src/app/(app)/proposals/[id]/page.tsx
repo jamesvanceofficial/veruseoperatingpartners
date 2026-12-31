@@ -127,7 +127,7 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
       ) : null}
 
       {/* The same document the client opens, print rules included. */}
-      <div className="client-report overflow-hidden rounded-[20px] border border-[var(--hairline-strong)]">
+      <div className="client-report print-doc overflow-hidden rounded-[20px] border border-[var(--hairline-strong)]">
         <ProposalDocument
           proposal={proposal}
           preparedByName={preparedByName}

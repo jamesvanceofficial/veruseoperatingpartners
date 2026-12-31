@@ -20,5 +20,12 @@ export function toRows(catalog: Catalog, counts: Tally, days: string): Row[] {
   }));
 }
 
+/** Outreach as a row of its own beside the ad campaigns, opened up by its campaigns. None until someone came from it. */
+export function outreachRows(counts: Tally): Row[] {
+  if (!counts.outreach.visitors && !counts.outreach.leads) return [];
+  const children = [...counts.by].filter(([key]) => key.startsWith("outreach:")).map(([key, c]) => ({ key, name: key.slice("outreach:".length), status: null, counts: c }));
+  return [{ key: "outreach", name: "Outreach", status: null, counts: counts.outreach, children }];
+}
+
 /** Only the branches that brought in a lead. */
 export const withLeads = (rows: Row[]): Row[] => rows.filter((r) => r.counts.leads > 0).map((r) => (r.children ? { ...r, children: withLeads(r.children) } : r));

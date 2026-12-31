@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/ui/Button";
@@ -16,7 +17,6 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
   const router = useRouter();
   const [busy, setBusy] = useState<"save" | "test" | null>(null);
   const [message, setMessage] = useState<Message>(null);
-  const [key, setKey] = useState("");
 
   async function send(url: string, init: RequestInit): Promise<{ ok: boolean; body: { data?: Record<string, unknown>; error?: string } | null }> {
     const res = await fetch(url, init).catch(() => null);
@@ -33,17 +33,13 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         meta_ad_account_id: form.get("meta_ad_account_id"),
-        meta_access_key: key,
         watch_spend_dollars: form.get("watch_spend_dollars"),
         watch_booking_hours: form.get("watch_booking_hours"),
         campaigns: campaigns.length ? form.getAll("campaigns") : null,
       }),
     });
     setMessage(ok ? { ok: true, text: body?.data?.syncing ? "Saved. Copying the ad figures now. This can take a few minutes the first time." : "Saved." } : { ok: false, text: body?.error ?? "That didn't save. Check your connection and try again." });
-    if (ok) {
-      setKey("");
-      router.refresh();
-    }
+    if (ok) router.refresh();
     setBusy(null);
   }
 
@@ -67,12 +63,12 @@ export function MarketingSettingsForm({ settings, campaigns, lastSync, lastError
             <Input id="meta_ad_account_id" name="meta_ad_account_id" inputMode="numeric" autoComplete="off" required defaultValue={settings.meta_ad_account_id} />
           </FormField>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="meta_access_key" className="section-label">
-              Meta access key
-            </label>
-            <Input id="meta_access_key" type="password" autoComplete="new-password" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder={settings.meta_key_saved_at ? "Saved. Paste a new key to replace it" : "Paste the key here"} />
-            <p className="text-[13px] text-[var(--muted)]">
-              {settings.meta_key_saved_at ? <>A key was saved <LocalTime value={settings.meta_key_saved_at} />. It is never shown again.</> : "Needs the ads_read permission. Once saved, it is never shown again."}
+            <span className="section-label">Meta access key</span>
+            <p className="text-[14px] text-[var(--text)]">
+              {settings.meta_key_saved_at ? <>A key was saved <LocalTime value={settings.meta_key_saved_at} />.</> : "No key is saved yet."}{" "}
+              <Link href="/settings/integrations?tab=connections" className="text-link">
+                {settings.meta_key_saved_at ? "Replace it in Integrations" : "Add it in Integrations"}
+              </Link>
             </p>
           </div>
         </div>

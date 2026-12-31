@@ -5,7 +5,8 @@ import { CASE_STUDIES, type CaseShot } from "@/modules/marketing/caseStudies";
 import { PLATFORMS } from "@/modules/marketing/home/platforms";
 
 export const MAX_PLATFORMS = 3;
-export const PLATFORM_CHOICES = PLATFORMS.map((p) => ({ slug: p.slug, name: p.name }));
+/** Only the ones with a screen to show: ticking one that would print nothing helps nobody. */
+export const PLATFORM_CHOICES = PLATFORMS.filter((p) => CASE_STUDIES.find((c) => c.slug === p.slug)?.shots.hero).map((p) => ({ slug: p.slug, name: p.name }));
 export const isPlatform = (slug: unknown): slug is string => PLATFORMS.some((p) => p.slug === slug);
 
 export type PlatformProof = { slug: string; name: string; line: string; shot: CaseShot };

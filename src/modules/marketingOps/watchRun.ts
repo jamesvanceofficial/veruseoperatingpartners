@@ -1,8 +1,7 @@
 // Server-only. Runs the watch-list rules, then opens, emails and clears flags.
-import { Resend } from "resend";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
-import { adminContact, senderAddress } from "@/modules/automation/email";
+import { notifyOwner } from "@/modules/automation/email";
 import { getAutomationSettings } from "@/modules/automation/settings";
 import { renderEmail } from "@/modules/automation/templates";
 import { dateIn } from "@/modules/automation/time";
@@ -102,14 +101,7 @@ async function emailNew(admin: SupabaseClient, now: Date): Promise<void> {
 }
 
 async function send(admin: SupabaseClient, flag: { id: string; title: string; detail: string }): Promise<string | null> {
-  const [to, from, apiKey] = [(await adminContact(admin)).email, senderAddress(), process.env.RESEND_API_KEY];
-  if (!to || !from || !apiKey) return "Email is not set up on the server";
-  const subject = `Watch list: ${flag.title}`.replace(/[\r\n]+/g, " ").slice(0, 200);
+  const subject = `Watch list: ${flag.title}`;
   const { html, text } = renderEmail({ subject, body: [`${flag.title}.`, flag.detail], button: { label: "Open Marketing", url: `${SITE_URL}/marketing` } }, null);
-  try {
-    const { error } = await new Resend(apiKey).emails.send({ from: `"VERUS COMPASS" <${from}>`, to, subject, html, text }, { idempotencyKey: `marketing-flag-${flag.id}` });
-    return error?.message ?? null;
-  } catch (err) {
-    return err instanceof Error ? err.message : String(err);
-  }
+  return notifyOwner(admin, `marketing-flag-${flag.id}`, { subject, html, text });
 }

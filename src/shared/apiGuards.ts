@@ -58,3 +58,11 @@ export async function requireSession(): Promise<{ ok: true; userId: string; prof
 
   return { ok: true, userId: user.id, profile: profileResult.profile };
 }
+
+/** The owner's own controls (Stage 64): Integrations, and launching outreach. VERUS staff who aren't an admin are refused too. */
+export async function requireAdmin(): Promise<{ ok: true; userId: string; name: string } | { ok: false; response: NextResponse }> {
+  const guard = await requireSession();
+  if (!guard.ok) return guard;
+  if (guard.profile.role !== "verus_admin") return { ok: false, response: NextResponse.json({ error: "Only the VERUS admin can do this." }, { status: 403 }) };
+  return { ok: true, userId: guard.userId, name: guard.profile.full_name ?? guard.profile.email ?? "VERUS admin" };
+}

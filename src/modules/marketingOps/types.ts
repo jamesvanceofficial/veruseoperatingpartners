@@ -15,7 +15,7 @@ export type Step =
   | "proposal_accepted"
   | "client_won";
 
-export type Tags = { utmCampaign: string | null; utmContent: string | null; /** Our ad links carry the ad set here. */ utmTerm?: string | null };
+export type Tags = { /** Tells Outreach apart from the ads. */ utmSource?: string | null; utmCampaign: string | null; utmContent: string | null; /** Our ad links carry the ad set here. */ utmTerm?: string | null };
 
 export type ReportPerson = Tags & {
   id: string;
@@ -57,7 +57,7 @@ export type MarketingLead = {
   id: string;
   orgId: string;
   opportunityId: string | null;
-  origin: "contact_form" | "quick_scan" | "booking";
+  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api";
   name: string;
   company: string;
   email: string;
@@ -72,6 +72,8 @@ export type MarketingLead = {
   role: string | null;
   teamSize: string | null;
   requalifiedAt: string | null;
+  /** Added with an API key: nothing goes out automatically. */
+  quiet?: boolean;
   businessType: string | null;
   businessTypeOther: string | null;
   website: string | null;

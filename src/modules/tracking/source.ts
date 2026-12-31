@@ -13,7 +13,7 @@ const SEARCH_AND_SOCIAL: [RegExp, string][] = [
   [/(^|\.)(twitter\.com|x\.com|t\.co)$/, "X"],
 ];
 
-const UTM_NAMES: Record<string, string> = { google: "Google", bing: "Bing", facebook: "Facebook", fb: "Facebook", instagram: "Instagram", ig: "Instagram", linkedin: "LinkedIn", youtube: "YouTube", tiktok: "TikTok" };
+const UTM_NAMES: Record<string, string> = { google: "Google", bing: "Bing", facebook: "Facebook", fb: "Facebook", instagram: "Instagram", ig: "Instagram", linkedin: "LinkedIn", youtube: "YouTube", tiktok: "TikTok", outreach: "Outreach" };
 
 /** A utm tag as typed in a link. Anything that looks like an email address is dropped: no personal details in traffic data. */
 export function cleanTag(value: unknown): string | null {

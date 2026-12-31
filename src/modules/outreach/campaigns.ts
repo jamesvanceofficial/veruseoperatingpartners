@@ -1,0 +1,143 @@
+// Server-only. The campaigns: their emails, who is in them, and starting and stopping them.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { notifyOwner } from "@/modules/automation/email";
+import { SITE_URL } from "@/modules/marketing/siteUrl";
+import { knownAddresses } from "./importer";
+import { sendingLock, type OutreachProvider } from "./provider";
+import { fillIn, isDone, outreachFooter, stepProblem, stepsProblem } from "./rules";
+import { recordEvent } from "./state";
+import type { Campaign, Figures, Prospect, Step } from "./types";
+
+/** Safe to show as is. */
+export class OutreachError extends Error {}
+
+export async function getCampaign(db: SupabaseClient, id: string): Promise<{ campaign: Campaign; steps: Step[] } | null> {
+  const [{ data: campaign, error }, { data: steps, error: stepError }] = await Promise.all([db.from("outreach_campaigns").select("*").eq("id", id).maybeSingle(), db.from("outreach_steps").select("*").eq("campaign_id", id).order("number", { ascending: true })]);
+  if (error ?? stepError) throw error ?? stepError;
+  return campaign ? { campaign: campaign as Campaign, steps: (steps ?? []) as Step[] } : null;
+}
+
+export async function listCampaigns(db: SupabaseClient): Promise<Campaign[]> {
+  const { data, error } = await db.from("outreach_campaigns").select("*").order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Campaign[];
+}
+
+export async function getFigures(db: SupabaseClient): Promise<Figures[]> {
+  const { data, error } = await db.rpc("fn_outreach_figures");
+  if (error) throw error;
+  return (data ?? []) as Figures[];
+}
+
+export async function saveSteps(admin: SupabaseClient, campaignId: string, input: { name?: string; steps: { number: number; day_offset: number; subject: string; body: string }[] }): Promise<void> {
+  const found = await getCampaign(admin, campaignId);
+  if (!found) throw new OutreachError("That campaign is no longer there. Reload the page.");
+  const merged = found.steps.map((s) => ({ ...s, ...input.steps.find((n) => n.number === s.number) }));
+  for (const s of merged) {
+    const problem = stepProblem(s);
+    if (problem) throw new OutreachError(`Email ${s.number}: ${problem}`);
+  }
+  const order = stepsProblem(merged);
+  if (order) throw new OutreachError(order);
+  if (input.name !== undefined) {
+    const name = input.name.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!name) throw new OutreachError("The campaign needs a name.");
+    const { error } = await admin.from("outreach_campaigns").update({ name }).eq("id", campaignId);
+    if (error) throw error;
+  }
+  for (const s of merged) {
+    const { error } = await admin.from("outreach_steps").update({ subject: s.subject.trim(), body: s.body.trim(), day_offset: s.day_offset, updated_at: new Date().toISOString() }).eq("id", s.id);
+    if (error) throw error;
+  }
+}
+
+/** Puts prospects in a campaign. Anyone who is in one already, has answered, or has become a lead or been stopped since, is left out, and counted by reason. */
+export async function enroll(admin: SupabaseClient, campaignId: string, who: { prospectIds: string[] } | { listId: string }): Promise<{ added: number; left: Record<string, number> }> {
+  if (!(await getCampaign(admin, campaignId))) throw new OutreachError("That campaign is no longer there. Reload the page.");
+  const people: Prospect[] = [];
+  if ("listId" in who) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await admin.from("outreach_prospects").select("*").eq("list_id", who.listId).order("id", { ascending: true }).range(from, from + 999);
+      if (error) throw error;
+      people.push(...((data ?? []) as Prospect[]));
+      if ((data ?? []).length < 1000) break;
+    }
+  } else
+    for (let i = 0; i < who.prospectIds.length; i += 200) {
+      const { data, error } = await admin.from("outreach_prospects").select("*").in("id", who.prospectIds.slice(i, i + 200));
+      if (error) throw error;
+      people.push(...((data ?? []) as Prospect[]));
+    }
+  if (!people.length) throw new OutreachError("There is nobody to add.");
+  const known = await knownAddresses(admin, people.map((p) => p.email));
+  const left: Record<string, number> = {};
+  const skip = (why: string) => (left[why] = (left[why] ?? 0) + 1);
+  let added = 0;
+  for (const p of people) {
+    const why = known.get(p.email);
+    if (isDone(p)) skip("already answered or stopped");
+    else if (why && why !== "prospect") skip("now a lead, client or contact, or on the stop list");
+    else {
+      const { error } = await admin.from("outreach_enrollments").insert({ campaign_id: campaignId, prospect_id: p.id });
+      if (error?.code === "23505") skip("already in a campaign, or was in this one before");
+      else if (error) throw error;
+      else {
+        added++;
+        await recordEvent(admin, p.id, campaignId, "enrolled");
+      }
+    }
+  }
+  return { added, left };
+}
+
+/** Takes someone out. If nothing was sent to them yet it is as if they were never in it. */
+export async function takeOut(admin: SupabaseClient, prospectId: string): Promise<void> {
+  const { data, error } = await admin.from("outreach_enrollments").select("id, campaign_id, first_sent_at").eq("prospect_id", prospectId).eq("status", "active").maybeSingle();
+  if (error) throw error;
+  if (!data) throw new OutreachError("They are not in a campaign any more. Reload the page.");
+  const { count } = await admin.from("outreach_messages").select("id", { count: "exact", head: true }).eq("enrollment_id", data.id);
+  const { error: outError } = count ? await admin.from("outreach_enrollments").update({ status: "stopped", stop_reason: "Taken out by staff" }).eq("id", data.id) : await admin.from("outreach_enrollments").delete().eq("id", data.id);
+  if (outError) throw outError;
+  await recordEvent(admin, prospectId, data.campaign_id as string, "removed");
+}
+
+/** Everything that keeps a campaign from launching or resuming, in words. Empty: it may. */
+export async function launchProblems(db: SupabaseClient, campaignId: string, provider: OutreachProvider | null): Promise<string[]> {
+  const found = await getCampaign(db, campaignId);
+  if (!found) return ["That campaign is no longer there."];
+  const { count, error } = await db.from("outreach_enrollments").select("id", { count: "exact", head: true }).eq("campaign_id", campaignId).eq("status", "active");
+  if (error) throw error;
+  const texts = found.steps.map((s) => ({ s, problem: stepProblem(s) })).find((x) => x.problem);
+  return [await sendingLock(provider), found.steps.length ? null : "It has no emails.", texts ? `Email ${texts.s.number}: ${texts.problem}` : stepsProblem(found.steps), count ? null : "Nobody is in it yet. Add prospects first."].filter((p): p is string => p !== null);
+}
+
+export async function setCampaign(admin: SupabaseClient, campaignId: string, action: "launch" | "pause" | "resume", by: string, provider: OutreachProvider | null): Promise<void> {
+  if (action !== "pause") {
+    const [problem] = await launchProblems(admin, campaignId, provider);
+    if (problem) throw new OutreachError(problem);
+  }
+  const at = new Date().toISOString();
+  const change = action === "pause" ? { status: "paused", pause_reason: "Paused by you", paused_at: at } : { status: "running", pause_reason: null, paused_at: null, ...(action === "launch" ? { launched_at: at, launched_by: by } : {}) };
+  const from = action === "launch" ? "draft" : action === "pause" ? "running" : "paused";
+  const { data, error } = await admin.from("outreach_campaigns").update(change).eq("id", campaignId).eq("status", from).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new OutreachError("The campaign changed in the meantime. Reload the page.");
+}
+
+/** What an email will look like. Without a prospect it shows the safe wording used when a name or company is missing. */
+export function previewOf(step: Pick<Step, "subject" | "body">, p: Pick<Prospect, "first_name" | "company"> | null): { subject: string; text: string } {
+  const who = p ?? { first_name: null, company: null };
+  return { subject: fillIn(step.subject, who, ""), text: fillIn(step.body.trim(), who, `${SITE_URL}/go/(their private link)`) + outreachFooter(`${SITE_URL}/unsubscribe/(their private link)`) };
+}
+
+/**
+ * "Send test to me": to the owner's own address and nobody else, from the main
+ * domain, like any other notice. The links in it are plain ones, so pressing
+ * them can't opt in or unsubscribe the prospect whose name it shows.
+ */
+export async function sendTest(admin: SupabaseClient, step: Pick<Step, "subject" | "body" | "number" | "id">, p: Pick<Prospect, "first_name" | "company"> | null): Promise<void> {
+  const who = p ?? { first_name: null, company: null };
+  const text = fillIn(step.body.trim(), who, `${SITE_URL}/scan`) + outreachFooter(`${SITE_URL}/unsubscribe/test`);
+  const failure = await notifyOwner(admin, `outreach-test-${step.id}-${Date.now()}`, { subject: `Test: ${fillIn(step.subject, who, "")}`, text }, "James Vance, VERUS Operating Partners");
+  if (failure) throw new OutreachError(`The test didn't go out. ${failure}`);
+}

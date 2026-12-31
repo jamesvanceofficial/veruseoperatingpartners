@@ -72,7 +72,8 @@ test("access: an impossible record id is not found", () => {
 test("menu: a client gets four entries, a login with no access gets none; empty sections sit last in one group", () => {
   for (const role of ["client_owner", "client_user"]) assert.deepEqual(navFor(role).map((e) => e.label), ["Home", "Projects", "Meetings", "Support"]);
   assert.deepEqual(navFor(null), []);
-  assert.equal(navFor("verus_staff"), NAV_REGISTRY);
+  assert.deepEqual(navFor("verus_admin"), NAV_REGISTRY);
+  assert.deepEqual(NAV_REGISTRY.filter((e) => !navFor("verus_staff").includes(e)).map((e) => e.key), ["integrations"]);
   const groups = NAV_REGISTRY.map((e) => e.group);
   assert.ok(groups.slice(groups.indexOf(NOT_BUILT_GROUP)).every((g) => g === NOT_BUILT_GROUP));
 });

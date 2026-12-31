@@ -115,7 +115,7 @@ test("document text: phases, weeks and steps", () => {
 
 test("work we've built: every default has a real screen and a line; an unknown one is left out", () => {
   const shown = platformProof(["rbl-safety", "etrax", "verus-trading", "gone"]);
-  assert.deepEqual(shown.map((p) => p.slug), ["rbl-safety", "etrax", "verus-trading"]);
+  assert.deepEqual(shown.map((p) => p.slug), ["rbl-safety", "verus-trading"], "etrax has no clean capture yet, so it is left out");
   assert.ok(shown.every((p) => p.line && p.shot.file));
 });
 

@@ -61,3 +61,10 @@ export const getViewer = cache(async (): Promise<{ staff: boolean; profile: Prof
 export async function requireStaffPage(): Promise<void> {
   if (!(await getViewer()).staff) notFound();
 }
+
+/** The owner only (verus_admin): other staff get "not found" as well. */
+export async function requireAdminPage(): Promise<Profile> {
+  const { profile } = await getViewer();
+  if (profile?.role !== "verus_admin") notFound();
+  return profile;
+}

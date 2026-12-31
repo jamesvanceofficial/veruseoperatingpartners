@@ -3,17 +3,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
-const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"] };
+const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"], outreach_prospects: ["email"], outreach_lists: ["name"] };
 /** Rules over more than one column. */
-const UNIQUE_TOGETHER: Record<string, string[]> = { client_payments: ["proposal_id", "number"] };
+const UNIQUE_TOGETHER: Record<string, string[]> = { client_payments: ["proposal_id", "number"], outreach_enrollments: ["campaign_id", "prospect_id"], outreach_messages: ["enrollment_id", "step"], inbound_calls: ["webhook_id", "dedupe_key"], webhook_deliveries: ["endpoint_id", "event_key"] };
 /** Column defaults the database fills in. */
-const DEFAULTS: Record<string, Row> = { automated_emails: { status: "queued", attempts: 0 }, proposals: { status: "draft", platforms: [] }, client_payments: { paid_on: null, paid_source: null, marked_at: null, stripe_charge_id: null, ignored_charge_ids: [] } };
+const DEFAULTS: Record<string, Row> = { automated_emails: { status: "queued", attempts: 0 }, proposals: { status: "draft", platforms: [] }, client_payments: { paid_on: null, paid_source: null, marked_at: null, stripe_charge_id: null, ignored_charge_ids: [] },
+  outreach_enrollments: { status: "active", stop_reason: null, next_step: 1, next_at: "2000-01-01T00:00:00.000Z", first_sent_at: null }, api_keys: { last_used_at: null, revoked_at: null }, webhook_deliveries: { status: "queued", attempts: 0, next_attempt_at: "2000-01-01T00:00:00.000Z" }, inbound_calls: { received_at: "2027-01-01T00:00:00.000Z" } };
 
 class Query {
   private filters: ((r: Row) => boolean)[] = [];
   private action: { kind: "select" | "update" | "delete" | "insert"; rows?: Row[]; ignore?: boolean; merge?: boolean } = { kind: "select" };
   private sorts: { key: string; up: boolean }[] = [];
   private max = Infinity;
+  private skip = 0;
   private one: "single" | "maybe" | null = null;
   private tables: Tables;
   private name: string;
@@ -35,6 +37,8 @@ class Query {
   /** No wildcards: our callers match a whole address, ignoring case. */
   ilike(k: string, v: string) { return this.where((r) => String(r[k] ?? "").toLowerCase() === v.replace(/\\(.)/g, "$1").toLowerCase()); }
   gte(k: string, v: string) { return this.where((r) => String(r[k]) >= v); }
+  contains(k: string, v: unknown[]) { return this.where((r) => v.every((x) => ((r[k] as unknown[]) ?? []).includes(x))); }
+  range(from: number, to: number) { this.skip = from; this.max = to - from + 1; return this; }
   not(k: string, op: string, v: unknown) {
     if (op !== "is") throw new Error(`testDb: not(${op})`);
     return this.where((r) => (r[k] ?? null) !== v);
@@ -53,7 +57,7 @@ class Query {
       hit = [];
       for (const v of this.action.rows!) {
         const together = UNIQUE_TOGETHER[this.name];
-        if (together && table.some((r) => together.every((k) => r[k] === v[k]))) {
+        if (together && table.some((r) => together.every((k) => v[k] != null && r[k] === v[k]))) {
           if (this.action.ignore) continue;
           return { data: null, error: { message: "duplicate key", code: "23505" }, count: 0 };
         }
@@ -72,14 +76,15 @@ class Query {
       if (this.action.kind === "delete") this.tables[this.name] = table.filter((r) => !hit.includes(r));
     }
     for (const { key, up } of [...this.sorts].reverse()) hit = [...hit].sort((a, b) => (String(a[key] ?? "") < String(b[key] ?? "") ? -1 : 1) * (up ? 1 : -1));
-    hit = hit.slice(0, this.max).map((r) => ({ ...r }));
+    hit = hit.slice(this.skip, this.skip + this.max).map((r) => ({ ...r }));
     if (this.one === "single" && hit.length !== 1) return { data: null, error: { message: `expected one ${this.name}, got ${hit.length}` }, count: 0 };
     return { data: this.one ? (hit[0] ?? null) : hit, error: null, count: hit.length };
   }
   then(ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) { return Promise.resolve().then(() => this.run()).then(ok, bad); }
 }
 
-export function testDb(tables: Tables): { db: SupabaseClient; tables: Tables } {
-  const db = { from: (name: string) => new Query(tables, name), rpc: async () => ({ data: null, error: null }) };
+type Rpc = (name: string, args: Row) => unknown;
+export function testDb(tables: Tables, rpc: Rpc = () => null): { db: SupabaseClient; tables: Tables } {
+  const db = { from: (name: string) => new Query(tables, name), rpc: async (name: string, args: Row) => ({ data: rpc(name, args), error: null }) };
   return { db: db as unknown as SupabaseClient, tables };
 }

@@ -5,6 +5,8 @@ export type NavEntry = {
   label: string;
   href: string;
   group: string;
+  /** The owner only (verus_admin). The page still checks for itself. */
+  adminOnly?: boolean;
 };
 
 /** Sections whose page is still an empty shell. They sit in one collapsed group at the bottom, for VERUS staff only. */
@@ -23,6 +25,7 @@ export const NAV_REGISTRY: NavEntry[] = [
   { key: "marketing-campaigns", label: "Campaigns", href: "/marketing/campaigns", group: "Marketing" },
   { key: "marketing-funnels", label: "Funnels", href: "/marketing/funnels", group: "Marketing" },
   { key: "marketing-leads", label: "Leads", href: "/marketing/leads", group: "Marketing" },
+  { key: "marketing-outreach", label: "Outreach", href: "/marketing/outreach", group: "Marketing" },
   { key: "marketing-traffic", label: "Traffic", href: "/marketing/traffic", group: "Marketing" },
   { key: "crm-pipeline", label: "CRM Pipeline", href: "/crm-pipeline", group: "Sales" },
   { key: "organizations", label: "Organizations", href: "/organizations", group: "Sales" },
@@ -35,6 +38,7 @@ export const NAV_REGISTRY: NavEntry[] = [
   { key: "subscriptions", label: "Subscriptions", href: "/subscriptions", group: "Clients" },
   { key: "support-tickets", label: "Support Tickets", href: "/support-tickets", group: "Clients" },
   { key: "settings", label: "Settings", href: "/settings", group: "Settings" },
+  { key: "integrations", label: "Integrations", href: "/settings/integrations", group: "Settings", adminOnly: true },
   { key: "website-funnel-builds", label: "Website & Funnel Builds", href: "/website-funnel-builds", group: NOT_BUILT_GROUP },
   { key: "client-health", label: "Client Health", href: "/client-health", group: NOT_BUILT_GROUP },
   { key: "sop-library", label: "SOP Library", href: "/sop-library", group: NOT_BUILT_GROUP },
@@ -52,7 +56,7 @@ const CLIENT_NAV: NavEntry[] = [
 
 /** A login with no role, or whose access was removed, gets no menu at all. */
 export function navFor(role: string | null | undefined): NavEntry[] {
-  return isVerusStaff(role) ? NAV_REGISTRY : role ? CLIENT_NAV : [];
+  return isVerusStaff(role) ? NAV_REGISTRY.filter((e) => !e.adminOnly || role === "verus_admin") : role ? CLIENT_NAV : [];
 }
 
 /** The one entry to mark for an address: the longest match, so /marketing/leads/123 lights Leads and not the Marketing overview. */

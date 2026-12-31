@@ -2511,6 +2511,60 @@ selectable; put them back in the default once a clean capture exists. W2D's
 Tickets. etrax, RBL Safety and VERUS Trading need the owner's login, so new
 captures of them come from the owner.
 
+## Outreach and Integrations (Stage 64)
+
+Supersedes older notes on where the Meta key is typed (now Integrations), and
+Stage 63 where it says etrax's picture is still shown: a platform with no clean
+picture has `image: null` and is shown without an empty frame.
+
+*Sending is locked, on purpose.* Resend's terms forbid cold outreach and can
+close the account that carries every other email, so the owner chose: build it
+all, connect a permitted email service later. `outreach/provider.ts` returns
+null; no outreach domain, DNS record or webhook exists. NEVER send outreach
+through Resend. To connect a service, write one `OutreachProvider` and return it
+there: launching, sending, replies, bounces and pausing already work against
+it, and `/api/hooks/outreach` starts existing. `sendingLock()` is asked before a
+launch and before every email.
+
+*Outreach* (`modules/outreach/`, `/marketing/outreach`): prospects live in their
+own tables, never in leads or the pipeline until they answer. `importer.ts` is
+the only way in (CSV, Apollo, webhook, API key); `rules.ts` (pure) holds who is
+left out, merge fields, the ramp, the send window and the pause rule.
+`state.ts` holds what ends a sequence; a new ending goes through `mark()`. The
+footer and unsubscribe link are added when an email is built, so they can't be
+edited away. No open tracking. example.com addresses import but are never sent
+to. Staff edit and enroll; only `verus_admin` launches, pauses and resumes.
+"Send test to me" uses the main domain and the owner's address only.
+
+*Links*: `/go/<token>/<email>` sets an httpOnly cookie and redirects to `/scan`
+with plain tags; opening it changes nothing. A form sent with the cookie is the
+opt-in, by the usual qualifying rules, source "Outreach". `/unsubscribe/<token>`
+acts by POST only.
+
+*Intake*: `qualify/intake.ts` `takeLead()` is the one path for the contact form,
+webhooks and API keys. `leads.quiet` (API keys) means nobody is ever emailed
+about that lead. Neither ever sends a Meta Lead event.
+
+*Integrations* (`modules/integrations/`, `/settings/integrations`, the owner
+only: `requireAdminPage()` / `asAdmin()` in `route.ts`, which every route uses).
+Its tables have RLS on and no policy. Secrets go through `secretBox.ts`, are
+shown once or never, and come back as the last four characters; put errors
+through `withoutSecrets()`. The key comes from `SUPABASE_SECRET_KEY`: changing
+that means saving every secret again. Every change calls `audit()`.
+- Calls to an address someone typed go only through `callOut()`: https, public
+  addresses, no redirects.
+- Webhooks out: the database queues them (`fn_webhook_events` trigger; "payment
+  due" from the job). A new event needs the trigger and `events.ts`. Signed the
+  Standard Webhooks way, six retries, off after 20 failures in a row.
+- `operations.ts` is the one list behind the REST API (`/api/v1`), the MCP tools
+  (`/api/mcp`, protocol 2026-07-28 plus the older handshake) and their
+  documentation. Nothing in it may send email, launch, delete, touch Stripe or
+  Meta, or return a private link or token.
+- Outside MCP servers are only called by their Test button.
+
+*Jobs*: webhooks every minute, outreach every two, started in
+`instrumentation.ts`. *Tests*: `outreach.test.ts`, `integrations.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3033,5 +3087,13 @@ other table below is still staff-write-only, no exceptions.
   policy; cascades with its proposal and company), `deposit_percent`,
   `payment_count`, `monthly_payment_link`, `valid_until` and `platforms` on
   `proposals`, and the payment settings on `automation_settings`.
+- Stage 64, migration `0074`: `integration_connections`, `integration_audit`,
+  `webhook_endpoints`, `webhook_deliveries`, `inbound_webhooks`, `inbound_calls`,
+  `api_keys` (**RLS on, no policy at all**: server only), and `outreach_settings`
+  (one row), `outreach_lists`, `outreach_imports`, `outreach_prospects`,
+  `outreach_campaigns`, `outreach_steps`, `outreach_enrollments`,
+  `outreach_messages`, `outreach_events` (staff-only read, no write policy). Also
+  `leads.quiet`, two more origins, two more stop reasons, and new versions of the
+  marketing functions.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

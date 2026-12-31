@@ -3,6 +3,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { bookCall, BookingError } from "@/modules/automation/booking";
 import { deliverEmail } from "@/modules/automation/email";
 import { tooMany } from "@/modules/automation/rateLimit";
+import { readRefQuietly } from "@/modules/outreach/state";
 import { isTimeZone } from "@/modules/automation/time";
 
 /** Stage 50 — books a call from /book, /book/<token> or the thank-you page. */
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       phone,
       visitId: body.visitId,
       page: body.page,
+      ref: await readRefQuietly(admin, request),
     });
     after(async () => {
       for (const id of emails) await deliverEmail(admin, id);

@@ -35,6 +35,6 @@ export async function readMetaKey(admin: SupabaseClient): Promise<string | null>
     return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
   } catch {
     // The server's own secret changed since it was saved.
-    throw new Error("The saved access key can't be read any more. Paste it again in Settings.");
+    throw new Error("The saved access key can't be read any more. Paste it again in Settings > Integrations.");
   }
 }

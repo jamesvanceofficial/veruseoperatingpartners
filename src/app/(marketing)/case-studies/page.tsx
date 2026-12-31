@@ -26,17 +26,14 @@ export default function CaseStudiesPage() {
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {CASE_STUDIES.map((cs) => {
             const platform = PLATFORMS.find((p) => p.slug === cs.slug)!;
+            const picture = hasVideo(cs.slug) ? `/videos/platforms/${cs.slug}.jpg` : platform.image;
             return (
               <li key={cs.slug} id={cs.slug}>
                 <Link href={cs.path} className="link-card flex h-full flex-col overflow-hidden rounded-[20px] border border-[var(--hairline)] bg-[var(--surface)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={hasVideo(cs.slug) ? `/videos/platforms/${cs.slug}.jpg` : platform.image}
-                    alt={platform.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-[16/10] w-full bg-[#08090b] object-cover object-left-top"
-                  />
+                  {picture ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={picture} alt={platform.alt} loading="lazy" decoding="async" className="aspect-[16/10] w-full bg-[#08090b] object-cover object-left-top" />
+                  ) : null}
                   <span className="flex flex-1 flex-col gap-3 p-6 sm:p-7">
                     <h3 className="text-[27px] leading-[1.08] text-[var(--text)]">{cs.client}</h3>
                     <span className="text-[16px] leading-relaxed text-[var(--muted)]">{cs.summary}</span>

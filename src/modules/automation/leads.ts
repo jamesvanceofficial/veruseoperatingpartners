@@ -14,7 +14,8 @@ export type Lead = {
   org_id: string;
   contact_id: string | null;
   opportunity_id: string | null;
-  origin: "contact_form" | "quick_scan" | "booking";
+  /** webhook and api (Stage 64): sent by another system, or added with an API key. */
+  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api";
   full_name: string;
   email: string;
   company_name: string;
@@ -44,6 +45,8 @@ export type Lead = {
   phone_key: string | null;
   review_reason: string | null;
   reviewed_at: string | null;
+  /** Stage 64. Added with an API key: nothing is ever sent to them, or about them, automatically. */
+  quiet?: boolean;
 };
 
 export const bookUrl = (lead: Pick<Lead, "booking_token">) => `${SITE_URL}/book/${lead.booking_token}`;
@@ -76,7 +79,7 @@ async function firstTouch(admin: SupabaseClient, visitId: string | null) {
 /** Records the lead for an organization one of the public forms just created. The CRM records themselves are only read. */
 export async function captureLead(
   admin: SupabaseClient,
-  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null }
+  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null; /** Where they came from, when we know it better than their first visit does. */ touch?: Partial<Record<"first_source" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content", string | null>>; quiet?: boolean }
 ): Promise<Lead> {
   const answers = input.answers ?? NO_ANSWERS;
   const visitId = isUuid(input.visitId) ? input.visitId : null;
@@ -106,6 +109,8 @@ export async function captureLead(
       phone_key: phoneKey(input.phone),
       review_reason: input.reviewReason ?? null,
       ...touch,
+      ...(input.touch ? { utm_term: null, fbclid: null, ...input.touch } : {}),
+      ...(input.quiet ? { quiet: true } : {}),
       conversion_page: typeof input.page === "string" ? publicPath(input.page) : null,
     })
     .select("*")
@@ -167,8 +172,8 @@ export async function getLeadPhone(admin: SupabaseClient, lead: Lead): Promise<s
   return (data?.phone as string) || null;
 }
 
-/** Why an address gets no more follow-up: they asked, staff disqualified them, or their own answer about their role did. */
-export type StopReason = "asked" | "disqualified" | "role";
+/** Why an address gets no more follow-up: they asked, staff disqualified them, their own answer about their role did, or (from outreach) it bounced or reported us as spam. */
+export type StopReason = "asked" | "disqualified" | "role" | "bounced" | "complained";
 
 /** Ends follow-up, missed-call and proposal-reminder email to these addresses (see isStoppable). A stop the person asked for replaces any other reason, and nothing replaces it. */
 export async function stopAddresses(admin: SupabaseClient, emails: string[], reason: StopReason = "asked"): Promise<void> {
@@ -176,10 +181,14 @@ export async function stopAddresses(admin: SupabaseClient, emails: string[], rea
   if (!rows.length) return;
   const { error } = await admin.from("email_stops").upsert(rows, { onConflict: "email", ignoreDuplicates: reason !== "asked" });
   if (error) throw error;
+  if (reason !== "bounced" && reason !== "complained") return;
+  // These are for good, so one we set ourselves, and could lift again, gives way.
+  const { error: replaceError } = await admin.from("email_stops").update({ reason }).in("email", rows.map((r) => r.email)).in("reason", ["disqualified", "role"]);
+  if (replaceError) throw replaceError;
 }
 
-/** Lifts stops we set ourselves. One the person asked for always stays. */
-export async function liftStops(admin: SupabaseClient, emails: string[], reasons: Exclude<StopReason, "asked">[]): Promise<void> {
+/** Lifts stops we set ourselves. One the person asked for, or that a bounce or a spam report set, always stays. */
+export async function liftStops(admin: SupabaseClient, emails: string[], reasons: Extract<StopReason, "disqualified" | "role">[]): Promise<void> {
   const { error } = await admin.from("email_stops").delete().in("email", emails.map(normalizeEmail)).in("reason", reasons);
   if (error) throw error;
 }
@@ -216,7 +225,7 @@ export const followUpStart = (lead: Pick<Lead, "created_at" | "requalified_at">)
  * leaves Lead and Assessment finished (won, lost, parked, or being worked).
  */
 export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise<boolean> {
-  if (!lead.opportunity_id || isUnsorted(lead) || needsReview(lead)) return false;
+  if (!lead.opportunity_id || lead.quiet || isUnsorted(lead) || needsReview(lead)) return false;
   const [opportunity, newer, booked, stopped] = await Promise.all([
     admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle(),
     admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).gt("created_at", lead.created_at),

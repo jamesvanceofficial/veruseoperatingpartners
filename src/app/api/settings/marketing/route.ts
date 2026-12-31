@@ -2,16 +2,15 @@ import { after, NextResponse } from "next/server";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { runMarketingJob } from "@/modules/marketingOps/scheduler";
-import { saveMetaKey } from "@/modules/marketingOps/secret";
 import { getMarketingSettings, listCampaignChoices, parseMarketingSettings } from "@/modules/marketingOps/settings";
 
-/** Stage 54 — saves the Marketing settings, then syncs so the change shows without waiting for the hour. The access key goes in and never comes back out. */
+/** Stage 54 — saves the Marketing settings, then syncs so the change shows without waiting for the hour. The access key is saved under Settings > Integrations (Stage 64). */
 export async function PATCH(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;
   const parsed = parseMarketingSettings((await request.json().catch(() => null)) ?? {});
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const { accountId, spend, hours, key, ticked } = parsed.value;
+  const { accountId, spend, hours, ticked } = parsed.value;
 
   const admin = createAdminClient();
   try {
@@ -22,7 +21,6 @@ export async function PATCH(request: Request) {
       .update({ meta_ad_account_id: accountId, watch_spend_dollars: spend, watch_booking_hours: hours, ...(newAccount ? { meta_account_name: null, meta_currency: null, meta_time_zone: null } : {}) })
       .eq("id", 1);
     if (error) throw error;
-    if (key) await saveMetaKey(admin, key);
     if (ticked && !newAccount) {
       const chosen = new Set(ticked);
       for (const c of await listCampaignChoices(admin, accountId)) {
@@ -32,7 +30,7 @@ export async function PATCH(request: Request) {
       }
     }
     after(() => runMarketingJob("manual"));
-    return NextResponse.json({ data: { syncing: Boolean(key || before.meta_key_saved_at) } });
+    return NextResponse.json({ data: { syncing: Boolean(before.meta_key_saved_at) } });
   } catch (err) {
     console.error("[marketing] settings not saved:", (err as { message?: string })?.message ?? "unknown error");
     return NextResponse.json({ error: "The settings didn't save. Try again." }, { status: 500 });

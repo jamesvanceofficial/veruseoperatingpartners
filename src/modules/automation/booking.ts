@@ -6,6 +6,7 @@ import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { createMeeting } from "@/modules/meetings/data";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { advanceDealQuietly } from "@/modules/opportunities/stageTransition";
+import { optInQuietly, touchOf, type ProspectRef } from "@/modules/outreach/state";
 import { listDaysOff } from "./daysOff";
 import { adminContact, newToken, normalizeEmail, queueEmail, senderAddress } from "./email";
 import { buildInvite } from "./ics";
@@ -116,6 +117,8 @@ export type BookInput = {
   phone: string;
   visitId: unknown;
   page: unknown;
+  /** Stage 64: they came through an outreach email's private link. */
+  ref?: ProspectRef | null;
 };
 
 /** Books a call. Returns the booking and the emails to deliver once the visitor has their answer. */
@@ -152,9 +155,12 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
       biggestProblem: "",
       whatTheyWantBuilt: "",
       timeline: "",
+      ...(input.ref ? { source: "outreach" } : {}),
     });
-    lead = await captureLead(admin, { orgId: organizationId, origin: "booking", fullName: input.fullName, email: input.email, companyName: input.companyName, phone: input.phone, visitId: input.visitId, page: input.page });
+    lead = await captureLead(admin, { orgId: organizationId, origin: "booking", fullName: input.fullName, email: input.email, companyName: input.companyName, phone: input.phone, visitId: input.visitId, page: input.page, touch: input.ref ? touchOf(input.ref) : undefined });
   }
+
+  await optInQuietly(admin, input.ref ?? null, lead);
 
   const storedPhone = await getLeadPhone(admin, lead);
   const phone = input.phone || storedPhone;

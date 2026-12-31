@@ -1,0 +1,92 @@
+// Server-only. Stage 64: what happens to someone's details once they arrive,
+// the same whether they come from the contact form, another system's webhook
+// or an API key: is it someone we know, does staff have to look first, do
+// they qualify, who is told.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { captureLead, queueInstantReply, type Lead } from "@/modules/automation/leads";
+import { submitContactInquiry, type ContactInquiryInput } from "@/modules/marketing/data";
+import { notifyNewLead } from "@/modules/marketing/notify";
+import { sortLead } from "@/modules/opportunities/disqualify";
+import { STAGE_LABELS, type PipelineStage } from "@/modules/opportunities/labels";
+import { queueReviewAlert } from "@/modules/opportunities/review";
+import { optInQuietly, touchOf, type ProspectRef } from "@/modules/outreach/state";
+import { leadFacts } from "./leadFacts";
+import { adLineFor, attachForm, findRepeat, type Submission } from "./repeat";
+import { isQualified, type Answers } from "./rules";
+
+export type IntakeForm = Omit<ContactInquiryInput, "answers" | "source"> & { answers: Answers };
+export type IntakeFrom = {
+  origin: "contact_form" | "webhook" | "api";
+  /** This site's own address, for the link in the owner's alert. */
+  siteOrigin: string;
+  visitId?: unknown;
+  page?: unknown;
+  /** They came through an outreach email's private link. */
+  ref?: ProspectRef | null;
+  /** Shown as their source when it isn't a visit to the site. */
+  firstSource?: string;
+  /** Added with an API key: nobody gets an email, now or later. */
+  quiet?: boolean;
+};
+export type IntakeResult = {
+  /** Null only when the inquiry was saved but its lead record couldn't be. */
+  lead: Lead | null;
+  /** They already are a lead: the form was kept with it, and nothing on file was replaced. */
+  submission: Submission | null;
+  qualified: boolean | null;
+  review: boolean;
+  canBook: boolean;
+  /** Queued, for the caller to deliver once it has answered. */
+  emailId: string | null;
+};
+
+export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: IntakeFrom): Promise<IntakeResult> {
+  const { answers } = form;
+  const qualified = isQualified(answers.role);
+  const repeat = await findRepeat(admin, { email: form.email, phone: form.phone, role: answers.role });
+
+  if (repeat.decision === "attach") {
+    const message = [form.biggestProblem && `Slowing them down: ${form.biggestProblem}`, form.whatTheyWantBuilt && `Wants built: ${form.whatTheyWantBuilt}`, form.revenueRange && `Revenue range: ${form.revenueRange}`, form.timeline && `Timeline: ${form.timeline}`].filter(Boolean).join("\n");
+    const submission = await attachForm(admin, repeat.lead, { origin: from.origin, fullName: form.fullName, companyName: form.companyName, email: form.email, phone: form.phone, answers, message, visitId: from.visitId });
+    await optInQuietly(admin, from.ref ?? null, repeat.lead);
+    const canBook = qualified !== false && repeat.state === "live";
+    if (canBook && !from.quiet) await notifyNewLead(form, `${from.siteOrigin}/organizations/${repeat.lead.org_id}`, await adLineFor(admin, repeat.lead), { stage: STAGE_LABELS[repeat.stage as PipelineStage] ?? null });
+    return { lead: repeat.lead, submission, qualified, review: false, canBook, emailId: null };
+  }
+
+  const { organizationId } = await submitContactInquiry(admin, { ...form, ...(from.ref ? { source: "outreach" } : from.origin === "contact_form" ? {} : { source: from.origin }) });
+  // Stage 50 — the lead record and the automatic reply. The inquiry is already saved, so a problem here never reaches the visitor.
+  let lead: Lead | null = null;
+  try {
+    lead = await captureLead(admin, {
+      orgId: organizationId,
+      origin: from.origin,
+      fullName: form.fullName,
+      email: form.email,
+      companyName: form.companyName,
+      phone: form.phone,
+      visitId: from.visitId,
+      page: from.page,
+      answers,
+      reviewReason: repeat.reviewReason,
+      quiet: from.quiet,
+      touch: from.ref ? touchOf(from.ref) : from.firstSource ? { first_source: from.firstSource } : undefined,
+    });
+  } catch (err) {
+    console.error("[automation] contact lead not captured:", err instanceof Error ? err.message : JSON.stringify(err));
+  }
+  await optInQuietly(admin, from.ref ?? null, lead);
+  const review = repeat.decision === "review";
+  // Not qualified: saved and sorted, with no alert and no email. Waiting for review: one alert, and nothing to them.
+  if (!from.quiet && qualified !== false && !(review && lead)) await notifyNewLead(form, `${from.siteOrigin}/organizations/${organizationId}`, await adLineFor(admin, lead));
+  let emailId: string | null = null;
+  if (lead) {
+    try {
+      emailId = from.quiet || qualified === false ? null : review ? await queueReviewAlert(admin, lead, leadFacts(form, await adLineFor(admin, lead))) : await queueInstantReply(admin, lead);
+      await sortLead(admin, lead);
+    } catch (err) {
+      console.error("[automation] contact lead not finished:", err instanceof Error ? err.message : JSON.stringify(err));
+    }
+  }
+  return { lead, submission: null, qualified, review, canBook: qualified !== false && !review, emailId };
+}

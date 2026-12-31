@@ -256,3 +256,24 @@ export async function listOpenEmails(admin: SupabaseClient): Promise<OpenEmail[]
 export async function dropEmail(admin: SupabaseClient, id: string, reason: string): Promise<void> {
   await admin.from("automated_emails").update({ status: "stopped", error: reason }).eq("id", id).in("status", ["queued", "failed"]);
 }
+
+/**
+ * A notice to the owner that belongs to no company, so it has no row in
+ * automated_emails: the watch list, an integration that broke, an outreach
+ * reply or test. It can only ever go to the owner's own address. The key makes
+ * a repeat of the same notice within a day arrive once. Returns what went
+ * wrong, or null when it was sent.
+ */
+export async function notifyOwner(admin: SupabaseClient, key: string, message: { subject: string; text: string; html?: string }, fromName = "VERUS COMPASS"): Promise<string | null> {
+  const [to, from, apiKey] = [(await adminContact(admin)).email, senderAddress(), process.env.RESEND_API_KEY];
+  if (!to || !from || !apiKey) return "Email is not set up on the server";
+  try {
+    const { error } = await new Resend(apiKey).emails.send(
+      { from: `"${fromName}" <${from}>`, to, subject: message.subject.replace(/[\r\n]+/g, " ").slice(0, 200), text: message.text, ...(message.html ? { html: message.html } : {}) },
+      { idempotencyKey: key.slice(0, 256) }
+    );
+    return error?.message ?? null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}

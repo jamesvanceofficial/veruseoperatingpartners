@@ -9,6 +9,8 @@ import { dateIn } from "@/modules/automation/time";
 import { getAutomationSettings, type AutomationSettings } from "@/modules/automation/settings";
 import { getSyncState, type SyncState } from "@/modules/marketingOps/data";
 import { getMarketingSettings, listCampaignChoices, type CampaignChoice, type MarketingSettings } from "@/modules/marketingOps/settings";
+import { getOutreachSettings, type OutreachLimits } from "@/modules/outreach/settings";
+import { OutreachSettingsForm } from "@/modules/outreach/ui/OutreachSettingsForm";
 import { MarketingSettingsForm } from "@/modules/marketingOps/ui/MarketingSettingsForm";
 
 export default async function SettingsPage() {
@@ -41,11 +43,22 @@ export default async function SettingsPage() {
     }
   }
 
+  // Stage 64 — the owner's own: how fast outreach may go, and when it stops itself.
+  let outreach: OutreachLimits | null = null;
+  if (profileResult.status === "ok" && profileResult.profile.role === "verus_admin") {
+    try {
+      outreach = await getOutreachSettings(await createServerSupabase());
+    } catch {
+      // The Stage 64 migration hasn't been run: the rest of Settings still works.
+    }
+  }
+
   return (
     <PageShell title="Settings" subtitle="Email, calls, proposals and Facebook ads.">
       {automation ? <AutomationSettingsForm settings={automation} /> : null}
       {automation ? <DaysOffPanel days={daysOff} /> : null}
       {marketing ? <MarketingSettingsForm settings={marketing.settings} campaigns={marketing.campaigns} lastSync={marketing.sync.lastSuccessAt} lastError={marketing.sync.lastError} /> : null}
+      {outreach ? <OutreachSettingsForm settings={outreach} /> : null}
     </PageShell>
   );
 }

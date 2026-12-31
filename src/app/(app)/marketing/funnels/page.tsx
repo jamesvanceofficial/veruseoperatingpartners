@@ -1,5 +1,5 @@
 import { getBands, getQuestionsForType } from "@/modules/assessments/data";
-import { buildCatalog, filterReport } from "@/modules/marketingOps/attribution";
+import { buildCatalog, bySource, filterReport } from "@/modules/marketingOps/attribution";
 import { getReport } from "@/modules/marketingOps/data";
 import { percent } from "@/modules/marketingOps/format";
 import { countSteps, funnelRows, questionRows, resultStats } from "@/modules/marketingOps/funnel";
@@ -31,7 +31,8 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
   const catalog = buildCatalog(all);
   const campaign = oneParam(ctx.params.campaign) ?? "";
   const ad = oneParam(ctx.params.ad) ?? "";
-  const report = filterReport(all, catalog, { campaign: campaign || null, ad: ad || null });
+  const source = ({ outreach: "outreach", ads: "ads" } as const)[oneParam(ctx.params.source) ?? ""] ?? null;
+  const report = filterReport(bySource(all, source, catalog), catalog, { campaign: campaign || null, ad: ad || null });
 
   const asked = questionRows(report.people, questions.length);
   const started = asked[0]?.reached ?? 0;
@@ -40,12 +41,13 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
   const mostWeak = Math.max(1, ...results.weakest.map((w) => w.count));
 
   return (
-    <Screen {...HEAD} period={ctx.period} keep={{ campaign, ad }}>
+    <Screen {...HEAD} period={ctx.period} keep={{ source: source ?? "", campaign, ad }}>
       <AutoSubmitFilters
         path={HEAD.path}
         keep={{ days: ctx.period }}
         clears={{ campaign: "ad" }}
         filters={[
+          { name: "source", label: "Source", all: "Every source", value: source ?? "", options: [{ value: "ads", label: "Facebook and other ads" }, { value: "outreach", label: "Outreach" }] },
           { name: "campaign", label: "Campaign", all: "Everyone, from ads or not", value: campaign, options: catalog.campaigns.map((c) => ({ value: c.id, label: c.name })) },
           { name: "ad", label: "Ad", all: "All ads", value: ad, options: catalog.ads.filter((a) => !campaign || a.campaignId === campaign).map((a) => ({ value: a.id, label: a.name })) },
         ]}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buildCatalog, matcher } from "@/modules/marketingOps/attribution";
+import { buildCatalog, isOutreach, matcher } from "@/modules/marketingOps/attribution";
 import { getReport, listLeads } from "@/modules/marketingOps/data";
 import { LEAD_FILTERS, nextAction, passesFilter } from "@/modules/marketingOps/leadStatus";
 import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
@@ -34,7 +34,7 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
   const show = LEAD_FILTERS.find((f) => f.key === oneParam(ctx.params.show))?.key ?? "";
   const ad = oneParam(ctx.params.ad) ?? "";
   const type = BUSINESS_TYPES.find((t) => t === oneParam(ctx.params.type)) ?? "";
-  const leads = data.leads.filter((l) => passesFilter(l, show) && (!ad || match(l)?.adId === ad) && (!type || l.businessType === type));
+  const leads = data.leads.filter((l) => passesFilter(l, show) && (!ad || (ad === "outreach" ? isOutreach(l) : match(l)?.adId === ad)) && (!type || l.businessType === type));
 
   return (
     <Screen {...HEAD} period={ctx.period} keep={{ show, ad, type }}>
@@ -47,7 +47,7 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
             </Link>
           ))}
         </nav>
-        <AutoSubmitFilters path={HEAD.path} keep={{ days: ctx.period, show }} filters={[{ name: "ad", label: "Ad", all: "Every source", value: ad, options: catalog.ads.map((a) => ({ value: a.id, label: a.name })) }, { name: "type", label: "Business type", all: "Every type", value: type, options: BUSINESS_TYPES.map((t) => ({ value: t, label: BUSINESS_TYPE_LABELS[t] })) }]} />
+        <AutoSubmitFilters path={HEAD.path} keep={{ days: ctx.period, show }} filters={[{ name: "ad", label: "Source", all: "Every source", value: ad, options: [{ value: "outreach", label: "Outreach" }, ...catalog.ads.map((a) => ({ value: a.id, label: a.name }))] }, { name: "type", label: "Business type", all: "Every type", value: type, options: BUSINESS_TYPES.map((t) => ({ value: t, label: BUSINESS_TYPE_LABELS[t] })) }]} />
       </div>
       {leads.length ? (
         <LeadList leads={leads} catalog={catalog} match={match} next={(l) => nextAction(l, ctx.automation, now)} />

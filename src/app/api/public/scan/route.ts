@@ -3,6 +3,7 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { deliverEmail } from "@/modules/automation/email";
 import { captureLead, getLeadByToken, getLeadPhone, needsReview, queueScanResult, type Lead } from "@/modules/automation/leads";
+import { optInQuietly, readRefQuietly, touchOf } from "@/modules/outreach/state";
 import { isTurnedAway, sortLead } from "@/modules/opportunities/disqualify";
 import { queueReviewAlert } from "@/modules/opportunities/review";
 import { leadFacts } from "@/modules/qualify/leadFacts";
@@ -83,6 +84,8 @@ export async function POST(request: Request) {
       again = await attachForm(admin, known, { origin: "quick_scan", fullName, companyName, email, phone, answers: qualifying, message: revenueRange ? `Revenue range: ${revenueRange}` : "", visitId: body?.visitId });
     }
     const review = repeat?.decision === "review";
+    // Stage 64 — they came through an outreach email.
+    const ref = await readRefQuietly(admin, request);
 
     const result = await submitQuickScan(admin, { fullName, email, phone, companyName, revenueRange, answers, qualifying }, known ? { orgId: known.org_id, opportunityId: known.opportunity_id } : undefined);
 
@@ -97,8 +100,9 @@ export async function POST(request: Request) {
       else {
         const { data: assessment, error } = await admin.from("assessments").select("org_id").eq("id", result.assessmentId).single();
         if (error) throw error;
-        lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, phone, visitId: body?.visitId, page: body?.page, answers: qualifying, reviewReason: repeat?.reviewReason });
+        lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, phone, visitId: body?.visitId, page: body?.page, answers: qualifying, reviewReason: repeat?.reviewReason, touch: ref ? touchOf(ref) : undefined });
       }
+      await optInQuietly(admin, ref, lead);
     } catch (err) {
       console.error("[automation] scan lead not captured:", err instanceof Error ? err.message : err);
     }

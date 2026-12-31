@@ -30,26 +30,26 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
   if (!report) return <Screen {...HEAD} period={ctx.period}><LoadFailed /></Screen>;
 
   const catalog = buildCatalog(report);
-  const { total: t, fromAds: a } = tally(report, catalog, ctx.range);
+  const { total: t, fromAds: a, outreach: o } = tally(report, catalog, ctx.range);
   const cur = ctx.settings.meta_currency;
   const meta = catalog.fromMeta;
   const none = "—";
   const of = (n: number, base: number, word: string) => (base > 0 ? `${percent(n / base)} of ${word}` : null);
 
   // Counts are everyone; `ads` says how many of them came from an ad.
-  const steps: { label: string; value: string; rate: string | null; ads?: number }[] = [
+  const steps: { label: string; value: string; rate: string | null; ads?: number; outreach?: number }[] = [
     { label: "Spent", value: meta ? money(t.spend, cur) : none, rate: null },
     { label: "Impressions", value: meta ? formatNumber(t.impressions) : none, rate: meta && t.impressions ? `${money((t.spend / t.impressions) * 1000, cur)} per 1,000` : null },
     { label: "Link clicks", value: meta ? formatNumber(t.linkClicks) : none, rate: meta ? of(t.linkClicks, t.impressions, "impressions") : null },
-    { label: "Visitors", value: formatNumber(t.visitors), rate: meta ? of(a.visitors, t.linkClicks, "link clicks") : null, ads: a.visitors },
-    { label: "Leads", value: formatNumber(t.leads), rate: of(t.leads, t.visitors, "visitors"), ads: a.leads },
-    { label: "Disqualified", value: formatNumber(t.disqualified), rate: of(t.disqualified, t.leads, "leads"), ads: a.disqualified },
-    { label: "Qualified leads", value: formatNumber(t.qualified), rate: of(t.qualified, t.leads, "leads"), ads: a.qualified },
-    { label: "Assessments finished", value: formatNumber(t.finished), rate: of(t.finished, t.leads, "leads"), ads: a.finished },
-    { label: "Calls booked", value: formatNumber(t.booked), rate: of(t.booked, t.finished, "finished"), ads: a.booked },
-    { label: "Calls held", value: formatNumber(t.held), rate: of(t.held, t.booked, "booked"), ads: a.held },
-    { label: "Proposals", value: formatNumber(t.proposals), rate: of(t.proposals, t.held, "held"), ads: a.proposals },
-    { label: "New clients", value: formatNumber(t.clients), rate: of(t.clients, t.proposals, "proposals"), ads: a.clients },
+    { label: "Visitors", value: formatNumber(t.visitors), rate: meta ? of(a.visitors, t.linkClicks, "link clicks") : null, ads: a.visitors, outreach: o.visitors },
+    { label: "Leads", value: formatNumber(t.leads), rate: of(t.leads, t.visitors, "visitors"), ads: a.leads, outreach: o.leads },
+    { label: "Disqualified", value: formatNumber(t.disqualified), rate: of(t.disqualified, t.leads, "leads"), ads: a.disqualified, outreach: o.disqualified },
+    { label: "Qualified leads", value: formatNumber(t.qualified), rate: of(t.qualified, t.leads, "leads"), ads: a.qualified, outreach: o.qualified },
+    { label: "Assessments finished", value: formatNumber(t.finished), rate: of(t.finished, t.leads, "leads"), ads: a.finished, outreach: o.finished },
+    { label: "Calls booked", value: formatNumber(t.booked), rate: of(t.booked, t.finished, "finished"), ads: a.booked, outreach: o.booked },
+    { label: "Calls held", value: formatNumber(t.held), rate: of(t.held, t.booked, "booked"), ads: a.held, outreach: o.held },
+    { label: "Proposals", value: formatNumber(t.proposals), rate: of(t.proposals, t.held, "held"), ads: a.proposals, outreach: o.proposals },
+    { label: "New clients", value: formatNumber(t.clients), rate: of(t.clients, t.proposals, "proposals"), ads: a.clients, outreach: o.clients },
     { label: "New monthly revenue", value: money(t.monthly, "USD"), rate: t.clients ? `${money(t.monthly / t.clients, "USD")} per client` : null },
   ];
   const costs: [string, number][] = [["click", t.linkClicks], ["lead, all leads", a.leads], ["qualified lead", a.qualified], ["finished assessment", a.finished], ["booked call", a.booked], ["held call", a.held], ["client", a.clients]];
@@ -59,7 +59,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
     <Screen {...HEAD} period={ctx.period}>
       <SyncStatus ctx={ctx} hasCampaigns={meta} />
 
-      <Panel title="Funnel" note={`Everyone who came to the site ${inPeriod(ctx.period)}. "From ads" is how many of them came from one of your ads or campaigns.`}>
+      <Panel title="Funnel" note={`Everyone who came to the site ${inPeriod(ctx.period)}. "From ads" is how many of them came from one of your ads or campaigns, "from outreach" from an outreach email.`}>
         <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:flex sm:gap-0 sm:overflow-x-auto sm:pb-3" tabIndex={0} aria-label="Funnel, left to right">
           {steps.map((s) => (
             <li key={s.label} className="flex min-w-0 flex-col gap-1 sm:min-w-[82px] sm:flex-1 sm:border-l sm:border-[var(--hairline)] sm:px-2 sm:first:border-0 sm:first:pl-0">
@@ -67,6 +67,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
               <span className="text-[28px] sm:text-[clamp(20px,1.7vw,28px)] font-bold leading-none tracking-[-0.03em] tabular-nums">{s.value}</span>
               <span className="text-[14px] leading-snug text-[var(--muted)]">{s.rate ?? " "}</span>
               {s.ads !== undefined ? <span className="text-[14px] leading-snug text-[var(--muted)]">{formatNumber(s.ads)} from ads</span> : null}
+              {s.outreach ? <span className="text-[14px] leading-snug text-[var(--muted)]">{formatNumber(s.outreach)} from outreach</span> : null}
             </li>
           ))}
         </ol>
