@@ -127,7 +127,7 @@ export async function finishAnswer(admin: SupabaseClient, id: string, byStaff: s
       );
     }
   } else {
-    await advanceDeal(admin, p.opportunity_id, "proposal_declined", byStaff);
+    await advanceDeal(admin, p.opportunity_id, "proposal_declined", byStaff, p.decline_reason?.trim() ? `they declined the proposal (${p.decline_reason.trim().slice(0, 200)})` : undefined);
     if (!byStaff) {
       emails.push(
         await queueEmail(admin, {

@@ -12,7 +12,7 @@ const EMAIL: Record<MissedEmail, string> = {
   off: "Missed-call emails are switched off in Settings, so they won't get one.",
   stopped: "They asked for no more follow-up email, so they won't get one.",
   rebooked: "They already have another call booked, so they won't get the missed-call email.",
-  moved_on: "Their deal has already moved to a later stage, so they won't get the missed-call email.",
+  moved_on: "They have already moved to a later stage, so they won't get the missed-call email.",
   none: "",
 };
 

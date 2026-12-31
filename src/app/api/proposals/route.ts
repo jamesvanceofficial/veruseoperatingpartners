@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const assessmentId = typeof body?.assessmentId === "string" ? body.assessmentId : "";
   const opportunityId = typeof body?.opportunityId === "string" ? body.opportunityId : "";
-  if (!assessmentId && !opportunityId) return NextResponse.json({ error: "A deal or an assessment is required." }, { status: 400 });
+  if (!assessmentId && !opportunityId) return NextResponse.json({ error: "Choose the business the proposal is for." }, { status: 400 });
 
   const admin = createAdminClient();
   try {

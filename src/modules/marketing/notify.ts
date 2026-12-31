@@ -28,7 +28,7 @@ export async function notifyNewLead(input: ContactInquiryInput, orgUrl: string, 
       subject,
       ...renderEmail({
         subject,
-        body: [again ? `This person is already a lead, so the new form was added to it.${again.stage ? ` Their deal is at ${again.stage}.` : ""}` : "A new lead from a form on the VERUS website."],
+        body: [again ? `This person is already a lead, so the new form was added to it.${again.stage ? ` Their stage is ${again.stage}.` : ""}` : "A new lead from a form on the VERUS website."],
         facts: [
           ...leadFacts({ ...input, answers: input.answers ?? NO_ANSWERS }, ad),
           ["Revenue range", input.revenueRange || "—"],

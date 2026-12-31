@@ -15,9 +15,14 @@ import { getMarketing30, getToday, listOverdueTickets, listRecentMoves, section 
 import { money, per } from "@/modules/marketingOps/format";
 import { STAGE_LABELS } from "@/modules/opportunities/labels";
 import { getPipelineStats } from "@/modules/opportunities/data";
-import { getDataQualityIssues, getStripeDashboardMetrics, listStripeSubscriptions } from "@/modules/stripe/data";
+import { getDataQualityIssues, getRecentSyncRuns, listStripeSubscriptions } from "@/modules/stripe/data";
 import { DataQualityBanner } from "@/modules/stripe/DataQualityBanner";
 import { StripeSyncButton } from "@/modules/stripe/StripeSyncButton";
+import { loadFinance, missedPayments, type Finance } from "@/modules/finance/data";
+import { lastMonths, monthLabel, monthTotals, splitRecurring } from "@/modules/finance/rules";
+import { ThreeWaySplit } from "@/modules/finance/ui/parts";
+import { createAdminClient } from "@/shared/supabase/admin";
+import { Table } from "@/shared/ui/Table";
 import { getOpenAndOverdueCounts } from "@/modules/support/data";
 
 type Db = Awaited<ReturnType<typeof createServerSupabase>>;
@@ -66,25 +71,26 @@ function ListCard({ title, empty, children }: { title: string; empty: React.Reac
 }
 
 export default async function DashboardPage() {
-  const { staff, clientOrgId } = await getViewer();
+  const { staff, clientOrgId, profile } = await getViewer();
   if (clientOrgId) return <ClientHome orgId={clientOrgId} />;
   if (!staff) return <PageShell title="No access" subtitle="This login can't see a company. If you think it should, reply to the last email you got from VERUS."><></></PageShell>;
   const supabase = await createServerSupabase();
   return (
     <div className="page-container flex flex-1 flex-col gap-10 py-7 sm:py-9">
       <PageHeading title="Dashboard" subtitle="What needs you today, and how the business is doing." />
-      <StaffDashboard supabase={supabase} />
+      <StaffDashboard supabase={supabase} owner={profile?.role === "verus_admin"} />
     </div>
   );
 }
 
-async function StaffDashboard({ supabase }: { supabase: Db }) {
-  const [today, pipeline, moves, marketing, mrr, subscriptions, issues, overdue, tickets, payments] = await Promise.all([
+async function StaffDashboard({ supabase, owner }: { supabase: Db; owner: boolean }) {
+  const [today, pipeline, moves, marketing, finance, syncs, subscriptions, issues, overdue, tickets, payments] = await Promise.all([
     section("today", getToday(supabase)),
     section("pipeline", getPipelineStats(supabase)),
     section("stage moves", listRecentMoves(supabase)),
     section("marketing", getMarketing30(supabase)),
-    section("revenue", getStripeDashboardMetrics(supabase)),
+    section("revenue", loadFinance(createAdminClient())),
+    section("Stripe syncs", getRecentSyncRuns(supabase, 1)),
     section("subscriptions", listStripeSubscriptions(supabase)),
     section("data quality", getDataQualityIssues(supabase)),
     section("overdue tickets", listOverdueTickets(supabase)),
@@ -94,12 +100,15 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
 
   const deals = pipeline?.byStage.reduce((n, s) => n + s.count, 0) ?? 0;
   const pastDue = subscriptions?.filter((s) => s.status === "past_due" || s.status === "unpaid") ?? [];
-  const stripeFailed = mrr?.lastSync?.status === "error" ? mrr.lastSync : null;
+  const stripeFailed = syncs?.[0]?.status === "error" ? syncs[0] : null;
   const metaFailed = marketing?.sync.lastError ? marketing.sync : null;
-  const unbilled = issues?.activeClientsWithoutStripe ?? [];
-  const attentionLoaded = subscriptions && overdue && payments && mrr && marketing && issues;
+  // Someone who pays another way isn't missing a Stripe subscription.
+  const paysOutside = new Set(finance?.recurring.filter((r) => r.source === "outside" && r.state !== "cancelled").map((r) => r.orgId));
+  const unbilled = (issues?.activeClientsWithoutStripe ?? []).filter((o) => !paysOutside.has(o.id));
+  const missed = finance ? missedPayments(finance) : [];
+  const attentionLoaded = subscriptions && overdue && payments && finance && syncs && marketing && issues;
   const hasIssues = Boolean(issues && (issues.unmatchedSubscriptions.length || issues.suspectedDuplicates.length));
-  const attention = pastDue.length + unbilled.length + (payments?.length ?? 0) + (overdue?.length ?? 0) + (stripeFailed ? 1 : 0) + (metaFailed ? 1 : 0);
+  const attention = pastDue.length + unbilled.length + missed.length + (payments?.length ?? 0) + (overdue?.length ?? 0) + (stripeFailed ? 1 : 0) + (metaFailed ? 1 : 0);
 
   return (
     <>
@@ -156,14 +165,14 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
         )}
       </Section>
 
-      <Section title="Pipeline" note={pipeline && deals ? `${formatCurrency(pipeline.totalValue)} in open deals, not counting lost ones.` : undefined}>
+      <Section title="Pipeline" note={pipeline && deals ? `${formatCurrency(pipeline.totalValue)} expected from open businesses, not counting Lost.` : undefined}>
         {!pipeline ? (
           <NotLoaded />
         ) : deals === 0 ? (
           <p className="flex flex-wrap items-center gap-4 text-[14px] text-[var(--muted)]">
-            No deals yet.
+            No businesses in the pipeline yet.
             <LinkButton href="/crm-pipeline/new" variant="secondary">
-              Add a deal
+              Add a business
             </LinkButton>
           </p>
         ) : (
@@ -172,14 +181,14 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
               {pipeline.byStage
                 .filter((s) => s.count > 0)
                 .map((s) => (
-                  <Row key={s.stage} href={`/crm-pipeline?stage=${s.stage}`} title={STAGE_LABELS[s.stage]} note={plural(s.count, "deal")} end={formatCurrency(s.value)} />
+                  <Row key={s.stage} href={`/crm-pipeline?stage=${s.stage}`} title={STAGE_LABELS[s.stage]} note={s.count === 1 ? "1 business" : `${s.count} businesses`} end={formatCurrency(s.value)} />
                 ))}
             </ListCard>
             <ListCard
               title="Moved in the last 7 days"
               empty={
                 <>
-                  No deal changed stage.{" "}
+                  No business changed stage.{" "}
                   <Link href="/crm-pipeline" className="text-link">
                     Open the pipeline
                   </Link>
@@ -187,7 +196,7 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
               }
             >
               {(moves ?? []).map((m) => (
-                <Row key={m.id} href={`/crm-pipeline/${m.opportunityId}`} title={m.name} note={m.from ? `${STAGE_LABELS[m.from]} to ${STAGE_LABELS[m.to]}` : `Started at ${STAGE_LABELS[m.to]}`} end={<LocalTime value={m.at} />} />
+                <Row key={m.id} href={`/organizations/${m.orgId}`} title={m.name} note={m.from ? `${STAGE_LABELS[m.from]} to ${STAGE_LABELS[m.to]}` : `Started at ${STAGE_LABELS[m.to]}`} end={<LocalTime value={m.at} />} />
               ))}
             </ListCard>
           </div>
@@ -226,14 +235,15 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
       <Section
         title="Revenue"
         note={
-          mrr ? (
+          finance ? (
             <>
-              Last synced: {mrr.lastSuccessfulSyncAt ? <LocalTime value={mrr.lastSuccessfulSyncAt} /> : "never"}
+              A trial is not counted as money until it pays. Stripe last read: {finance.lastSyncAt ? <LocalTime value={finance.lastSyncAt} /> : "never"}
             </>
           ) : undefined
         }
         actions={
           <>
+            {owner ? <LinkButton href="/finance">Open Finance</LinkButton> : null}
             <LinkButton href="/subscriptions/stripe" variant="secondary">
               Stripe Subscriptions
             </LinkButton>
@@ -241,7 +251,7 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
           </>
         }
       >
-        {mrr ? <Revenue mrr={mrr} /> : <NotLoaded />}
+        {finance ? <Revenue f={finance} owner={owner} /> : <NotLoaded />}
       </Section>
 
       <Section title="Attention">
@@ -261,6 +271,9 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
               {unbilled.map((o) => (
                 <Row key={o.id} href={`/organizations/${o.id}`} title={o.name} note="Active Client with no live Stripe subscription linked, so nothing is being billed." end={<Badge tone="yellow">No subscription</Badge>} />
               ))}
+              {missed.map((m) => (
+                <Row key={m.id} href={owner ? "/finance/clients#outside" : `/organizations/${m.orgId}`} title={m.name} note={`${monthLabel(m.month)} payment${owner ? `, ${formatMoney(m.amount)},` : ""} was missed`} end={<Badge tone="red">Payment missed</Badge>} />
+              ))}
               {(payments ?? []).map((p) => {
                 const late = p.dueDate < ownerToday();
                 return <Row key={p.id} href={`/proposals/${p.proposalId}`} title={p.company} note={`${p.label}, ${formatMoney(p.amount)}, ${late ? "was due" : "due"} ${formatDate(p.dueDate)}`} end={<Badge tone={late ? "red" : "yellow"}>{late ? "Payment overdue" : "Payment due"}</Badge>} />;
@@ -273,7 +286,7 @@ async function StaffDashboard({ supabase }: { supabase: Db }) {
             </ul>
           </Card>
         ) : null}
-        {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, clients without one, build payments due this week or late, overdue tickets or failed syncs.</p> : null}
+        {!attentionLoaded ? <NotLoaded /> : !attention && !hasIssues ? <p className="text-[14px] text-[var(--muted)]">Nothing needs attention: no past-due subscriptions, clients without one, missed payments, build payments due this week or late, overdue tickets or failed syncs.</p> : null}
       </Section>
 
       <SupportSection tickets={tickets} />
@@ -303,51 +316,25 @@ function SupportSection({ tickets }: { tickets: { open: number; overdue: number 
   );
 }
 
-function Revenue({ mrr }: { mrr: Awaited<ReturnType<typeof getStripeDashboardMetrics>> }) {
-  const scheduled = (s: { at: string; mrrAfter: number } | null) => (s ? ` Already scheduled: ${formatCurrency(s.mrrAfter)} from ${formatDate(s.at)}.` : "");
-  const { services } = mrr;
+/** The same figures as Finance: money by month, and recurring revenue as three numbers, in total and per business line. */
+function Revenue({ f, owner }: { f: Finance; owner: boolean }) {
+  const [before, now] = lastMonths(f.today, 2);
+  const href = owner ? "/finance/clients" : undefined;
   return (
-    <div className={`${GRID} md:grid-cols-3 xl:grid-cols-4`}>
-      <Stat label="Total monthly revenue" value={formatCurrency(mrr.totalMRR)} tone="accent" href="/subscriptions/stripe" info={`Products plus Clients plus Services, split line by line so nothing counts twice.${scheduled(mrr.totalScheduled)}`} />
-      <Stat
-        label="New this month"
-        value={formatCurrency(mrr.newMRRThisMonth)}
-        href="/subscriptions/stripe"
-        info={`${plural(mrr.newThisMonthCount, "Stripe subscription")} created this calendar month. The month starts at midnight Eastern time on the 1st.`}
-      />
-      <Stat
-        label="Products"
-        value={formatCurrency(mrr.productMRR)}
-        href="/subscriptions/stripe#products"
-        info={`${plural(mrr.productCount, "person")} who bought a product online for themselves, not tied to a client company (Verus Trading Bot). Service lines are left out.`.replace("persons", "people")}
-      />
-      <Stat
-        label="Clients"
-        value={formatCurrency(mrr.clientMRR)}
-        href="/subscriptions/stripe#clients"
-        info={`${plural(mrr.clientCount, "Stripe subscription")} belonging to a client company VERUS built for and supports. Platform lines only; service lines count in Services.${scheduled(mrr.clientScheduled)}`}
-      />
-      <Stat
-        label="Services"
-        value={formatCurrency(services.totalMRR)}
-        href="/subscriptions"
-        info={
-          `${plural(services.stripeLineCount, "Stripe line")} on products marked verus_category = service, ${formatCurrency(services.stripeMRR)}, plus ` +
-          `${plural(services.compassLineCount, "service line")} billed outside Stripe, ${formatCurrency(services.compassMRR)}.` +
-          (services.duplicates.length ? ` ${plural(services.duplicates.length, "suspected duplicate")} of a Stripe line left out.` : "")
-        }
-      />
-      <Stat
-        label="Active subscriptions"
-        value={mrr.activeCount}
-        href="/subscriptions/stripe"
-        info={`Every Stripe subscription with the status active${mrr.unmatchedCount ? `, including ${mrr.unmatchedCount} not linked to a company yet` : ""}.`}
-      />
-      <Stat
-        label="Upcoming renewals"
-        value={mrr.upcomingRenewals}
-        href="/subscriptions/stripe"
-        info={`Active subscriptions whose next invoice falls in the next 30 days, ${formatCurrency(mrr.upcomingRenewalsAmount)} in total.`}
+    <div className="flex flex-col gap-4">
+      <ThreeWaySplit split={splitRecurring(f.recurring)} href={href} />
+      <Table
+        label="Revenue by business line"
+        dense
+        rows={f.lines.map((l) => ({ id: l.id, name: l.name, split: splitRecurring(f.recurring, l.id), now: monthTotals(f.entries, now, l.id).received, before: monthTotals(f.entries, before, l.id).received }))}
+        columns={[
+          { key: "name", header: "Business line", render: (r) => r.name },
+          { key: "paying", header: "Paying now", align: "right", render: (r) => formatMoney(r.split.paying.monthly) },
+          { key: "trial", header: "In trial", align: "right", render: (r) => formatMoney(r.split.trial.monthly) },
+          { key: "due", header: "Past due", align: "right", render: (r) => formatMoney(r.split.past_due.monthly) },
+          { key: "now", header: `Received in ${monthLabel(now)}`, align: "right", render: (r) => formatMoney(r.now) },
+          { key: "before", header: `Received in ${monthLabel(before)}`, align: "right", render: (r) => formatMoney(r.before) },
+        ]}
       />
     </div>
   );

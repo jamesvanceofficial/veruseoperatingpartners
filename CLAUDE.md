@@ -2565,6 +2565,50 @@ that means saving every secret again. Every change calls `audit()`.
 *Jobs*: webhooks every minute, outreach every two, started in
 `instrumentation.ts`. *Tests*: `outreach.test.ts`, `integrations.test.ts`.
 
+## One page per business, Finance (Stage 65)
+
+Supersedes older notes on company tabs, the lead and deal pages, the dashboard's
+Revenue tiles (Stage 40), the CRM list, and the menu headings.
+
+*Words*: staff screens, emails to the owner, errors and the API never say "deal" or
+"opportunity": say the business name and its stage. Database names, `Opportunity*`
+code names and `/crm-pipeline` addresses did not change. A test scans for it.
+
+*Business page* (`/organizations/[id]`): the only page about a business. Its sections
+and their ids are `SECTIONS` in `organizations/tabs.ts`; link with `businessUrl()`. The
+old tabs, `/crm-pipeline/[id]` and `/marketing/leads/[id]` only redirect there. A
+business with several pipeline records shows `mainRecord()`. `nextStep()` (pure)
+picks the one line and button. Nothing new is offered for one that is Lost,
+disqualified or waiting for review, and `createProposalFromDeal()` refuses too.
+
+*Reasons*: `opportunity_stage_history.reason`/`automatic` hold why and whether a rule
+did it; `statusReason()` writes the sentence and `StatusNote` shows it with who and
+when. Every stage change passes `why` to `transitionStage()`. Changes by hand go
+through `moveByHand()`: Lost and Nurture need a reason, and a disqualified business
+is brought back only by Undo (a rule did it) or Requalify (a person did).
+
+*Finance* (`modules/finance/`, `/finance`, `verus_admin` only: `openFinance()` on pages,
+`asOwner()` in routes, tables with RLS on and no policy). `rules.ts` is pure: every
+movement of money is an `Entry` with a day and a business line, and every total is a
+sum of entries. `loadFinance()` is the one source, also for the dashboard, the paying
+column in Organizations and the payments on a business page; never add up money
+anywhere else. Rules that must hold:
+- Months are Eastern time, whatever the booking zone is.
+- Paying, in trial and past due are three numbers, never added together.
+- `stripe_payments` is one row per balance transaction, GET only, the whole history
+  re-read at each hourly sync. A payment counts on the day its invoice was paid; a
+  refund or dispute on the day it went back. Stripe's own account fees belong to no
+  customer and go with the clients line.
+- `paidOutsideStripe()` stops a scheduled payment and its Stripe payment both counting.
+- A bill counts from the day it is due. Nothing is estimated: unknown is a dash.
+- Meta spend is a cost by `meta_campaigns.line_id` (none set: the clients line).
+- Demo companies are left out.
+
+*Menu*: headings in the accent colour with a line between groups. `adminOnly` in
+`shared/nav.ts` hides an entry from staff.
+
+*Tests*: `modules/finance/finance.test.ts`, `modules/organizations/business.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3095,5 +3139,10 @@ other table below is still staff-write-only, no exceptions.
   `outreach_messages`, `outreach_events` (staff-only read, no write policy). Also
   `leads.quiet`, two more origins, two more stop reasons, and new versions of the
   marketing functions.
+- Stage 65, migration `0075`: `business_lines`, `stripe_payments`, `outside_clients`,
+  `outside_client_months`, `other_revenue`, `finance_costs`, `finance_dismissed_bills`
+  (**RLS on, no policy at all**: server only). Also `reason`/`automatic` on
+  `opportunity_stage_history`, `meta_campaigns.line_id` and
+  `stripe_subscriptions.ended_at`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

@@ -7,6 +7,7 @@ import { cn } from "@/shared/ui/cn";
 import { Badge } from "@/shared/ui/Badge";
 import { Select } from "@/shared/ui/FormField";
 import { formatCurrency, formatDate } from "@/shared/format";
+import { StatusNote } from "./StatusNote";
 import { PIPELINE_STAGES, STAGE_LABELS, STAGE_TONE, type PipelineStage } from "./labels";
 import type { OpportunityListRow } from "./types";
 
@@ -46,6 +47,13 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
     const moved = board[sourceStage].find((r) => r.id === id);
     if (!moved) return;
 
+    // Lost and Nurture always say why.
+    let reason = "";
+    if (targetStage === "lost" || targetStage === "nurture") {
+      reason = window.prompt(`Why does ${moved.orgName} go to ${STAGE_LABELS[targetStage]}?`)?.trim() ?? "";
+      if (!reason) return;
+    }
+
     const previousBoard = board;
     setBoard({
       ...board,
@@ -58,18 +66,18 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
       const res = await fetch(`/api/opportunities/${id}/stage`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stage: targetStage }),
+        body: JSON.stringify({ stage: targetStage, reason }),
       });
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
         setBoard(previousBoard);
-        setError(payload.error ?? "Could not move that opportunity.");
+        setError(payload.error ?? "That business wasn't moved.");
         return;
       }
       router.refresh();
     } catch {
       setBoard(previousBoard);
-      setError("Could not move that opportunity — check your connection.");
+      setError("That business wasn't moved. Check your connection and try again.");
     }
   }
 
@@ -115,11 +123,10 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
                           draggingId === card.id && "opacity-40"
                         )}
                       >
-                        <Link href={`/crm-pipeline/${card.id}`} draggable={false} className="text-[15px] font-semibold text-[var(--text)] hover:text-[var(--accent-text)]">
-                          {card.name}
+                        <Link href={`/organizations/${card.org_id}`} draggable={false} className="text-[15px] font-semibold text-[var(--text)] hover:text-[var(--accent-text)]">
+                          {card.orgName}
                         </Link>
-                        <p className="text-[12.5px] text-[var(--muted)]">{card.orgName}</p>
-                        {card.needsReview ? <span><Badge tone="yellow">Needs review</Badge></span> : null}
+                        {card.status ? <span className="flex flex-col items-start gap-1"><Badge tone={card.status.tone}>{card.status.label}</Badge><StatusNote status={card.status} /></span> : null}
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-tabular text-[14px] text-[var(--accent-text)]">{formatCurrency(card.expected_value)}</span>
                           {card.ownerName ? <span className="text-[12.5px] text-[var(--muted)]">{card.ownerName}</span> : null}
@@ -133,7 +140,7 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
                           </div>
                         ) : null}
                         {/* The way to move a card without dragging: phones, tablets and the keyboard. */}
-                        <Select aria-label={`Stage of ${card.name}`} value={card.stage} onChange={(e) => moveCard(card.id, e.target.value as PipelineStage)} className="mt-1">
+                        <Select aria-label={`Stage of ${card.orgName}`} value={card.stage} onChange={(e) => moveCard(card.id, e.target.value as PipelineStage)} className="mt-1">
                           {PIPELINE_STAGES.map((s) => (
                             <option key={s} value={s}>
                               {STAGE_LABELS[s]}
@@ -143,7 +150,7 @@ export function KanbanBoard({ rows, todayIso }: { rows: OpportunityListRow[]; to
                       </div>
                     );
                   })}
-                  {cards.length === 0 ? <p className="py-2 text-center text-[12.5px] text-[var(--muted)]">No deals</p> : null}
+                  {cards.length === 0 ? <p className="py-2 text-center text-[12.5px] text-[var(--muted)]">None</p> : null}
                 </div>
               </div>
             );

@@ -1,5 +1,7 @@
 // Reads for the Marketing screens. Everything here is staff-only by RLS, so
 // a client login gets nothing back even if a page forgot to check.
+import { listStatusReasons } from "@/modules/opportunities/data";
+import type { StatusReason } from "@/modules/opportunities/status";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MarketingLead, MarketingReport } from "./types";
 
@@ -67,4 +69,14 @@ export async function getSyncState(supabase: SupabaseClient): Promise<SyncState>
   const lastSuccessAt = (ok.data?.finished_at as string) ?? null;
   const failedSince = bad.data && (!lastSuccessAt || (bad.data.finished_at as string) > lastSuccessAt);
   return { lastSuccessAt, lastError: failedSince ? (bad.data!.error as string) : null, lastErrorAt: failedSince ? (bad.data!.finished_at as string) : null };
+}
+
+/** Why any of these leads is Lost, disqualified, in Nurture or waiting for review, by pipeline record. */
+export function listLeadReasons(supabase: SupabaseClient, leads: MarketingLead[]): Promise<Map<string, StatusReason>> {
+  const inPipeline = leads.filter((l): l is MarketingLead & { opportunityId: string } => Boolean(l.opportunityId));
+  return listStatusReasons(
+    supabase,
+    inPipeline.map((l) => ({ id: l.opportunityId, stage: l.stage, lost_reason: l.lostReason })),
+    new Map(inPipeline.flatMap((l) => (l.reviewReason ? [[l.opportunityId, { reason: l.reviewReason, at: l.createdAt }] as const] : [])))
+  );
 }

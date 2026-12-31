@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/FormField";
 
-/** One click opens the reason; saving it ends the lead, deal or company. Render it for staff only, and never on a client. */
+/** One click opens the reason; saving it ends the lead or business. Render it for staff only, and never on a client. */
 export function DisqualifyButton({ target }: { target: { leadId: string } | { opportunityId: string } | { orgId: string } }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -29,7 +29,7 @@ export function DisqualifyButton({ target }: { target: { leadId: string } | { op
   return (
     <form onSubmit={save} className="flex w-full max-w-xl flex-col gap-2">
       <label htmlFor="disqualify-reason" className="text-[14px] text-[var(--muted)]">
-        Why isn&apos;t this a fit? The deal goes to Lost, follow-up email stops, and the company becomes inactive.
+        Why isn&apos;t this a fit? It goes to Lost, follow-up email stops, and it leaves the list of active businesses.
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <Input id="disqualify-reason" name="reason" required maxLength={200} autoFocus placeholder="Short reason" className="min-w-0 flex-1" />

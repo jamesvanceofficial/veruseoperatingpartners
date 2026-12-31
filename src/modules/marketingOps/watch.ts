@@ -75,7 +75,7 @@ export function leadsNotBooked(leads: MarketingLead[], s: AutomationSettings, ho
         rule: "lead_not_booked" as const,
         leadId: l.id,
         title: `${l.name}, ${l.company} hasn't booked`,
-        detail: `They finished the assessment more than ${hours} hours ago and ${why}, so call them${l.phone ? ` on ${l.phone}` : ""} or move their deal to the stage it is really at.`,
+        detail: `They finished the assessment more than ${hours} hours ago and ${why}, so call them${l.phone ? ` on ${l.phone}` : ""} or move them to the stage they are really at.`,
       },
     ];
   });

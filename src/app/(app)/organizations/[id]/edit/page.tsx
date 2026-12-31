@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { requireStaffPage } from "@/shared/session";
@@ -14,5 +15,15 @@ export default async function EditOrganizationPage({ params }: { params: Promise
 
   const [staffOptions, orgOptions] = await Promise.all([listStaffProfiles(supabase), listOrgOptions(supabase, id)]);
 
-  return <OrganizationForm mode="edit" organization={org} staffOptions={staffOptions} orgOptions={orgOptions} />;
+  return (
+    <>
+      <div>
+        <Link href={`/organizations/${id}`} className="back-link">
+          ← {org.name}
+        </Link>
+        <h1 className="page-title">Edit business</h1>
+      </div>
+      <OrganizationForm mode="edit" organization={org} staffOptions={staffOptions} orgOptions={orgOptions} />
+    </>
+  );
 }

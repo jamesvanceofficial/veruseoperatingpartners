@@ -4,7 +4,7 @@ import { Card } from "@/shared/ui/Card";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
-import { listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
+import { getOrganizationById, listStaffProfiles, listOrgOptions } from "@/modules/organizations/data";
 import { getOpportunityById, listContactOptions } from "@/modules/opportunities/data";
 import { OpportunityForm } from "@/modules/opportunities/OpportunityForm";
 
@@ -14,6 +14,7 @@ export default async function EditOpportunityPage({ params }: { params: Promise<
   const supabase = await createServerSupabase();
   const opportunity = await getOpportunityById(supabase, id);
   if (!opportunity) notFound();
+  const org = await getOrganizationById(supabase, opportunity.org_id);
 
   const user = await getSessionUser();
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
@@ -21,9 +22,9 @@ export default async function EditOpportunityPage({ params }: { params: Promise<
 
   if (!canEdit) {
     return (
-      <PageShell title="Edit opportunity" subtitle={opportunity.name}>
+      <PageShell title="Edit pipeline details" subtitle={org?.name}>
         <Card>
-          <p className="text-[14px] text-[var(--muted)]">Only VERUS admins/staff can edit opportunities.</p>
+          <p className="text-[14px] text-[var(--muted)]">Only VERUS admins/staff can edit this.</p>
         </Card>
       </PageShell>
     );
@@ -36,7 +37,7 @@ export default async function EditOpportunityPage({ params }: { params: Promise<
   ]);
 
   return (
-    <PageShell title="Edit opportunity" subtitle={opportunity.name}>
+    <PageShell title="Edit pipeline details" subtitle={org?.name}>
       <OpportunityForm
         mode="edit"
         opportunity={opportunity}

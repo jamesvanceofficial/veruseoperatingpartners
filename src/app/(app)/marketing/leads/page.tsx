@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buildCatalog, isOutreach, matcher } from "@/modules/marketingOps/attribution";
-import { getReport, listLeads } from "@/modules/marketingOps/data";
+import { getReport, listLeadReasons, listLeads } from "@/modules/marketingOps/data";
 import { LEAD_FILTERS, nextAction, passesFilter } from "@/modules/marketingOps/leadStatus";
 import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
 import { inPeriod, oneParam } from "@/modules/marketingOps/period";
@@ -11,14 +11,15 @@ import { LoadFailed, Panel, Quiet, Screen, withQuery } from "@/modules/marketing
 import { BUSINESS_TYPE_LABELS, BUSINESS_TYPES } from "@/modules/qualify/rules";
 import { buttonClassName } from "@/shared/ui/buttonStyles";
 
-const HEAD = { title: "Leads", subtitle: "Everyone who came in through the website, where they came from, and what COMPASS does for them next. Choose a name for the call prep.", path: "/marketing/leads" };
+const HEAD = { title: "Leads", subtitle: "Everyone who came in through the website, where they came from, and what COMPASS does for them next. Choose a business to open its page.", path: "/marketing/leads" };
 
 async function load(searchParams: SearchParams) {
   const ctx = await loadMarketing(searchParams);
   const now = new Date().getTime();
   try {
     const [report, leads] = await Promise.all([getReport(ctx.supabase, ctx.range, ctx.timeZone), listLeads(ctx.supabase, ctx.range, ctx.timeZone)]);
-    return { ctx, now, data: { report, leads } };
+    const reasons = await listLeadReasons(ctx.supabase, leads);
+    return { ctx, now, data: { report, leads, reasons } };
   } catch (err) {
     logFailure("leads", err);
     return { ctx, now, data: null };
@@ -50,7 +51,7 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
         <AutoSubmitFilters path={HEAD.path} keep={{ days: ctx.period, show }} filters={[{ name: "ad", label: "Source", all: "Every source", value: ad, options: [{ value: "outreach", label: "Outreach" }, ...catalog.ads.map((a) => ({ value: a.id, label: a.name }))] }, { name: "type", label: "Business type", all: "Every type", value: type, options: BUSINESS_TYPES.map((t) => ({ value: t, label: BUSINESS_TYPE_LABELS[t] })) }]} />
       </div>
       {leads.length ? (
-        <LeadList leads={leads} catalog={catalog} match={match} next={(l) => nextAction(l, ctx.automation, now)} />
+        <LeadList leads={leads} catalog={catalog} match={match} reasons={data.reasons} next={(l) => nextAction(l, ctx.automation, now)} />
       ) : (
         <Panel title="No leads to show">
           <Quiet>{data.leads.length ? "No lead in this period matches these filters." : `No one has sent a form, finished the assessment or booked a call ${inPeriod(ctx.period)}.`}</Quiet>

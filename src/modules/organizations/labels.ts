@@ -14,7 +14,7 @@ export const ORG_TYPE_LABELS: Record<OrganizationType, string> = {
   former_client: "Former Client",
   referral_partner: "Referral Partner",
   vendor: "Vendor",
-  strategic_opportunity: "Strategic Opportunity",
+  strategic_opportunity: "Strategic Partner",
 };
 
 export const ORG_STATUSES = ["active", "inactive"] as const;

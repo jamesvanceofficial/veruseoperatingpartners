@@ -1,31 +1,32 @@
-export type OrgTab = { slug: string; label: string };
+/** The sections of a business page, in order. */
+export const SECTIONS = [
+  { id: "next", label: "What to do next" },
+  { id: "contacts", label: "Contacts" },
+  { id: "assessment", label: "Free assessment" },
+  { id: "full-assessment", label: "Full assessment" },
+  { id: "calls", label: "Calls and meetings" },
+  { id: "proposals", label: "Proposals" },
+  { id: "payments", label: "Payments" },
+  { id: "build", label: "Build and projects" },
+  { id: "support", label: "Support and subscription" },
+  { id: "history", label: "Notes and history" },
+] as const;
+export type SectionId = (typeof SECTIONS)[number]["id"];
 
-/** Order matches the Stage 5 spec exactly. Empty slug = the Overview root. */
-export const ORG_TABS: OrgTab[] = [
-  { slug: "", label: "Overview" },
-  { slug: "contacts", label: "Contacts" },
-  { slug: "logins", label: "Client Logins" },
-  { slug: "opportunities", label: "Opportunities" },
-  { slug: "assessments", label: "Assessments" },
-  { slug: "build-packages", label: "Build Packages" },
-  { slug: "projects", label: "Projects" },
-  { slug: "tasks", label: "Tasks" },
-  { slug: "meetings", label: "Meetings" },
-  { slug: "kpis", label: "KPIs" },
-  { slug: "sops", label: "SOPs" },
-  { slug: "documents", label: "Documents" },
-  { slug: "subscription", label: "Subscription" },
-  { slug: "vendor-revenue", label: "Vendor Revenue" },
-  { slug: "support-tickets", label: "Support Tickets" },
-];
+/** Before Stage 65 each of these was a page of its own. The old addresses land on the right section. */
+const OLD_PAGES: Record<string, SectionId> = {
+  contacts: "contacts",
+  logins: "contacts",
+  opportunities: "next",
+  assessments: "assessment",
+  meetings: "calls",
+  "build-packages": "build",
+  projects: "build",
+  tasks: "build",
+  subscription: "support",
+  "support-tickets": "support",
+};
 
-/** Tabs with a real page today (routed by their own folder, not the [tab] catch-all). */
-const BUILT_TAB_SLUGS = new Set(["", "contacts", "logins", "opportunities", "assessments", "build-packages", "projects", "tasks", "meetings", "support-tickets", "subscription"]);
-
-/** The tab bar: only tabs with a real page. The unbuilt ones keep their addresses. Company pages are staff only. */
-export const visibleTabs = (): OrgTab[] => ORG_TABS.filter((t) => BUILT_TAB_SLUGS.has(t.slug));
-
-/** Everything else renders the generic "comes later" stub via [tab]/page.tsx. */
-export const STUB_TAB_LABELS: Map<string, string> = new Map(
-  ORG_TABS.filter((t) => !BUILT_TAB_SLUGS.has(t.slug)).map((t) => [t.slug, t.label])
-);
+export const businessUrl = (orgId: string, section?: SectionId): string => `/organizations/${orgId}${section ? `#${section}` : ""}`;
+/** Where an old company page goes now. */
+export const oldPageUrl = (orgId: string, page: string): string => businessUrl(orgId, OLD_PAGES[page]);

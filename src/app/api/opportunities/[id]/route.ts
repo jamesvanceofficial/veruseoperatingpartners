@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { emptyToNull, numberOrNull } from "@/shared/format";
-import { PIPELINE_STAGES } from "@/modules/opportunities/labels";
-import { transitionStage } from "@/modules/opportunities/stageTransition";
+import { PIPELINE_STAGES, type PipelineStage } from "@/modules/opportunities/labels";
+import { isDisqualifiedReason } from "@/modules/opportunities/moves";
+import { handMoveProblem, MoveError, moveByHand } from "@/modules/opportunities/stageTransition";
 import { amount, day, firstProblem } from "@/shared/validate";
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -29,11 +30,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     next_action_date: day("The next action date"),
   });
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!name) return NextResponse.json({ error: "Opportunity name is required." }, { status: 400 });
-
   const orgId = emptyToNull(body.org_id);
-  if (!orgId) return NextResponse.json({ error: "Organization is required." }, { status: 400 });
+  if (!orgId) return NextResponse.json({ error: "Choose the business." }, { status: 400 });
 
   const stage = emptyToNull(body.stage);
   if (!stage || !PIPELINE_STAGES.includes(stage as (typeof PIPELINE_STAGES)[number])) {
@@ -42,14 +40,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const admin = createAdminClient();
 
-  const { data: current, error: currentError } = await admin.from("opportunities").select("stage").eq("id", id).maybeSingle();
+  const { data: current, error: currentError } = await admin.from("opportunities").select("stage, lost_reason").eq("id", id).maybeSingle();
   if (currentError) return NextResponse.json({ error: currentError.message }, { status: 500 });
-  if (!current) return NextResponse.json({ error: "Opportunity not found." }, { status: 404 });
+  if (!current) return NextResponse.json({ error: "That business is no longer in the pipeline. Reload the page." }, { status: 404 });
+  // The reason is asked for with the move; on a business that stays Lost it can be corrected.
+  const reason = emptyToNull(body.stage_reason)?.slice(0, 200) ?? null;
+  const refused = handMoveProblem(current as { stage: string; lost_reason: string | null }, stage, reason);
+  if (refused) return NextResponse.json({ error: refused }, { status: 400 });
+  const corrected = stage === "lost" && current.stage === "lost" && reason && !isDisqualifiedReason(current.lost_reason) && !isDisqualifiedReason(reason) ? { lost_reason: reason } : {};
 
   const { error: updateError } = await admin
     .from("opportunities")
     .update({
-      name,
       org_id: orgId,
       primary_contact_id: emptyToNull(body.primary_contact_id),
       owner: emptyToNull(body.owner),
@@ -61,17 +63,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       next_action: emptyToNull(body.next_action),
       next_action_date: emptyToNull(body.next_action_date),
       notes: emptyToNull(body.notes),
-      lost_reason: emptyToNull(body.lost_reason),
+      ...corrected,
     })
     .eq("id", id);
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
 
   try {
-    await transitionStage(admin, id, current.stage, stage, guard.userId);
+    await moveByHand(admin, id, stage as PipelineStage, reason, guard.userId);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to record the stage change.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (err instanceof MoveError) return NextResponse.json({ error: err.message }, { status: err.status });
+    console.error("[pipeline] not moved:", err instanceof Error ? err.message : JSON.stringify(err));
+    return NextResponse.json({ error: "That didn't save. Please try again." }, { status: 500 });
   }
 
-  return NextResponse.json({ data: { id } });
+  return NextResponse.json({ data: { id, org_id: orgId } });
 }

@@ -13,6 +13,7 @@ import {
   type StripeSubscriptionItem,
 } from "./compute";
 import { matchCustomerToOrg } from "./match";
+import { importStripePayments } from "@/modules/finance/importStripe";
 import { settleFromStripe } from "@/modules/proposals/schedule";
 
 type StripeCustomer = { id: string; deleted?: boolean; email?: string | null; name?: string | null };
@@ -25,6 +26,7 @@ type StripeSub = {
   cancel_at_period_end: boolean;
   cancel_at: number | null;
   canceled_at: number | null;
+  ended_at: number | null;
   schedule: string | null;
   items: { data: StripeSubscriptionItem[] };
 };
@@ -75,8 +77,8 @@ async function syncAll(admin: ReturnType<typeof createAdminClient>, runId: strin
   const products = await stripeListAll<{ id: string; name: string; metadata?: Record<string, string> | null }>("products");
   const productInfo = new Map<string, ProductInfo>(products.map((p) => [p.id, { name: p.name, metadata: p.metadata ?? {} }]));
 
-  // The default list (no status filter) is every subscription that isn't canceled.
-  const subs = await stripeListAll<StripeSub>("subscriptions", { expand: ["data.customer"] });
+  // Ended ones too (Stage 65): Finance counts who left in each month.
+  const subs = await stripeListAll<StripeSub>("subscriptions", { status: "all", expand: ["data.customer"] });
 
   const rows = [];
   for (const sub of subs) rows.push(await toRow(sub, productInfo, nowSec, syncedAt));
@@ -103,6 +105,8 @@ async function syncAll(admin: ReturnType<typeof createAdminClient>, runId: strin
   const newlyMatched = await matchUnlinked(admin);
   // Stage 60 — build payments that have arrived. Last, so a problem here leaves the subscriptions up to date and still shows as a failed sync.
   await settleFromStripe(admin);
+  // Stage 65 — the money itself, for Finance. After the schedule, so a problem here never leaves a client chased for something they paid.
+  await importStripePayments(admin);
   return { runId, synced: rows.length, newlyMatched, refreshedEnded };
 }
 
@@ -131,6 +135,7 @@ async function toRow(sub: StripeSub, productInfo: Map<string, ProductInfo>, nowS
     current_period_end: iso(sub.current_period_end),
     cancel_at_period_end: sub.cancel_at_period_end,
     canceled_at: iso(sub.canceled_at),
+    ended_at: iso(sub.ended_at),
     next_invoice_date: iso(plan.nextInvoiceAt),
     next_invoice_amount: plan.nextInvoiceAmount,
     scheduled_change_at: iso(plan.scheduledChangeAt),

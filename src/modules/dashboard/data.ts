@@ -75,19 +75,19 @@ export async function getMarketing30(supabase: SupabaseClient) {
   return { total, fromAds, currency: settings.meta_currency, fromMeta: catalog.fromMeta, connected: Boolean(settings.meta_key_saved_at), sync };
 }
 
-export type StageMove = { id: string; opportunityId: string; name: string; from: PipelineStage | null; to: PipelineStage; at: string };
+export type StageMove = { id: string; orgId: string; name: string; from: PipelineStage | null; to: PipelineStage; at: string };
 
 export async function listRecentMoves(supabase: SupabaseClient, now = new Date()): Promise<StageMove[]> {
   const { data, error } = await supabase
     .from("opportunity_stage_history")
-    .select("id, opportunity_id, from_stage, to_stage, changed_at, opportunity:opportunities!inner(name, organization:organizations!inner(is_demo))")
+    .select("id, opportunity_id, from_stage, to_stage, changed_at, opportunity:opportunities!inner(org_id, organization:organizations!inner(name, is_demo))")
     .eq("opportunity.organization.is_demo", false)
     .gte("changed_at", new Date(now.getTime() - 7 * 86_400_000).toISOString())
     .order("changed_at", { ascending: false })
     .limit(50);
   if (error) throw error;
-  type Row = { id: string; opportunity_id: string; from_stage: PipelineStage | null; to_stage: PipelineStage; changed_at: string; opportunity: { name: string } | null };
-  return (data as unknown as Row[]).map((r) => ({ id: r.id, opportunityId: r.opportunity_id, name: r.opportunity?.name ?? "Deleted deal", from: r.from_stage, to: r.to_stage, at: r.changed_at }));
+  type Row = { id: string; opportunity_id: string; from_stage: PipelineStage | null; to_stage: PipelineStage; changed_at: string; opportunity: { org_id: string; organization: { name: string } | null } | null };
+  return (data as unknown as Row[]).map((r) => ({ id: r.id, orgId: r.opportunity?.org_id ?? "", name: r.opportunity?.organization?.name ?? "Deleted business", from: r.from_stage, to: r.to_stage, at: r.changed_at }));
 }
 
 export async function listOverdueTickets(supabase: SupabaseClient): Promise<{ id: string; subject: string; dueAt: string; orgName: string | null }[]> {

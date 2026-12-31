@@ -12,6 +12,10 @@ import { isVerusStaff } from "@/shared/roles";
 import { listOrganizations } from "@/modules/organizations/data";
 import { ORG_TYPES, ORG_TYPE_LABELS, HEALTH_LABELS } from "@/modules/organizations/labels";
 import { formatCurrency } from "@/shared/format";
+import { loadFinance, payingByBusiness } from "@/modules/finance/data";
+import { PIPELINE_STAGES, STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
+import { StatusNote } from "@/modules/opportunities/StatusNote";
+import { createAdminClient } from "@/shared/supabase/admin";
 import type { OrganizationListRow } from "@/modules/organizations/types";
 
 export default async function OrganizationsPage({
@@ -35,6 +39,16 @@ export default async function OrganizationsPage({
     loadError = true;
   }
 
+  // The owner's figure, the same as in Finance.
+  let paying: Map<string, number> | null = null;
+  if (profileResult.status === "ok" && profileResult.profile.role === "verus_admin") {
+    try {
+      paying = payingByBusiness(await loadFinance(createAdminClient()));
+    } catch (err) {
+      console.error("[finance] list figures not loaded:", (err as { message?: string })?.message ?? "unknown error");
+    }
+  }
+
   const hasFilters = Boolean(params.q || params.type || params.status);
 
   const columns: TableColumn<OrganizationListRow>[] = [
@@ -51,6 +65,22 @@ export default async function OrganizationsPage({
       ),
     },
     { key: "type", header: "Type", sort: (row) => ORG_TYPE_LABELS[row.type], render: (row) => <Badge tone="accent">{ORG_TYPE_LABELS[row.type]}</Badge> },
+    {
+      key: "stage",
+      header: "Stage",
+      sort: (row) => (row.stage ? PIPELINE_STAGES.indexOf(row.stage) : null),
+      render: (row) =>
+        row.stage ? (
+          <span className="flex flex-col items-start gap-1">
+            <Badge tone={row.reason?.tone ?? STAGE_TONE[row.stage]}>{row.reason?.label ?? STAGE_LABELS[row.stage]}</Badge>
+            {row.reason ? <StatusNote status={row.reason} /> : null}
+          </span>
+        ) : row.type === "active_client" ? (
+          <Badge tone="green">Client</Badge>
+        ) : (
+          "—"
+        ),
+    },
     { key: "industry", header: "Industry", sort: (row) => row.industry, render: (row) => row.industry ?? "—" },
     { key: "ownerName", header: "Owner", sort: (row) => row.ownerName, render: (row) => row.ownerName ?? "—" },
     {
@@ -65,7 +95,7 @@ export default async function OrganizationsPage({
       sort: (row) => row.healthStatus,
       render: (row) => (row.healthStatus ? <Badge tone={row.healthStatus}>{HEALTH_LABELS[row.healthStatus]}</Badge> : "—"),
     },
-    { key: "mrr", header: "MRR", align: "right", sort: (row) => row.mrr, render: (row) => formatCurrency(row.mrr) },
+    ...(paying ? [{ key: "paying", header: "Paying a month", align: "right" as const, sort: (row: OrganizationListRow) => paying.get(row.id) ?? 0, render: (row: OrganizationListRow) => formatCurrency(paying.get(row.id) ?? 0) }] : []),
   ];
 
   return (

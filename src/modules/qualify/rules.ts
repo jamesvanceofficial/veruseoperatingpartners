@@ -47,7 +47,8 @@ export function isQualified(role: BusinessRole | null): boolean | null {
   return role === null ? null : role === "owner" || role === "manager";
 }
 export const NOT_QUALIFIED_ROLES: readonly BusinessRole[] = ROLES.filter((r) => !isQualified(r));
-export const NOT_QUALIFIED_REASON = "not a business owner or manager";
+/** The plain reason kept when their own answer disqualifies them. */
+export const notQualifiedReason = (role: string | null): string => (role === "none" ? "they said they don't have a business" : "they said they are an employee, not an owner or manager");
 
 /** The CRM's older contact role, which only has a word for two of the answers. Without an answer it stays what it always was. */
 export const contactRoleFor = (role: BusinessRole | null): string | null => (role === null || role === "owner" ? "owner" : role === "manager" ? "manager" : null);

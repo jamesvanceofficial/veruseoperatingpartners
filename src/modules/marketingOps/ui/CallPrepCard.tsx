@@ -5,75 +5,28 @@ import { LocalTime } from "@/shared/ui/LocalTime";
 import { getAssessmentReport } from "@/modules/assessments/data";
 import { FIRST_FIX, weakestAreas } from "@/modules/assessments/freeAssessment";
 import { categoryScoreTone } from "@/modules/assessments/scoreTone";
-import { DealProposal } from "@/modules/proposals/DealProposal";
-import { getAutomationSettings } from "@/modules/automation/settings";
 import { businessTypeLabel, roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
-import { getLead, listAnswers } from "../data";
-import { currentStep, nextAction, revenueRange } from "../leadStatus";
-import type { RepeatForm } from "../types";
-import { Website } from "./Website";
+import { listAnswers } from "../data";
+import type { MarketingLead, RepeatForm } from "../types";
 
 /** What a repeat form said, in one line. */
 const said = (f: RepeatForm) => [f.name, f.company, roleLabel(f.role), teamSizeLabel(f.teamSize), businessTypeLabel(f.businessType, f.businessTypeOther), f.website, f.email, f.phone].filter(Boolean).join(", ");
 
-async function load(supabase: SupabaseClient, leadId: string) {
-  const [lead, settings] = await Promise.all([getLead(supabase, leadId), getAutomationSettings(supabase)]);
-  if (!lead) return null;
-  const [report, answers] = lead.assessment ? await Promise.all([getAssessmentReport(supabase, lead.assessment.id), listAnswers(supabase, lead.assessment.id)]) : [null, []];
-  return { lead, report, answers, next: nextAction(lead, settings, new Date().getTime()) };
-}
-
-/**
- * Everything to read before the call, on one card. Used on the Marketing
- * lead page and on the lead's CRM records; it takes its colors from the
- * page it is on. Staff only: every table behind it is.
- */
-export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabase: SupabaseClient; leadId: string; /** The page already has the button. */ hideProposal?: boolean }) {
-  const prep = await load(supabase, leadId).catch((err) => {
-    console.error("[marketing] call prep failed:", err instanceof Error ? err.message : JSON.stringify(err));
-    return undefined;
-  });
-  if (prep === null) return null;
-  if (!prep) {
-    return (
-      <Card>
-        <p className="text-[14px] text-[var(--muted)]">The call prep couldn&apos;t be loaded. Reload the page.</p>
-      </Card>
-    );
-  }
-  const { lead, report, answers, next } = prep;
-  const call = lead.bookings.find((b) => b.status === "booked");
-  const sent = lead.emails.filter((e) => e.audience === "visitor" && e.status === "sent");
-  const facts: [string, React.ReactNode][] = [
-    ["Role", roleLabel(lead.role) ?? "Not asked"],
-    ["Team size", teamSizeLabel(lead.teamSize) ?? (lead.role === "none" ? "No business" : "Not asked")],
-    ["Business type", businessTypeLabel(lead.businessType, lead.businessTypeOther) ?? (lead.role === "none" ? "No business" : "Not asked")],
-    ["Website", lead.website ? <Website value={lead.website} /> : "Not given"],
-    ["Score", lead.assessment ? `${lead.assessment.score ?? "—"} of 100` : "Assessment not finished"],
-    ["Band", lead.assessment?.band ?? "—"],
-    ["Booked call", call ? <><LocalTime value={call.startsAt} />{call.missedAt ? " (no-show)" : call.heldAt ? " (held)" : ""}</> : "Not booked"],
-    ["Revenue range", revenueRange(lead.orgNotes) ?? "Not given"],
-    ["Phone", lead.phone ?? "Not given"],
-    ["Email", lead.email],
-    ["Current step", currentStep(lead)],
-    ["Next automatic action", <>{next.label}{next.at ? <>, <LocalTime value={next.at} /></> : null}</>],
-  ];
+/** The free assessment to read before the call: score, band, the three weakest areas, and every answer folded away. Staff only. */
+export async function CallPrepCard({ supabase, assessmentId }: { supabase: SupabaseClient; assessmentId: string }) {
+  const [report, answers] = await Promise.all([getAssessmentReport(supabase, assessmentId), listAnswers(supabase, assessmentId)]);
+  if (!report) return null;
   return (
     <Card className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[17px] font-semibold text-[var(--text)]">Call prep</h2>
-        {lead.opportunityId && !hideProposal ? <DealProposal supabase={supabase} opportunityId={lead.opportunityId} /> : null}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-[28px] font-bold leading-none text-[var(--text)]">
+          {report.assessment.enterprise_score ?? "—"} <span className="text-[14px] font-normal text-[var(--muted)]">of 100</span>
+        </p>
+        {report.bandLabel ? <Badge tone="accent">{report.bandLabel}</Badge> : null}
+        <span className="text-[14px] text-[var(--muted)]">Finished <LocalTime value={report.assessment.completed_at} /></span>
       </div>
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {facts.map(([label, value]) => (
-          <div key={label} className="min-w-0">
-            <dt className="section-label">{label}</dt>
-            <dd className="mt-0.5 break-words text-[14px] text-[var(--text)]">{value}</dd>
-          </div>
-        ))}
-      </dl>
 
-      {report?.categoryScores.length ? (
+      {report.categoryScores.length ? (
         <div className="flex flex-col gap-3">
           <h3 className="text-[14.5px] font-semibold text-[var(--text)]">Three weakest areas, and what we would fix first</h3>
           <ol className="flex flex-col gap-3">
@@ -104,8 +57,14 @@ export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabas
           </ol>
         </details>
       ) : null}
+    </Card>
+  );
+}
 
-      {lead.again.length ? (
+export function RepeatForms({ lead }: { lead: MarketingLead }) {
+  if (!lead.again.length) return null;
+  return (
+    <Card>
         <div className="flex flex-col gap-2">
           <h3 className="text-[14.5px] font-semibold text-[var(--text)]">Forms they sent again</h3>
           <ul className="flex flex-col gap-3 text-[14px] leading-relaxed text-[var(--muted)]">
@@ -117,22 +76,6 @@ export async function CallPrepCard({ supabase, leadId, hideProposal }: { supabas
             ))}
           </ul>
         </div>
-      ) : null}
-
-      <div className="flex flex-col gap-2">
-        <h3 className="text-[14.5px] font-semibold text-[var(--text)]">Emails already sent to them</h3>
-        {sent.length ? (
-          <ul className="flex flex-col gap-1.5 text-[14px] text-[var(--muted)]">
-            {sent.map((e) => (
-              <li key={e.id}>
-                <span className="text-[var(--text)]">{e.subject}</span>, <LocalTime value={e.sentAt} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[14px] text-[var(--muted)]">None yet.</p>
-        )}
-      </div>
     </Card>
   );
 }

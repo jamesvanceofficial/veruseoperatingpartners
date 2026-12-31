@@ -263,7 +263,7 @@ test("API: permission first, then the fields; every write is in the audit list",
   await runOperation(db, op("get_company"), caller("read"), { id: note.company_id });
   assert.equal(tables.integration_audit.length, 1, "reading isn't written down");
   assert.match(argumentProblem(op("search_leads"), { limit: 500 })!, /from 1 to 100/);
-  assert.match(argumentProblem(op("move_deal_stage"), { id: note.company_id, stage: "won" })!, /one of/);
+  assert.match(argumentProblem(op("move_pipeline_stage"), { id: note.company_id, stage: "won" })!, /one of/);
   assert.match(argumentProblem(op("get_lead"), { id: "x' or 1=1" })!, /valid ID/);
   assert.match(argumentProblem(op("create_task"), { title: "x", constructor: "y" })!, /no field/);
 });
@@ -285,7 +285,7 @@ test("MCP: today's protocol, the older handshake, and only the tools a key may u
   const result = (a: { body: unknown }) => (a.body as { result: Record<string, unknown> }).result;
   const names = async (who: ApiCaller) => (result(await modern("tools/list", {}, who)).tools as { name: string }[]).map((t) => t.name);
   const reads = await names(caller("read"));
-  for (const t of ["search_companies", "get_contact", "search_leads", "get_deal", "search_proposals", "search_meetings", "search_tasks", "get_marketing_figures", "get_outreach_figures"]) assert.ok(reads.includes(t), t);
+  for (const t of ["search_companies", "get_contact", "search_leads", "get_pipeline_business", "search_proposals", "search_meetings", "search_tasks", "get_marketing_figures", "get_outreach_figures"]) assert.ok(reads.includes(t), t);
   assert.ok(!reads.some((n) => /create|update|move/.test(n)));
   assert.deepEqual((await names(caller("write_notes"))).sort(), ["create_note", "create_task", "update_note", "update_task"]);
 

@@ -38,11 +38,12 @@ export async function createProposalFromAssessment(admin: SupabaseClient, assess
  * assessment, or its completed full Business Assessment when there is one.
  */
 export async function createProposalFromDeal(admin: SupabaseClient, opportunityId: string, preparedBy: string | null): Promise<{ id: string }> {
-  const { data: deal, error } = await admin.from("opportunities").select("id, org_id").eq("id", opportunityId).maybeSingle();
+  const { data: deal, error } = await admin.from("opportunities").select("id, org_id, stage").eq("id", opportunityId).maybeSingle();
   if (error) throw error;
-  if (!deal) throw new ProposalError("Deal not found.");
+  if (deal?.stage === "lost") throw new ProposalError("This business is Lost or disqualified. Bring it back on its page first.");
+  if (!deal) throw new ProposalError("That business is no longer in the pipeline.");
   const assessment = await finishedAssessment(admin, deal as { id: string; org_id: string });
-  if (!assessment) throw new ProposalError("This deal has no finished assessment yet. The proposal is written from their free assessment.");
+  if (!assessment) throw new ProposalError("This business has no finished assessment yet. The proposal is written from their free assessment.");
   if (assessment.type === "full") return createProposalFromAssessment(admin, assessment.id, preparedBy, opportunityId);
 
   const [report, org, call] = await Promise.all([
@@ -50,7 +51,7 @@ export async function createProposalFromDeal(admin: SupabaseClient, opportunityI
     admin.from("organizations").select("annual_revenue_estimate, employee_count_estimate, location_count").eq("id", deal.org_id).maybeSingle(),
     admin.from("meetings").select("notes").eq("opportunity_id", opportunityId).eq("meeting_type", "discovery_call").is("cancelled_at", null).not("notes", "is", null).order("scheduled_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  if (!report) throw new ProposalError("Could not load this deal's free assessment.");
+  if (!report) throw new ProposalError("Could not load this business's free assessment.");
   if (org.error) throw org.error;
   if (call.error) throw call.error;
   return insertProposal(admin, {
@@ -96,11 +97,11 @@ async function finishedAssessment(supabase: SupabaseClient, deal: { id: string; 
   return pick ? { id: pick.id as string, type: pick.assessment_type as "quick_scan" | "full" } : null;
 }
 
-export type DealProposalState = { ready: boolean; latest: { id: string; status: ProposalStatus } | null };
+export type DealProposalState = { /** The business is Lost or disqualified: nothing new is offered. */ lost: boolean; ready: boolean; latest: { id: string; status: ProposalStatus } | null };
 
 /** What the "Create proposal" control on a deal, lead or meeting shows. */
 export async function getDealProposalState(supabase: SupabaseClient, opportunityId: string): Promise<DealProposalState | null> {
-  const { data: deal, error } = await supabase.from("opportunities").select("id, org_id").eq("id", opportunityId).maybeSingle();
+  const { data: deal, error } = await supabase.from("opportunities").select("id, org_id, stage").eq("id", opportunityId).maybeSingle();
   if (error) throw error;
   if (!deal) return null;
   const [assessment, latest] = await Promise.all([
@@ -108,7 +109,7 @@ export async function getDealProposalState(supabase: SupabaseClient, opportunity
     supabase.from("proposals").select("id, status").eq("opportunity_id", opportunityId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (latest.error) throw latest.error;
-  return { ready: Boolean(assessment), latest: (latest.data as { id: string; status: ProposalStatus } | null) ?? null };
+  return { lost: deal.stage === "lost", ready: Boolean(assessment), latest: (latest.data as { id: string; status: ProposalStatus } | null) ?? null };
 }
 
 /** Who the proposal's email goes to: the person who filled in the form, else the deal's contact, else the company's. */

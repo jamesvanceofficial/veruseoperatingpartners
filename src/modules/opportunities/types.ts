@@ -1,4 +1,5 @@
 import type { PipelineStage } from "./labels";
+import type { StatusReason } from "./status";
 
 export type Opportunity = {
   id: string;
@@ -36,6 +37,8 @@ export type OpportunityListRow = {
   primaryContactName: string | null;
   /** Its lead waits for staff to approve or disqualify it. */
   needsReview: boolean;
+  /** Why it is Lost, Disqualified, in Nurture or waiting for review. */
+  status: StatusReason | null;
 };
 
 export type StageHistoryEntry = {
@@ -44,6 +47,8 @@ export type StageHistoryEntry = {
   to_stage: PipelineStage;
   changed_by: string | null;
   changedByName: string | null;
+  reason: string | null;
+  automatic: boolean | null;
   changed_at: string;
 };
 

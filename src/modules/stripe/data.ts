@@ -21,6 +21,7 @@ export type StripeSubscriptionRow = {
   current_period_end: string | null;
   cancel_at_period_end: boolean;
   canceled_at: string | null;
+  ended_at: string | null;
   next_invoice_date: string | null;
   next_invoice_amount: number | null;
   scheduled_change_at: string | null;
@@ -302,7 +303,10 @@ export async function attachStripeSubscriptionToOrg(admin: SupabaseClient, id: s
     .from("stripe_subscriptions")
     .update({ org_id: orgId, match_method: "manual", matched_at: new Date().toISOString(), matched_by: userId })
     .eq("id", id)
-    .select("id");
+    .select("id, stripe_customer_id");
   if (error) throw error;
   if (!data || data.length === 0) throw new Error("Stripe subscription not found.");
+  // What that customer paid follows at once; the next sync would do the same.
+  const { error: paymentsError } = await admin.from("stripe_payments").update({ org_id: orgId }).eq("customer_id", data[0].stripe_customer_id).eq("is_product_plan", false);
+  if (paymentsError) throw paymentsError;
 }

@@ -4,13 +4,13 @@ import { DisqualifyError, requalify } from "@/modules/opportunities/disqualify";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 
-/** "Requalify" on a disqualified deal. */
+/** "Undo" and "Requalify" on a disqualified business. */
 export async function POST(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const body = await request.json().catch(() => null);
-  if (!isUuid(body?.opportunityId)) return NextResponse.json({ error: "That deal is no longer there. Reload the page." }, { status: 400 });
+  if (!isUuid(body?.opportunityId)) return NextResponse.json({ error: "That business is no longer there. Reload the page." }, { status: 400 });
   try {
     return NextResponse.json({ data: await requalify(createAdminClient(), body.opportunityId, guard.userId) });
   } catch (err) {

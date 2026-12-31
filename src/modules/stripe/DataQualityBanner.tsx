@@ -11,7 +11,6 @@ import type { DataQualityIssues } from "./data";
 export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
   const { unmatchedSubscriptions, suspectedDuplicates } = issues;
   if (unmatchedSubscriptions.length === 0 && suspectedDuplicates.length === 0) return null;
-  const unmatchedServiceMrr = unmatchedSubscriptions.reduce((s, u) => s + u.serviceMrr, 0);
 
   return (
     <div role="alert" className="glass-panel flex flex-col gap-2.5 border border-[color-mix(in_srgb,var(--yellow)_55%,transparent)] px-4 py-3">
@@ -19,9 +18,9 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
 
       {unmatchedSubscriptions.length > 0 ? (
         <div className="text-[14px] text-[var(--text)]">
-          {unmatchedSubscriptions.length === 1 ? "1 Stripe subscription has" : `${unmatchedSubscriptions.length} Stripe subscriptions have`} no linked organization (
-          {formatCurrency(unmatchedSubscriptions.reduce((s, u) => s + u.mrr, 0))}/mo, not counted in Client or Total MRR until attached
-          {unmatchedServiceMrr > 0 ? `; their service lines, ${formatCurrency(unmatchedServiceMrr)}/mo, already count in Services MRR` : ""}):{" "}
+          {unmatchedSubscriptions.length === 1 ? "1 Stripe subscription has" : `${unmatchedSubscriptions.length} Stripe subscriptions have`} no linked business (
+          {formatCurrency(unmatchedSubscriptions.reduce((s, u) => s + u.mrr, 0))}/mo; Finance counts them, but on no business page until they are linked
+          ):{" "}
           {unmatchedSubscriptions.map((u, i) => (
             <span key={u.id}>
               {i > 0 ? "; " : ""}
@@ -30,7 +29,7 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
           ))}
           .{" "}
           <Link href="/subscriptions/stripe" className="text-[var(--accent-text)] hover:underline">
-            Attach them →
+            Link them →
           </Link>
         </div>
       ) : null}
@@ -38,7 +37,7 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
       {suspectedDuplicates.length > 0 ? (
         <div className="text-[14px] text-[var(--text)]">
           {suspectedDuplicates.length === 1 ? "1 COMPASS service line item looks" : `${suspectedDuplicates.length} COMPASS service line items look`} like a duplicate of a
-          service already billed in Stripe for the same organization — excluded from Services MRR so it isn&apos;t counted twice:{" "}
+          service already billed in Stripe for the same business. Finance counts only the Stripe one:{" "}
           {suspectedDuplicates.map((d, i) => (
             <span key={d.lineItemId}>
               {i > 0 ? "; " : ""}
@@ -53,7 +52,7 @@ export function DataQualityBanner({ issues }: { issues: DataQualityIssues }) {
       ) : null}
 
       <p className="text-[12.5px] text-[var(--muted)]">
-        Demo organizations and Verus Trading Bot subscribers (individuals, not client organizations) are excluded from this check.
+        The demo business and Verus Trading Bot subscribers (individuals, not client businesses) are excluded from this check.
       </p>
     </div>
   );

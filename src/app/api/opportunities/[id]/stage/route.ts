@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
-import { PIPELINE_STAGES } from "@/modules/opportunities/labels";
-import { transitionStage } from "@/modules/opportunities/stageTransition";
+import { emptyToNull } from "@/shared/format";
+import { PIPELINE_STAGES, type PipelineStage } from "@/modules/opportunities/labels";
+import { MoveError, moveByHand } from "@/modules/opportunities/stageTransition";
 
 /** Dedicated, minimal endpoint for the kanban board's drag-and-drop — moves one card, nothing else. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,16 +17,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Invalid pipeline stage." }, { status: 400 });
   }
 
-  const admin = createAdminClient();
-  const { data: current, error: currentError } = await admin.from("opportunities").select("stage").eq("id", id).maybeSingle();
-  if (currentError) return NextResponse.json({ error: currentError.message }, { status: 500 });
-  if (!current) return NextResponse.json({ error: "Opportunity not found." }, { status: 404 });
-
   try {
-    await transitionStage(admin, id, current.stage, stage, guard.userId);
+    await moveByHand(createAdminClient(), id, stage as PipelineStage, emptyToNull(body?.reason)?.slice(0, 200) ?? null, guard.userId);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to move the opportunity.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (err instanceof MoveError) return NextResponse.json({ error: err.message }, { status: err.status });
+    console.error("[pipeline] not moved:", err instanceof Error ? err.message : JSON.stringify(err));
+    return NextResponse.json({ error: "That didn't save. Please try again." }, { status: 500 });
   }
 
   return NextResponse.json({ data: { id, stage } });

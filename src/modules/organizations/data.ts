@@ -1,12 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Organization, OrganizationListRow, OrganizationOverview, Contact, StaffOption, OrgOption } from "./types";
 import type { HealthStatus } from "./labels";
+import { listStatusReasons, listWaiting } from "@/modules/opportunities/data";
+import { mainRecord } from "@/modules/opportunities/status";
+import type { PipelineStage } from "@/modules/opportunities/labels";
 
 export type OrgFilters = { q?: string; type?: string; status?: string };
 
 // ===========================================================
-// Cross-cutting lookups. Enterprise score, client health, MRR, and
-// lifetime revenue are never stored on organizations — every one of these
+// Cross-cutting lookups. Enterprise score, client health and
+// stage are never stored on organizations — every one of these
 // is computed here, live, from its owning table, per the Stage 5 "do not
 // duplicate data" rule.
 // ===========================================================
@@ -76,41 +79,6 @@ async function getLatestHealthByOrg(supabase: SupabaseClient, orgIds: string[]):
   return map;
 }
 
-/** MRR per org = sum(monthly_price * quantity) over open (end_date is null) subscription_line_items. */
-async function getMrrByOrg(supabase: SupabaseClient, orgIds: string[]): Promise<Map<string, number>> {
-  if (orgIds.length === 0) return new Map();
-  const { data: subs, error: subsError } = await supabase.from("subscriptions").select("id, org_id").in("org_id", orgIds);
-  if (subsError) throw subsError;
-  if (!subs || subs.length === 0) return new Map();
-
-  const subIds = subs.map((s) => s.id);
-  const { data: items, error: itemsError } = await supabase
-    .from("subscription_line_items")
-    .select("subscription_id, monthly_price, quantity")
-    .in("subscription_id", subIds)
-    .is("end_date", null);
-  if (itemsError) throw itemsError;
-
-  const subToOrg = new Map(subs.map((s) => [s.id, s.org_id as string]));
-  const map = new Map<string, number>();
-  for (const item of items ?? []) {
-    const orgId = subToOrg.get(item.subscription_id);
-    if (!orgId) continue;
-    const amount = Number(item.monthly_price) * Number(item.quantity ?? 1);
-    map.set(orgId, (map.get(orgId) ?? 0) + amount);
-  }
-  return map;
-}
-
-/** Lifetime revenue for one org = net of paid revenue_transactions (in minus out). */
-async function getLifetimeRevenue(supabase: SupabaseClient, orgId: string): Promise<number> {
-  const { data, error } = await supabase.from("revenue_transactions").select("amount, direction").eq("org_id", orgId).eq("status", "paid");
-  if (error) throw error;
-  let total = 0;
-  for (const t of data ?? []) total += t.direction === "in" ? Number(t.amount) : -Number(t.amount);
-  return total;
-}
-
 // ===========================================================
 // Organizations
 // ===========================================================
@@ -130,13 +98,18 @@ export async function listOrganizations(supabase: SupabaseClient, filters: OrgFi
   const orgIds = orgs.map((o) => o.id as string);
   const ownerIds = [...new Set(orgs.map((o) => o.assigned_owner as string | null).filter((v): v is string => Boolean(v)))];
 
-  const [ownerMap, assessmentMap, healthMap, mrrMap, bandMap] = await Promise.all([
+  const [ownerMap, assessmentMap, healthMap, records, waiting, bandMap] = await Promise.all([
     getProfileNameMap(supabase, ownerIds),
     getLatestAssessmentsByOrg(supabase, orgIds),
     getLatestHealthByOrg(supabase, orgIds),
-    getMrrByOrg(supabase, orgIds),
+    supabase.from("opportunities").select("id, org_id, stage, lost_reason, created_at").in("org_id", orgIds),
+    listWaiting(supabase),
     getBandLabelMap(supabase),
   ]);
+  if (records.error) throw records.error;
+  const pipeline = (records.data ?? []) as { id: string; org_id: string; stage: PipelineStage; lost_reason: string | null; created_at: string }[];
+  const main = new Map(orgIds.map((id) => [id, mainRecord(pipeline.filter((r) => r.org_id === id))] as const));
+  const reasons = await listStatusReasons(supabase, [...main.values()].filter((r) => r !== null), waiting);
 
   return orgs.map((o) => {
     const assessment = assessmentMap.get(o.id as string);
@@ -151,7 +124,8 @@ export async function listOrganizations(supabase: SupabaseClient, filters: OrgFi
       latestScore: assessment?.enterprise_score ?? null,
       latestBand: assessment?.band_id ? (bandMap.get(assessment.band_id) ?? null) : null,
       healthStatus: healthMap.get(o.id as string)?.status ?? null,
-      mrr: mrrMap.get(o.id as string) ?? 0,
+      stage: main.get(o.id as string)?.stage ?? null,
+      reason: reasons.get(main.get(o.id as string)?.id ?? "") ?? null,
     };
   });
 }
@@ -166,14 +140,12 @@ export async function getOrganizationOverview(supabase: SupabaseClient, id: stri
   const org = await getOrganizationById(supabase, id);
   if (!org) return null;
 
-  const [ownerMap, referredByMap, assessmentMap, healthMap, mrrMap, bandMap, lifetimeRevenue] = await Promise.all([
+  const [ownerMap, referredByMap, assessmentMap, healthMap, bandMap] = await Promise.all([
     getProfileNameMap(supabase, org.assigned_owner ? [org.assigned_owner] : []),
     getOrgNameMap(supabase, org.referred_by_org_id ? [org.referred_by_org_id] : []),
     getLatestAssessmentsByOrg(supabase, [id]),
     getLatestHealthByOrg(supabase, [id]),
-    getMrrByOrg(supabase, [id]),
     getBandLabelMap(supabase),
-    getLifetimeRevenue(supabase, id),
   ]);
 
   const assessment = assessmentMap.get(id);
@@ -188,8 +160,6 @@ export async function getOrganizationOverview(supabase: SupabaseClient, id: stri
       : null,
     healthStatus: health?.status ?? null,
     healthPeriod: health?.period ?? null,
-    mrr: mrrMap.get(id) ?? 0,
-    lifetimeRevenue,
   };
 }
 
@@ -225,7 +195,7 @@ export type OrgDeletePreview = { items: { label: string; count: number }[]; link
 
 const ORG_SCOPED_TABLES: { table: string; label: string }[] = [
   { table: "contacts", label: "contacts" },
-  { table: "opportunities", label: "opportunities (with their stage history)" },
+  { table: "opportunities", label: "pipeline records (with their stage history)" },
   { table: "assessments", label: "assessments (with their answers and scores)" },
   { table: "build_packages", label: "build packages" },
   { table: "client_payments", label: "scheduled build payments" },
@@ -236,6 +206,7 @@ const ORG_SCOPED_TABLES: { table: string; label: string }[] = [
   { table: "kpi_values", label: "KPI value records" },
   { table: "meetings", label: "meetings" },
   { table: "leads", label: "website lead records (with their automatic emails)" },
+  { table: "outside_clients", label: "monthly payment records outside Stripe" },
   { table: "call_bookings", label: "online call bookings" },
   { table: "projects", label: "projects" },
   { table: "revenue_transactions", label: "revenue transactions" },

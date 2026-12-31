@@ -96,7 +96,7 @@ async function act(admin: SupabaseClient, hook: InboundWebhook, payload: unknown
   const f = fields.value;
   if (hook.purpose === "create_lead") {
     const lead = await addLead(admin, f, { origin: "webhook", source: hook.name, quiet: false });
-    return { record: `/marketing/leads/${lead.id}`, message: lead.existing ? "Added to a lead that was already here." : lead.needsReview ? "Lead created. It needs your review." : lead.qualified ? "Lead created." : "Lead created and disqualified by their role.", answer: { lead_id: lead.id, existing: lead.existing } };
+    return { record: `/organizations/${lead.orgId}`, message: lead.existing ? "Added to a lead that was already here." : lead.needsReview ? "Lead created. It needs your review." : lead.qualified ? "Lead created." : "Lead created and disqualified by their role.", answer: { lead_id: lead.id, existing: lead.existing } };
   }
   if (hook.purpose === "create_prospect") {
     const { id } = await addProspect(admin, f, { source: "webhook", listName: hook.name });

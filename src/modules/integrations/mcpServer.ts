@@ -10,7 +10,7 @@ export const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const PREFIX = "io.modelcontextprotocol/";
 const SERVER = { name: "verus-compass", title: "VERUS COMPASS", version: "1.0.0" };
-const INSTRUCTIONS = "COMPASS is the CRM of VERUS Operating Partners. Read companies, contacts, leads, deals, proposals, meetings, tasks and figures. With write permission, add or change prospects, leads, notes and tasks, and move deals. Nothing here sends email, starts a campaign, changes payments or ads, or deletes records.";
+const INSTRUCTIONS = "COMPASS is the CRM of VERUS Operating Partners. Read companies, contacts, leads, the pipeline, proposals, meetings, tasks and figures. With write permission, add or change prospects, leads, notes and tasks, and move businesses between stages. Nothing here sends email, starts a campaign, changes payments or ads, or deletes records.";
 
 export type McpAnswer = { status: number; body: unknown | null };
 type Rpc = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };

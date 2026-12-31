@@ -367,5 +367,5 @@ export async function deleteBuildPackage(admin: SupabaseClient, buildPackageId: 
   ]);
   if (signed.error) throw signed.error;
   if (others.error) throw others.error;
-  if (opportunity?.stage === "client" && !signed.data.length && !others.data.length) await transitionStage(admin, opportunityId, "client", "proposal_sent", changedBy);
+  if (opportunity?.stage === "client" && !signed.data.length && !others.data.length) await transitionStage(admin, opportunityId, "client", "proposal_sent", changedBy, { reason: "the build package was deleted" });
 }

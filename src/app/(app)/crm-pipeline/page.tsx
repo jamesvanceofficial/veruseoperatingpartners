@@ -58,11 +58,11 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
     loadError = true;
   }
 
-  const tableRows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
+  const tableRows = rows;
   const hasFilters = Boolean(params.stage || params.owner);
 
   return (
-    <PageShell title="CRM Pipeline" subtitle="Every opportunity from first contact to paying client.">
+    <PageShell title="CRM Pipeline" subtitle="Every business by stage, from first contact to paying client.">
       {loadError ? (
         <EmptyState
           title="Pipeline isn't available yet"
@@ -132,16 +132,16 @@ export default async function CrmPipelinePage({ searchParams }: { searchParams: 
 
             {canCreate ? (
               <LinkButton href="/crm-pipeline/new" variant="primary">
-                New opportunity
+                Add a business
               </LinkButton>
             ) : null}
           </div>
 
           {rows.length === 0 ? (
             <EmptyState
-              title={hasFilters ? "No opportunities match your filters" : "No opportunities yet"}
-              description={hasFilters ? "Try a different filter or clear it." : "Add the first opportunity to start the pipeline."}
-          actionLabel={!hasFilters && canCreate ? "Add a deal" : undefined}
+              title={hasFilters ? "No businesses match your filters" : "No businesses in the pipeline yet"}
+              description={hasFilters ? "Try a different filter or clear it." : "Add the first business to start the pipeline."}
+          actionLabel={!hasFilters && canCreate ? "Add a business" : undefined}
           actionHref="/crm-pipeline/new"
             />
           ) : view === "board" ? (

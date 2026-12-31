@@ -4,7 +4,7 @@ import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { firstProblem, text } from "@/shared/validate";
 
-/** "Disqualify" on a lead, a deal or a company. */
+/** "Disqualify" on a lead or a business. */
 export async function POST(request: Request) {
   const guard = await requireStaff();
   if (!guard.ok) return guard.response;

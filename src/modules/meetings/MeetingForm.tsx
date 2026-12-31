@@ -208,7 +208,7 @@ export function MeetingForm({
             <Input id="scheduledAt" name="scheduledAt" type="datetime-local" defaultValue={toDatetimeLocalValue(meeting?.scheduled_at)} />
           </FormField>
 
-          <FormField label="Related to" htmlFor="relatedType" hint="Optional — an opportunity, build package, or project this meeting is about.">
+          <FormField label="Related to" htmlFor="relatedType" hint="Optional — a pipeline record, build package, or project this meeting is about.">
             <Select
               id="relatedType"
               value={relatedType}

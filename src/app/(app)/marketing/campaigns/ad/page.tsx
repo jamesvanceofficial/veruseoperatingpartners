@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { buildCatalog, filterReport, matcher, noCounts, tally } from "@/modules/marketingOps/attribution";
-import { getReport, listLeads } from "@/modules/marketingOps/data";
+import { getReport, listLeadReasons, listLeads } from "@/modules/marketingOps/data";
 import { money, per, statusText } from "@/modules/marketingOps/format";
 import { countSteps, funnelRows } from "@/modules/marketingOps/funnel";
 import { nextAction } from "@/modules/marketingOps/leadStatus";
@@ -20,16 +20,16 @@ async function load(searchParams: SearchParams) {
   const now = new Date().getTime();
   try {
     const [report, leads] = await Promise.all([getReport(ctx.supabase, ctx.range, ctx.timeZone), listLeads(ctx.supabase, ctx.range, ctx.timeZone)]);
-    return { ctx, id, now, report, leads };
+    return { ctx, id, now, report, leads, reasons: await listLeadReasons(ctx.supabase, leads) };
   } catch (err) {
     logFailure("ad", err);
-    return { ctx, id, now, report: null, leads: [] };
+    return { ctx, id, now, report: null, leads: [], reasons: new Map() as Awaited<ReturnType<typeof listLeadReasons>> };
   }
 }
 
 /** One ad: its own funnel and the leads it produced. */
 export default async function AdPage({ searchParams }: { searchParams: SearchParams }) {
-  const { ctx, id, now, report, leads } = await load(searchParams);
+  const { ctx, id, now, report, leads, reasons } = await load(searchParams);
   const back = { href: withQuery("/marketing/campaigns", { days: ctx.period }), label: "Campaigns" };
   const frame = { path: PATH, period: ctx.period, keep: { id }, back };
   if (!report) return <Screen title="Ad" subtitle="" {...frame}><LoadFailed /></Screen>;
@@ -78,7 +78,7 @@ export default async function AdPage({ searchParams }: { searchParams: SearchPar
       </Panel>
       <section className="flex flex-col gap-4">
         <h2 className="text-[20px]">Leads from this ad</h2>
-        {mine.length ? <LeadList leads={mine} catalog={catalog} match={match} next={(l) => nextAction(l, ctx.automation, now)} /> : <Quiet>No leads from this ad {inPeriod(ctx.period)}.</Quiet>}
+        {mine.length ? <LeadList leads={mine} catalog={catalog} match={match} reasons={reasons} next={(l) => nextAction(l, ctx.automation, now)} /> : <Quiet>No leads from this ad {inPeriod(ctx.period)}.</Quiet>}
       </section>
       <TrackingNote ctx={ctx} />
     </Screen>

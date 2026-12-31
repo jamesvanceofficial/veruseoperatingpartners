@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Opportunity, OpportunityListRow, OpportunityDetail, StageHistoryEntry, PipelineStats, ContactOption } from "./types";
 import { PIPELINE_STAGES, type PipelineStage } from "./labels";
+import { statusReason, type LastMove, type StatusReason } from "./status";
 
 export type OpportunityFilters = { stage?: string; owner?: string; orgId?: string };
 
@@ -31,6 +32,38 @@ async function getContactNameMap(supabase: SupabaseClient, ids: string[]): Promi
   return map;
 }
 
+type Parked = { id: string; stage: string | null; lost_reason: string | null };
+type Review = Map<string, { reason: string; at: string }>;
+
+/** The plain reason beside every business that is Lost, Disqualified, in Nurture or waiting for review. Keyed by pipeline record. */
+export async function listStatusReasons(supabase: SupabaseClient, records: Parked[], review: Review): Promise<Map<string, StatusReason>> {
+  const parked = records.filter((r) => r.stage === "lost" || r.stage === "nurture");
+  const ids = parked.map((r) => r.id);
+  const moves: { opportunity_id: string; to_stage: string; changed_by: string | null; changed_at: string; reason: string | null; automatic: boolean | null }[] = [];
+  // In parts: a few hundred IDs would make one address too long.
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase.from("opportunity_stage_history").select("opportunity_id, to_stage, changed_by, changed_at, reason, automatic").in("opportunity_id", ids.slice(i, i + 100)).in("to_stage", ["lost", "nurture"]).order("changed_at", { ascending: false });
+    if (error) throw error;
+    moves.push(...((data ?? []) as typeof moves));
+  }
+  const names = await getProfileNameMap(supabase, [...new Set(moves.flatMap((m) => (m.changed_by ? [m.changed_by] : [])))]);
+  return new Map(
+    records.flatMap((r) => {
+      const m = moves.find((x) => x.opportunity_id === r.id && x.to_stage === r.stage);
+      const last: LastMove | null = m ? { reason: m.reason, automatic: m.automatic, by: m.changed_by ? (names.get(m.changed_by) ?? null) : null, at: m.changed_at } : null;
+      const status = statusReason(r, last, review.get(r.id));
+      return status ? [[r.id, status] as const] : [];
+    })
+  );
+}
+
+/** Every lead that waits for a decision, by pipeline record. */
+export async function listWaiting(supabase: SupabaseClient): Promise<Review> {
+  const { data, error } = await supabase.from("leads").select("opportunity_id, review_reason, created_at").not("review_reason", "is", null).is("reviewed_at", null);
+  if (error) throw error;
+  return new Map((data ?? []).filter((l) => l.opportunity_id).map((l) => [l.opportunity_id as string, { reason: l.review_reason as string, at: l.created_at as string }]));
+}
+
 type RawOpportunity = {
   id: string;
   org_id: string;
@@ -42,6 +75,7 @@ type RawOpportunity = {
   probability: number | null;
   next_action: string | null;
   next_action_date: string | null;
+  lost_reason: string | null;
 };
 
 async function toListRows(supabase: SupabaseClient, rows: RawOpportunity[]): Promise<OpportunityListRow[]> {
@@ -51,20 +85,19 @@ async function toListRows(supabase: SupabaseClient, rows: RawOpportunity[]): Pro
   const ownerIds = [...new Set(rows.map((r) => r.owner).filter((v): v is string => Boolean(v)))];
   const contactIds = [...new Set(rows.map((r) => r.primary_contact_id).filter((v): v is string => Boolean(v)))];
 
-  const [orgMap, ownerMap, contactMap, waiting] = await Promise.all([
+  const review = await listWaiting(supabase);
+  const [orgMap, ownerMap, contactMap, reasons] = await Promise.all([
     getOrgNameMap(supabase, orgIds),
     getProfileNameMap(supabase, ownerIds),
     getContactNameMap(supabase, contactIds),
-    supabase.from("leads").select("opportunity_id").not("review_reason", "is", null).is("reviewed_at", null),
+    listStatusReasons(supabase, rows, review),
   ]);
-  if (waiting.error) throw waiting.error;
-  const review = new Set((waiting.data ?? []).map((l) => l.opportunity_id as string));
 
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
     org_id: r.org_id,
-    orgName: orgMap.get(r.org_id) ?? "Unknown organization",
+    orgName: orgMap.get(r.org_id) ?? "Unknown business",
     stage: r.stage,
     owner: r.owner,
     ownerName: r.owner ? (ownerMap.get(r.owner) ?? null) : null,
@@ -74,13 +107,14 @@ async function toListRows(supabase: SupabaseClient, rows: RawOpportunity[]): Pro
     next_action_date: r.next_action_date,
     primaryContactName: r.primary_contact_id ? (contactMap.get(r.primary_contact_id) ?? null) : null,
     needsReview: review.has(r.id),
+    status: reasons.get(r.id) ?? null,
   }));
 }
 
 export async function listOpportunities(supabase: SupabaseClient, filters: OpportunityFilters = {}): Promise<OpportunityListRow[]> {
   let query = supabase
     .from("opportunities")
-    .select("id, org_id, name, stage, owner, primary_contact_id, expected_value, probability, next_action, next_action_date")
+    .select("id, org_id, name, stage, owner, primary_contact_id, expected_value, probability, next_action, next_action_date, lost_reason")
     .order("name", { ascending: true });
 
   if (filters.stage) query = query.eq("stage", filters.stage);
@@ -89,7 +123,14 @@ export async function listOpportunities(supabase: SupabaseClient, filters: Oppor
 
   const { data, error } = await query;
   if (error) throw error;
-  return toListRows(supabase, (data ?? []) as RawOpportunity[]);
+  return (await toListRows(supabase, (data ?? []) as RawOpportunity[])).sort((a, b) => a.orgName.localeCompare(b.orgName));
+}
+
+/** Every pipeline record of one business, whole. */
+export async function listRecordsOf(supabase: SupabaseClient, orgId: string): Promise<Opportunity[]> {
+  const { data, error } = await supabase.from("opportunities").select("*").eq("org_id", orgId).order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Opportunity[];
 }
 
 export async function getOpportunityById(supabase: SupabaseClient, id: string): Promise<Opportunity | null> {
@@ -101,12 +142,12 @@ export async function getOpportunityById(supabase: SupabaseClient, id: string): 
 export async function listStageHistory(supabase: SupabaseClient, opportunityId: string): Promise<StageHistoryEntry[]> {
   const { data, error } = await supabase
     .from("opportunity_stage_history")
-    .select("id, from_stage, to_stage, changed_by, changed_at")
+    .select("id, from_stage, to_stage, changed_by, changed_at, reason, automatic")
     .eq("opportunity_id", opportunityId)
     .order("changed_at", { ascending: false });
   if (error) throw error;
 
-  const rows = (data ?? []) as { id: string; from_stage: PipelineStage | null; to_stage: PipelineStage; changed_by: string | null; changed_at: string }[];
+  const rows = (data ?? []) as { id: string; from_stage: PipelineStage | null; to_stage: PipelineStage; changed_by: string | null; changed_at: string; reason: string | null; automatic: boolean | null }[];
   const changerIds = [...new Set(rows.map((r) => r.changed_by).filter((v): v is string => Boolean(v)))];
   const nameMap = await getProfileNameMap(supabase, changerIds);
 
@@ -129,7 +170,7 @@ export async function getOpportunityDetail(supabase: SupabaseClient, id: string)
 
   return {
     opportunity,
-    orgName: orgMap.get(opportunity.org_id) ?? "Unknown organization",
+    orgName: orgMap.get(opportunity.org_id) ?? "Unknown business",
     ownerName: opportunity.owner ? (ownerMap.get(opportunity.owner) ?? null) : null,
     primaryContactName: opportunity.primary_contact_id ? (contactMap.get(opportunity.primary_contact_id) ?? null) : null,
     stageHistory,

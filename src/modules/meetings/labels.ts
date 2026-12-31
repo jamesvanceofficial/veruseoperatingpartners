@@ -59,7 +59,7 @@ export const ACTION_ITEM_STATUS_TONE: Record<ActionItemStatus, "neutral" | "acce
 export type RelatedRecordType = "opportunity" | "build_package" | "project";
 export const RELATED_RECORD_TYPES: RelatedRecordType[] = ["opportunity", "build_package", "project"];
 export const RELATED_RECORD_TYPE_LABELS: Record<RelatedRecordType, string> = {
-  opportunity: "Opportunity",
+  opportunity: "Pipeline",
   build_package: "Build Package",
   project: "Project",
 };

@@ -43,7 +43,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
     <Screen title={prospectName(p)} subtitle={[p.title, p.company].filter(Boolean).join(", ")} path="" back={{ href: "/marketing/outreach/prospects", label: "Prospects" }}>
       <div className="flex flex-wrap items-center gap-3">
         <Badge tone={status.tone}>{status.label}</Badge>
-        {p.lead_id ? <Link href={`/marketing/leads/${p.lead_id}`} className="text-link text-[14px]">Open their lead</Link> : null}
+        {p.lead_id ? <Link href={`/marketing/leads/${p.lead_id}`} className="text-link text-[14px]">Open the business</Link> : null}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Panel title="Details">

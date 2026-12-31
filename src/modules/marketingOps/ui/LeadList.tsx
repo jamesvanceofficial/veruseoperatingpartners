@@ -7,10 +7,12 @@ import { currentStep, type NextAction } from "../leadStatus";
 import type { MarketingLead } from "../types";
 import { businessTypeLabel, roleLabel, TEAM_SIZES, teamSizeLabel } from "@/modules/qualify/rules";
 import { Website } from "./Website";
+import { StatusNote } from "@/modules/opportunities/StatusNote";
+import type { StatusReason } from "@/modules/opportunities/status";
 
 const Under = ({ children }: { children: React.ReactNode }) => <span className="block text-[13px] text-[var(--muted)]">{children}</span>;
 
-export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead[]; catalog: Catalog; match: (l: MarketingLead) => Match | null; next: (l: MarketingLead) => NextAction }) {
+export function LeadList({ leads, catalog, match, next, reasons }: { leads: MarketingLead[]; catalog: Catalog; match: (l: MarketingLead) => Match | null; next: (l: MarketingLead) => NextAction; /** Why someone is Lost, disqualified, in Nurture or waiting, by pipeline record. */ reasons: Map<string, StatusReason> }) {
   const campaigns = new Map(catalog.campaigns.map((c) => [c.id, c.name]));
   const ads = new Map(catalog.ads.map((a) => [a.id, a.name]));
   const adOf = (l: MarketingLead) => {
@@ -25,14 +27,14 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
       columns={[
         {
           key: "name",
-          header: "Lead",
-          sort: (l) => l.name,
+          header: "Business",
+          sort: (l) => l.company,
           render: (l) => (
             <div>
-              <Link href={`/marketing/leads/${l.id}`} className="text-link font-semibold">
-                {l.name}
+              <Link href={`/organizations/${l.orgId}`} className="text-link font-semibold">
+                {l.company}
               </Link>
-              <Under>{l.company}</Under>
+              <Under>{l.name}</Under>
             </div>
           ),
         },
@@ -66,7 +68,22 @@ export function LeadList({ leads, catalog, match, next }: { leads: MarketingLead
               <span className="text-[var(--muted)]">Not finished</span>
             ),
         },
-        { key: "step", header: "Step", sort: (l) => (l.disqualified ? "Disqualified" : l.reviewReason ? "Needs review" : currentStep(l)), render: (l) => (l.disqualified || l.reviewReason ? <div>{l.disqualified ? <Badge tone="red">Disqualified</Badge> : <Badge tone="yellow">Needs review</Badge>}<Under>{currentStep(l)}</Under></div> : currentStep(l)) },
+        {
+          key: "step",
+          header: "Step",
+          sort: (l) => reasons.get(l.opportunityId ?? "")?.label ?? currentStep(l),
+          render: (l) => {
+            const status = reasons.get(l.opportunityId ?? "");
+            if (!status) return currentStep(l);
+            return (
+              <div className="flex flex-col items-start gap-1">
+                <Badge tone={status.tone}>{status.label}</Badge>
+                <StatusNote status={status} />
+                <Under>{currentStep(l)}</Under>
+              </div>
+            );
+          },
+        },
         {
           key: "next",
           header: "Next automatic action",

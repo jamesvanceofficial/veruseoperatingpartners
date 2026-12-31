@@ -80,7 +80,7 @@ test("sorting: an employee is disqualified by the same path as the button", asyn
   assert.equal(await isTurnedAway(db, leadIn(tables)), true);
   await sortLead(db, leadIn(tables));
   assert.equal(tables.opportunities[0].stage, "lost");
-  assert.equal(tables.opportunities[0].lost_reason, "Disqualified: not a business owner or manager");
+  assert.equal(tables.opportunities[0].lost_reason, "Disqualified: they said they are an employee, not an owner or manager");
   assert.equal(tables.organizations[0].status, "inactive");
   assert.deepEqual(tables.email_stops.map((s) => [s.email, s.reason]), [["pat@example.com", "role"]]);
   assert.ok(tables.leads[0].sorted_at);

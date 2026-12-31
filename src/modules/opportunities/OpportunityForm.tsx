@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/shared/ui/Card";
 import { Button } from "@/shared/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/shared/ui/FormField";
-import { PIPELINE_STAGES, STAGE_LABELS } from "./labels";
+import { PIPELINE_STAGES, STAGE_LABELS, type PipelineStage } from "./labels";
 import { PRICING_HINT } from "./pricing";
 import type { Opportunity, ContactOption } from "./types";
 import type { StaffOption, OrgOption } from "@/modules/organizations/types";
@@ -27,6 +27,7 @@ export function OpportunityForm({
 }) {
   const router = useRouter();
   const [orgId, setOrgId] = useState(lockedOrg?.id ?? opportunity?.org_id ?? "");
+  const [stage, setStage] = useState<PipelineStage>(opportunity?.stage ?? "lead");
   const [contactOptions, setContactOptions] = useState<ContactOption[]>(initialContactOptions);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -58,7 +59,6 @@ export function OpportunityForm({
 
     const form = new FormData(e.currentTarget);
     const body = {
-      name: String(form.get("name") ?? ""),
       org_id: String(form.get("org_id") ?? ""),
       primary_contact_id: String(form.get("primary_contact_id") ?? ""),
       stage: String(form.get("stage") ?? ""),
@@ -71,7 +71,7 @@ export function OpportunityForm({
       pain_points: String(form.get("pain_points") ?? ""),
       business_goals: String(form.get("business_goals") ?? ""),
       notes: String(form.get("notes") ?? ""),
-      lost_reason: String(form.get("lost_reason") ?? ""),
+      stage_reason: String(form.get("stage_reason") ?? ""),
     };
 
     const url = mode === "create" ? "/api/opportunities" : `/api/opportunities/${opportunity!.id}`;
@@ -81,15 +81,14 @@ export function OpportunityForm({
       const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(payload.error ?? "Something went wrong — try again.");
+        setError(payload.error ?? "That didn't save. Please try again.");
         setSubmitting(false);
         return;
       }
-      const id = mode === "create" ? payload.data.id : opportunity!.id;
-      router.push(`/crm-pipeline/${id}`);
+      router.push(`/organizations/${payload.data.org_id}`);
       router.refresh();
     } catch {
-      setError("Something went wrong — check your connection and try again.");
+      setError("That didn't save. Check your connection and try again.");
       setSubmitting(false);
     }
   }
@@ -98,19 +97,15 @@ export function OpportunityForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <Card className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <FormField label="Opportunity name" htmlFor="name">
-            <Input id="name" name="name" required defaultValue={opportunity?.name ?? ""} />
-          </FormField>
-
           {lockedOrg ? (
-            <FormField label="Organization" htmlFor="org_id_display">
+            <FormField label="Business" htmlFor="org_id_display">
               <Input id="org_id_display" value={lockedOrg.name} disabled />
               <input type="hidden" name="org_id" value={lockedOrg.id} />
             </FormField>
           ) : (
-            <FormField label="Organization" htmlFor="org_id">
+            <FormField label="Business" htmlFor="org_id">
               <Select id="org_id" name="org_id" required value={orgId} onChange={handleOrgChange}>
-                <option value="">Select an organization…</option>
+                <option value="">Choose a business…</option>
                 {orgOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
@@ -132,7 +127,7 @@ export function OpportunityForm({
           </FormField>
 
           <FormField label="Stage" htmlFor="stage">
-            <Select id="stage" name="stage" required defaultValue={opportunity?.stage ?? "lead"}>
+            <Select id="stage" name="stage" required value={stage} onChange={(e) => setStage(e.target.value as PipelineStage)}>
               {PIPELINE_STAGES.map((s) => (
                 <option key={s} value={s}>
                   {STAGE_LABELS[s]}
@@ -172,9 +167,12 @@ export function OpportunityForm({
             <Input id="next_action_date" name="next_action_date" type="date" defaultValue={opportunity?.next_action_date ?? ""} />
           </FormField>
 
-          <FormField label="Lost reason" htmlFor="lost_reason" hint="Only relevant if this opportunity is marked Lost.">
-            <Input id="lost_reason" name="lost_reason" defaultValue={opportunity?.lost_reason ?? ""} />
-          </FormField>
+          {/* Asked for with the move; on a business that stays Lost it can be corrected. */}
+          {stage === "lost" || (stage === "nurture" && opportunity?.stage !== "nurture") ? (
+            <FormField label={`Why it is in ${STAGE_LABELS[stage]}`} htmlFor="stage_reason">
+              <Input id="stage_reason" name="stage_reason" required maxLength={200} defaultValue={opportunity?.stage === "lost" ? (opportunity.lost_reason ?? "") : ""} />
+            </FormField>
+          ) : null}
         </div>
 
         <FormField label="Pain points" htmlFor="pain_points">
@@ -194,7 +192,7 @@ export function OpportunityForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" loading={submitting}>
-          {mode === "create" ? "Create opportunity" : "Save changes"}
+          {mode === "create" ? "Add to the pipeline" : "Save changes"}
         </Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel

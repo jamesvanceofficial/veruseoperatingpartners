@@ -18,7 +18,7 @@ export const queueReviewAlert = (admin: SupabaseClient, lead: Lead, facts: [stri
     orgId: lead.org_id,
     leadId: lead.id,
     opportunityId: lead.opportunity_id,
-    content: staffLeadReview({ company: lead.company_name, why: lead.review_reason ?? "", facts, url: lead.opportunity_id ? `${SITE_URL}/crm-pipeline/${lead.opportunity_id}` : `${SITE_URL}/marketing/leads/${lead.id}` }),
+    content: staffLeadReview({ company: lead.company_name, why: lead.review_reason ?? "", facts, url: `${SITE_URL}/organizations/${lead.org_id}` }),
     expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60_000),
   });
 

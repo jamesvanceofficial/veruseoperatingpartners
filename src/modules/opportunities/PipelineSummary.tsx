@@ -22,7 +22,7 @@ export function ValueByStageCard({ stats }: { stats: PipelineStats }) {
               <Badge tone={STAGE_TONE[s.stage]}>{STAGE_LABELS[s.stage]}</Badge>
             </span>
             <span className="text-[12.5px] text-[var(--muted)]">
-              {s.count} {s.count === 1 ? "deal" : "deals"}
+              {s.count} {s.count === 1 ? "business" : "businesses"}
             </span>
             <span className="text-right font-tabular text-[14px] text-[var(--text)]">{formatCurrency(s.value)}</span>
           </div>
@@ -44,11 +44,11 @@ export function NextActionsDue({ rows, todayIso }: { rows: OpportunityListRow[];
           {rows.map((r) => {
             const overdue = Boolean(r.next_action_date && r.next_action_date < todayIso);
             return (
-              <Link key={r.id} href={`/crm-pipeline/${r.id}`} className="row-hover-lift flex items-center justify-between gap-3 py-2.5">
+              <Link key={r.id} href={`/organizations/${r.org_id}`} className="row-hover-lift flex items-center justify-between gap-3 py-2.5">
                 <div>
-                  <p className="text-[14px] font-medium text-[var(--text)]">{r.name}</p>
+                  <p className="text-[14px] font-medium text-[var(--text)]">{r.orgName}</p>
                   <p className="text-[12.5px] text-[var(--muted)]">
-                    {r.orgName} · {r.next_action}
+                    {r.next_action}
                   </p>
                 </div>
                 <Badge tone={overdue ? "red" : "yellow"}>{r.next_action_date ? formatDate(r.next_action_date) : "—"}</Badge>

@@ -15,7 +15,7 @@ async function getProfileNameMap(supabase: SupabaseClient, ids: string[]): Promi
 async function resolveRelatedLabel(supabase: SupabaseClient, meeting: Meeting): Promise<string | null> {
   if (meeting.opportunity_id) {
     const { data } = await supabase.from("opportunities").select("name").eq("id", meeting.opportunity_id).maybeSingle();
-    return data ? `Opportunity: ${data.name}` : null;
+    return data ? `Pipeline: ${data.name}` : null;
   }
   if (meeting.build_package_id) {
     const { data } = await supabase.from("build_packages").select("tier").eq("id", meeting.build_package_id).maybeSingle();

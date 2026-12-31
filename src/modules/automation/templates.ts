@@ -190,7 +190,7 @@ export function staffLeadReview(p: { company: string; why: string; facts: [strin
     body: ["A lead is waiting for your decision. They have been sent nothing."],
     facts: p.facts,
     button: { label: "Review in COMPASS", url: p.url },
-    after: [`Why: ${p.why}`, "Approve starts their follow-up like any other qualified lead. Disqualify closes the deal."],
+    after: [`Why: ${p.why}`, "Approve starts their follow-up like any other qualified lead. Disqualify moves them to Lost."],
   };
 }
 
@@ -243,7 +243,7 @@ export function staffProposalAccepted(p: { company: string; signedName: string |
   return {
     subject: `Proposal accepted: ${p.company}`,
     body: [
-      `${p.company} accepted their proposal. The deal is now Client, the company is an Active Client, the build package is made, the payment schedule is set, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
+      `${p.company} accepted their proposal. They are now at the stage Client and marked as an Active Client, the build package is made, the payment schedule is set, and a "Schedule kickoff" task is on your list, due in 2 business days.`,
       p.hasPaymentLink ? "They were shown the payment button and it is in their confirmation email." : "No payment link was set on this proposal, so they have not been asked to pay. Send them one.",
       ...(p.clientEmail ? [] : ["There was no client email on the proposal, so they did not get a confirmation email."]),
     ],
@@ -279,7 +279,7 @@ export function staffPaymentOverdue(p: Owed & { company: string; days: number; c
 export function staffProposalDeclined(p: { company: string; reason: string | null; url: string }): EmailContent {
   return {
     subject: `Proposal declined: ${p.company}`,
-    body: [`${p.company} declined their proposal. The deal is now in Nurture.`],
+    body: [`${p.company} declined their proposal. They are now in Nurture.`],
     facts: [["Reason", p.reason ?? "None given"]],
     button: { label: "Open the proposal", url: p.url },
   };

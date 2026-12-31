@@ -23,7 +23,7 @@ type Fields = Record<string, string | undefined>;
 const EMAIL = /^[^\s@"<>(),;:\\]+@[^\s@"<>(),;:\\]+\.[^\s@"<>(),;:\\]+$/;
 
 /** The same checks and rules as the forms on the site. `quiet`: added with a key, so nobody is emailed. */
-export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: "webhook" | "api"; source: string; quiet: boolean }): Promise<{ id: string; existing: boolean; qualified: boolean | null; needsReview: boolean }> {
+export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: "webhook" | "api"; source: string; quiet: boolean }): Promise<{ id: string; orgId: string; existing: boolean; qualified: boolean | null; needsReview: boolean }> {
   const fullName = (f.full_name ?? [f.first_name, f.last_name].filter(Boolean).join(" ")).trim().slice(0, 120);
   const companyName = (f.company ?? "").trim().slice(0, 160);
   const email = (f.email ?? "").trim().slice(0, 200);
@@ -45,7 +45,7 @@ export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: 
   const { emailId } = result;
   if (emailId) after(() => deliverEmail(admin, emailId));
   if (!result.lead) throw new RecordError("The company was saved, but its lead record wasn't. Look it up in COMPASS before sending it again.", 500);
-  return { id: result.lead.id, existing: result.submission !== null, qualified: result.qualified, needsReview: result.review };
+  return { id: result.lead.id, orgId: result.lead.org_id, existing: result.submission !== null, qualified: result.qualified, needsReview: result.review };
 }
 
 export async function addProspect(admin: SupabaseClient, f: Fields, from: { source: Extract<ImportSource, "webhook" | "api">; listName: string }): Promise<{ id: string }> {

@@ -17,9 +17,9 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
 
   if (!canCreate) {
     return (
-      <PageShell title="New opportunity" subtitle="Add an opportunity to the pipeline.">
+      <PageShell title="Add to the pipeline" subtitle="Put a business in the pipeline at its stage.">
         <Card>
-          <p className="text-[14px] text-[var(--muted)]">Only VERUS admins/staff can create opportunities.</p>
+          <p className="text-[14px] text-[var(--muted)]">Only VERUS admins/staff can add to the pipeline.</p>
         </Card>
       </PageShell>
     );
@@ -35,7 +35,7 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
   ]);
 
   return (
-    <PageShell title="New opportunity" subtitle={lockedOrg ? `Add an opportunity for ${lockedOrg.name}.` : "Add an opportunity to the pipeline."}>
+    <PageShell title="Add to the pipeline" subtitle={lockedOrg ? `${lockedOrg.name} goes in at the stage you choose.` : "Put a business in the pipeline at its stage."}>
       <OpportunityForm
         mode="create"
         orgOptions={orgOptions}

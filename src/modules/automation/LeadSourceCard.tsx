@@ -4,7 +4,7 @@ import type { LeadSource } from "./data";
 
 const ORIGIN: Record<LeadSource["origin"], string> = { contact_form: "Website form", quick_scan: "Free assessment", booking: "Booked a call", webhook: "Sent by a webhook", api: "Added with an API key" };
 
-/** Where a website lead came from: on the company and the opportunity pages, staff only. */
+/** Where a website lead came from: on the business page, staff only. */
 export function LeadSourceCard({ lead }: { lead: LeadSource }) {
   const campaign = [lead.utm_source, lead.utm_medium, lead.utm_campaign].filter(Boolean).join(" / ");
   const missing = lead.visit_id ? "Not recorded" : "Not recorded (tracking was blocked)";

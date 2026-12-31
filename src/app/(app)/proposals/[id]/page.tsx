@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
 import { isVerusStaff } from "@/shared/roles";
-import { getProposalDetail, getProposalDeletePreview, getProposalPackage } from "@/modules/proposals/data";
+import { getDealProposalState, getProposalDetail, getProposalDeletePreview, getProposalPackage } from "@/modules/proposals/data";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/proposals/labels";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
 import { PaymentSchedule } from "@/modules/proposals/PaymentSchedule";
@@ -33,11 +33,12 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
   const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
   const canEdit = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
 
-  const [existingBuildPackage, payments] = await Promise.all([getProposalPackage(supabase, proposal), listPayments(supabase, { proposalId: id })]);
+  const [existingBuildPackage, payments, state] = await Promise.all([getProposalPackage(supabase, proposal), listPayments(supabase, { proposalId: id }), proposal.opportunity_id ? getDealProposalState(supabase, proposal.opportunity_id) : null]);
+  const lost = state?.lost ?? false;
   const payLabel = payButtonLabel(proposal.payment_terms);
 
   const isActive = shareLinkActive(proposal);
-  const canSend = canEdit && (proposal.status === "draft" || proposal.status === "sent");
+  const canSend = canEdit && !lost && (proposal.status === "draft" || proposal.status === "sent");
   const [recipient, lastSend] = canSend ? await Promise.all([suggestedRecipient(supabase, proposal), getLastSend(supabase, proposal)]) : [null, null];
 
   let deleteConfirmMessage = "";
@@ -63,11 +64,18 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         </div>
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
-            {proposal.status === "draft" ? <MarkSentButton proposalId={id} /> : null}
+            {proposal.status === "draft" && !lost ? <MarkSentButton proposalId={id} /> : null}
             <LinkButton href={`/proposals/${id}/edit`}>Edit proposal</LinkButton>
           </div>
         ) : null}
       </div>
+
+      {lost && (proposal.status === "draft" || proposal.status === "sent") ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[14px] text-[var(--text)]">This business is Lost or disqualified, so the proposal can&apos;t be sent. Bring it back on its page first.</p>
+          <LinkButton href={`/organizations/${proposal.org_id}`}>Open the business</LinkButton>
+        </Card>
+      ) : null}
 
       {recipient ? (
         <Card>
@@ -76,7 +84,7 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         </Card>
       ) : null}
 
-      {canEdit ? (
+      {canEdit && (!lost || isActive) ? (
         <ProposalShareLinkPanel key={proposal.share_token ?? "none"} proposalId={id} initialToken={proposal.share_token} initialExpiresAt={proposal.share_token_expires_at} initialActive={isActive} />
       ) : null}
 

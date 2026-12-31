@@ -59,7 +59,7 @@ export default async function BuildPackageDetailPage({ params }: { params: Promi
         `Note: ${preview.itemsWithProgressCount} of those scope item${preview.itemsWithProgressCount === 1 ? "" : "s"} already ${preview.itemsWithProgressCount === 1 ? "has" : "have"} progress recorded (in progress or complete) — that progress will be lost.`
       );
     }
-    lines.push("The linked deal (if any) moves back to Proposal sent, unless it has a signed proposal. The source assessment is not affected.");
+    lines.push("The business moves back to Proposal sent, unless it has a signed proposal. The source assessment is not affected.");
     deleteConfirmMessage = lines.join("\n");
   }
 

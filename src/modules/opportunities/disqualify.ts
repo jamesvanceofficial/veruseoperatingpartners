@@ -1,7 +1,7 @@
-// Server-only. Ends a lead, deal or company that isn't a fit: by a click (Stage 58), or by
+// Server-only. Ends a lead or business that isn't a fit: by a click (Stage 58), or by
 // their own answer on a lead form (Stage 61). And the way back.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { NOT_QUALIFIED_REASON, NOT_QUALIFIED_ROLES, isQualified } from "@/modules/qualify/rules";
+import { notQualifiedReason, NOT_QUALIFIED_ROLES, isQualified } from "@/modules/qualify/rules";
 import { dropEmail, isStoppable, normalizeEmail } from "@/modules/automation/email";
 import { isUnsorted, liftStops, needsReview, stopAddresses, type Lead, type StopReason } from "@/modules/automation/leads";
 import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
@@ -40,7 +40,7 @@ export async function disqualify(admin: SupabaseClient, target: DisqualifyTarget
     admin.from("contacts").select("email").eq("org_id", orgId).not("email", "is", null),
   ]);
   for (const r of [org, deals, leads, contacts]) if (r.error) throw r.error;
-  if (org.data!.type === "active_client" || (deals.data ?? []).some((d) => d.stage === "client")) throw new DisqualifyError("This company is a client, so it can't be disqualified.");
+  if (org.data!.type === "active_client" || (deals.data ?? []).some((d) => d.stage === "client")) throw new DisqualifyError("This business is a client, so it can't be disqualified.");
 
   // The addresses first: once they are on the stop list, nothing already due can slip out.
   const addresses = [...new Set([...(leads.data ?? []), ...(contacts.data ?? [])].map((r) => normalizeEmail(r.email as string)))];
@@ -54,7 +54,7 @@ export async function disqualify(admin: SupabaseClient, target: DisqualifyTarget
   for (const deal of deals.data ?? []) {
     const { error } = await admin.from("opportunities").update({ lost_reason: disqualifiedReason(reason) }).eq("id", deal.id);
     if (error) throw error;
-    await transitionStage(admin, deal.id as string, deal.stage as string, "lost", changedBy);
+    await transitionStage(admin, deal.id as string, deal.stage as string, "lost", changedBy, { reason: reason.replace(/\s+/g, " ").trim(), automatic: stopReason === "role" });
   }
   const { error: orgError } = await admin.from("organizations").update({ status: "inactive" }).eq("id", orgId);
   if (orgError) throw orgError;
@@ -89,7 +89,7 @@ export async function sortLead(admin: SupabaseClient, lead: Pick<Lead, "id" | "e
   const qualified = isQualified(lead.business_role);
   if (qualified === null) return;
   if (qualified) await liftStops(admin, [lead.email], ["role"]);
-  else await disqualify(admin, { leadId: lead.id }, NOT_QUALIFIED_REASON, null, "role");
+  else await disqualify(admin, { leadId: lead.id }, notQualifiedReason(lead.business_role), null, "role");
   const { error } = await admin.from("leads").update({ sorted_at: new Date().toISOString() }).eq("id", lead.id);
   if (error) throw error;
 }
@@ -114,8 +114,8 @@ export async function isTurnedAway(admin: SupabaseClient, lead: Pick<Lead, "oppo
 export async function requalify(admin: SupabaseClient, opportunityId: string, changedBy: string | null): Promise<{ stage: string }> {
   const { data: deal, error } = await admin.from("opportunities").select("org_id, stage, lost_reason").eq("id", opportunityId).maybeSingle();
   if (error) throw error;
-  if (!deal) throw new DisqualifyError("That deal is no longer there. Reload the page.");
-  if (!isDisqualified(deal as { stage: string; lost_reason: string | null })) throw new DisqualifyError("This deal isn't disqualified. Reload the page.");
+  if (!deal) throw new DisqualifyError("That business is no longer there. Reload the page.");
+  if (!isDisqualified(deal as { stage: string; lost_reason: string | null })) throw new DisqualifyError("This business isn't disqualified. Reload the page.");
   const orgId = deal.org_id as string;
   const [history, finished, calls, leads, contacts] = await Promise.all([
     admin.from("opportunity_stage_history").select("from_stage").eq("opportunity_id", opportunityId).eq("to_stage", "lost").order("changed_at", { ascending: false }).limit(1).maybeSingle(),
@@ -138,7 +138,7 @@ export async function requalify(admin: SupabaseClient, opportunityId: string, ch
   await liftStops(admin, [...(leads.data ?? []), ...(contacts.data ?? [])].map((r) => r.email as string), ["disqualified", "role"]);
   const { error: orgError } = await admin.from("organizations").update({ status: "active" }).eq("id", orgId);
   if (orgError) throw orgError;
-  await transitionStage(admin, opportunityId, "lost", stage, changedBy);
+  await transitionStage(admin, opportunityId, "lost", stage, changedBy, { reason: "the disqualification was undone" });
   const { error: reasonError } = await admin.from("opportunities").update({ lost_reason: null }).eq("id", opportunityId);
   if (reasonError) throw reasonError;
   await reconcileFunnel(admin);

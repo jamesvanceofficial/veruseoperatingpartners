@@ -8,6 +8,9 @@ import { activeKey, NOT_BUILT_GROUP, type NavEntry } from "@/shared/nav";
 import { Badge } from "./Badge";
 import { cn } from "./cn";
 
+/** A section heading in the menu. .section-label is unlayered CSS, so what differs from it needs the "!". */
+const HEADING = "section-label px-3 text-[13px]! font-bold! text-[var(--accent-text)]!";
+
 function NavLinks({ entries, active, onGo }: { entries: NavEntry[]; active: string | null; onGo: () => void }) {
   return entries.map((entry) => (
     <Link
@@ -91,20 +94,19 @@ export function AppShell({
           </button>
         </div>
 
-        <nav aria-label="COMPASS" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
+        <nav aria-label="COMPASS" className="flex flex-1 flex-col divide-y divide-[var(--hairline)] overflow-y-auto px-3 pb-4">
           {groups.map((group) => {
             const entries = navEntries.filter((e) => e.group === group);
             return (
-              <div key={group} className="flex flex-col gap-0.5">
-                {/* "Settings" is a group of one: its link is heading enough. */}
-                {entries.length === 1 && entries[0].label === group ? null : <p className="section-label px-3 pb-1">{group}</p>}
+              <div key={group} className="flex flex-col gap-0.5 pb-4 pt-5">
+                <p className={cn(HEADING, "pb-1.5")}>{group}</p>
                 <NavLinks entries={entries} active={active} onGo={close} />
               </div>
             );
           })}
           {notBuilt.length ? (
-            <details open={notBuilt.some((e) => e.key === active)} className="group">
-              <summary className="section-label focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[10px] px-3 hover:text-[var(--text)]! lg:min-h-9 [&::-webkit-details-marker]:hidden">
+            <details open={notBuilt.some((e) => e.key === active)} className="group pb-4 pt-3">
+              <summary className={cn(HEADING, "focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[10px] hover:text-[var(--text)]! [&::-webkit-details-marker]:hidden")}>
                 {NOT_BUILT_GROUP}
                 <span aria-hidden="true" className="transition-transform group-open:rotate-90">
                   ›

@@ -8,9 +8,8 @@ import { getAutomationSettings } from "@/modules/automation/settings";
 import { buildCatalog, tally, type Counts } from "@/modules/marketingOps/attribution";
 import { getReport } from "@/modules/marketingOps/data";
 import { parsePeriod, rangeOf } from "@/modules/marketingOps/period";
-import { PIPELINE_STAGES } from "@/modules/opportunities/labels";
-import { isDisqualified } from "@/modules/opportunities/moves";
-import { transitionStage } from "@/modules/opportunities/stageTransition";
+import { PIPELINE_STAGES, type PipelineStage } from "@/modules/opportunities/labels";
+import { MoveError, moveByHand } from "@/modules/opportunities/stageTransition";
 import { getFigures } from "@/modules/outreach/campaigns";
 import { readTags, toProspect } from "@/modules/outreach/rules";
 import { BUSINESS_TYPES, industryFrom, nameProblem, phoneKey, ROLES, TEAM_SIZES, tidyWebsite } from "@/modules/qualify/rules";
@@ -46,13 +45,13 @@ const COLUMNS = {
   companies: "id, name, type, status, industry, website, phone, primary_address, business_role, team_size, source, notes, created_at, updated_at",
   contacts: "id, org_id, full_name, title, email, phone, is_primary, business_role, team_size, notes, created_at",
   leads: "id, org_id, contact_id, opportunity_id, origin, full_name, company_name, email, first_source, utm_source, utm_campaign, utm_content, business_role, team_size, business_type, business_type_other, website, review_reason, reviewed_at, created_at",
-  deals: "id, org_id, name, stage, stage_changed_at, lost_reason, source, expected_value, next_action, next_action_date, pain_points, business_goals, notes, created_at",
+  pipeline: "id, org_id, name, stage, stage_changed_at, lost_reason, source, expected_value, next_action, next_action_date, pain_points, business_goals, notes, created_at",
   proposals: "id, org_id, opportunity_id, company_name, status, proposal_date, build_tier, build_price, deposit_amount, balance_amount, payment_terms, support_tier, support_price_label, valid_until, sent_at, accepted_at, declined_at, decline_reason, created_at",
   meetings: "id, org_id, opportunity_id, project_id, title, meeting_type, scheduled_at, duration_minutes, agenda, notes, decisions, follow_up_date, held_at, missed_at, cancelled_at, created_at",
   tasks: "id, org_id, project_id, title, description, status, priority, due_date, completed_at, notes, internal, created_at",
   prospects: "id, email, first_name, last_name, title, company, phone, industry, employee_count, city, state, website, linkedin, notes, tags, list_id, lead_id, replied_at, opted_in_at, unsubscribed_at, bounced_at, complained_at, created_at",
 } as const;
-const TABLES = { companies: "organizations", contacts: "contacts", leads: "leads", deals: "opportunities", proposals: "proposals", meetings: "meetings", tasks: "tasks", prospects: "outreach_prospects" } as const;
+const TABLES = { companies: "organizations", contacts: "contacts", leads: "leads", pipeline: "opportunities", proposals: "proposals", meetings: "meetings", tasks: "tasks", prospects: "outreach_prospects" } as const;
 type Kind = keyof typeof COLUMNS;
 
 const text = (args: Args, key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : undefined);
@@ -105,7 +104,7 @@ export const OPERATIONS: Operation[] = [
   ...reader("companies", "company", "companies", { what: "companies", search: "name" }),
   ...reader("contacts", "contact", "contacts", { what: "contact people", search: "full_name", filters: { company_id: COMPANY }, eq: (a) => ({ org_id: a.company_id }) }),
   ...reader("leads", "lead", "leads", { what: "leads from the website, webhooks and API keys", search: "full_name", filters: { company_id: COMPANY }, eq: (a) => ({ org_id: a.company_id }) }),
-  ...reader("deals", "deal", "deals", { what: "deals in the pipeline", search: "name", filters: { company_id: COMPANY, stage: oneOf("Only deals in this stage.", PIPELINE_STAGES) }, eq: (a) => ({ org_id: a.company_id, stage: a.stage }) }),
+  ...reader("pipeline", "pipeline_business", "the pipeline", { what: "businesses in the pipeline with their stage", search: "name", filters: { company_id: COMPANY, stage: oneOf("Only businesses in this stage.", PIPELINE_STAGES) }, eq: (a) => ({ org_id: a.company_id, stage: a.stage }) }),
   ...reader("proposals", "proposal", "proposals", { what: "proposals", search: "company_name", filters: { company_id: COMPANY, status: oneOf("Only with this status.", ["draft", "sent", "accepted", "declined"]) }, eq: (a) => ({ org_id: a.company_id, status: a.status }) }),
   ...reader("meetings", "meeting", "meetings", { what: "meetings and booked calls, latest date first", search: "title", filters: { company_id: COMPANY }, eq: (a) => ({ org_id: a.company_id }), order: "scheduled_at" }).map((o) => ({ ...o, description: o.description.replace(", newest first", "") })),
   ...reader("tasks", "task", "tasks", { what: "tasks", search: "title", filters: { company_id: COMPANY, status: oneOf("Only with this status.", TASK_STATUS) }, eq: (a) => ({ org_id: a.company_id, status: a.status }) }),
@@ -168,17 +167,17 @@ export const OPERATIONS: Operation[] = [
     },
   },
   {
-    name: "move_deal_stage", title: "Move a deal", description: "Moves a deal to another pipeline stage, as dragging its card does. A disqualified deal can only be brought back in COMPASS.",
-    permission: "write_records", method: "POST", path: "/deals/{id}/stage", fields: { id: ID, stage: oneOf("The new stage.", PIPELINE_STAGES), reason: str("Why it was lost. Only with the stage \"lost\".") }, required: ["id", "stage"],
+    name: "move_pipeline_stage", title: "Move a business", description: "Moves a business to another pipeline stage, as dragging its card does. A disqualified business can only be brought back in COMPASS.",
+    permission: "write_records", method: "POST", path: "/pipeline/{id}/stage", fields: { id: ID, stage: oneOf("The new stage.", PIPELINE_STAGES), reason: str("Why, in a few words. Required for the stages \"lost\" and \"nurture\".") }, required: ["id", "stage"],
     run: async (admin, a) => {
-      const deal = await one(admin, "deals", a.id);
-      if (isDisqualified(deal as { stage: string; lost_reason: string | null })) throw new RecordError("This deal was disqualified. Bring it back with Requalify in COMPASS.", 409);
-      const reason = text(a, "reason");
-      if (reason && a.stage !== "lost") throw new RecordError("A reason only goes with the stage \"lost\".");
-      if (reason && /^disqualified/i.test(reason)) throw new RecordError("Disqualify a lead in COMPASS: it also stops their emails.");
-      if (reason) await save(admin, "opportunities", deal.id as string, { lost_reason: reason });
-      await transitionStage(admin, deal.id as string, deal.stage as string, a.stage as string, null);
-      return one(admin, "deals", a.id);
+      await one(admin, "pipeline", a.id);
+      try {
+        await moveByHand(admin, a.id as string, a.stage as PipelineStage, text(a, "reason")?.slice(0, 200) || null, null, false);
+      } catch (err) {
+        if (err instanceof MoveError) throw new RecordError(err.message, err.status);
+        throw err;
+      }
+      return one(admin, "pipeline", a.id);
     },
   },
   {

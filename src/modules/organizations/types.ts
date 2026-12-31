@@ -1,3 +1,5 @@
+import type { PipelineStage } from "@/modules/opportunities/labels";
+import type { StatusReason } from "@/modules/opportunities/status";
 import type { OrganizationType, OrganizationStatus, HealthStatus } from "./labels";
 
 export type Organization = {
@@ -13,6 +15,9 @@ export type Organization = {
   annual_revenue_estimate: number | null;
   location_count: number | null;
   source: string | null;
+  /** What they answered on a form. */
+  business_role: string | null;
+  team_size: string | null;
   referred_by_org_id: string | null;
   assigned_owner: string | null;
   notes: string | null;
@@ -33,7 +38,9 @@ export type OrganizationListRow = {
   latestScore: number | null;
   latestBand: string | null;
   healthStatus: HealthStatus | null;
-  mrr: number;
+  /** Where it stands in the pipeline, and why when that needs a reason. */
+  stage: PipelineStage | null;
+  reason: StatusReason | null;
 };
 
 export type OrganizationOverview = {
@@ -43,8 +50,6 @@ export type OrganizationOverview = {
   latestAssessment: { score: number | null; band: string | null; completedAt: string | null } | null;
   healthStatus: HealthStatus | null;
   healthPeriod: string | null;
-  mrr: number;
-  lifetimeRevenue: number;
 };
 
 export type Contact = {

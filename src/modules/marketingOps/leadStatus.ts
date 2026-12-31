@@ -77,13 +77,13 @@ function whyNothing(lead: MarketingLead, s: Sequences): string {
   if (lead.steps.client_won) return "They're a client.";
   if (lead.disqualified) return "They are disqualified.";
   if (lead.reviewReason) return "They need your review.";
-  if (lead.stage && !FOLLOW_UP_STAGES.includes(lead.stage)) return `Their deal is at ${STAGE_LABELS[lead.stage as PipelineStage] ?? "a later stage"}.`;
+  if (lead.stage && !FOLLOW_UP_STAGES.includes(lead.stage)) return `Their stage is ${STAGE_LABELS[lead.stage as PipelineStage] ?? "a later stage"}.`;
   if (lead.quiet) return "They were added with an API key, so nothing is sent on its own.";
   if (lead.hasNewer) return "They sent a newer form.";
   if (lead.stopped) return "They asked for no more follow-up email.";
   if (lead.bookings.length) return "They have booked before.";
   if (!s.followup_enabled) return "Follow-up is off in Settings.";
-  if (!lead.opportunityId) return "They have no deal in the pipeline.";
+  if (!lead.opportunityId) return "They are not in the pipeline.";
   return "All follow-ups are done.";
 }
 

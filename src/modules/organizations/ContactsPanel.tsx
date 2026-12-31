@@ -142,14 +142,14 @@ export function ContactsPanel({ orgId, contacts, canEdit }: { orgId: string; con
       ) : (
         <div className="flex flex-col gap-2">
           {contacts.map((c) => (
-            <Card key={c.id} className="flex items-center justify-between gap-4">
+            <Card key={c.id} className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[14px] font-medium text-[var(--text)]">{c.full_name}</p>
                   {c.is_primary ? <Badge tone="accent">Primary</Badge> : null}
                   {c.contact_role ? <Badge>{CONTACT_ROLE_LABELS[c.contact_role as ContactRole] ?? c.contact_role}</Badge> : null}
                 </div>
-                <p className="text-[14px] text-[var(--muted)]">{[c.title, c.email, c.phone].filter(Boolean).join(" · ") || "No contact details on file."}</p>
+                <p className="break-words text-[14px] text-[var(--muted)]">{[c.title, c.email, c.phone].filter(Boolean).join(" · ") || "No contact details on file."}</p>
               </div>
               {canEdit ? (
                 <div className="flex items-center gap-2">

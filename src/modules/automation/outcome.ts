@@ -115,7 +115,7 @@ async function uncountHeld(admin: SupabaseClient, booking: Booking, changedBy: s
   if (!lead?.opportunity_id) return;
   const { data: deal, error: dealError } = await admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle();
   if (dealError) throw dealError;
-  if (deal?.stage === "call_held") await transitionStage(admin, lead.opportunity_id, "call_held", "call_booked", changedBy);
+  if (deal?.stage === "call_held") await transitionStage(admin, lead.opportunity_id, "call_held", "call_booked", changedBy, { reason: "the call was marked a no-show" });
 }
 
 /** Records the outcome on the meeting and, for a no-show, the visitor's email. The caller delivers `emailId`. */

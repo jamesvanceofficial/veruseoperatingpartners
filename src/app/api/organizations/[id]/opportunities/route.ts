@@ -14,7 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const data = await listOpportunityOptions(supabase, orgId);
     return NextResponse.json({ data });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load opportunities.";
+    const message = err instanceof Error ? err.message : "Failed to load the pipeline records.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -115,7 +115,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
 
       <Group
         title="Follow-up for leads who haven't booked"
-        note="Stops when they book, use the stop link, or their deal moves past Assessment finished."
+        note="Stops when they book, use the stop link, or they move past Assessment finished."
         toggle={<Toggle name="followup_enabled" on={settings.followup_enabled} />}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">

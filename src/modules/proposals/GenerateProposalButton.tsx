@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/Button";
 import { LinkButton } from "@/shared/ui/LinkButton";
 
-/** One click, nothing retyped: from a completed full assessment, or from a deal's finished assessment (the results call). Lands on the new proposal for review before sending. */
+/** One click, nothing retyped: from a completed full assessment, or from the finished free assessment of a business in the pipeline (the results call). Lands on the new proposal for review before sending. */
 export function GenerateProposalButton({ assessmentId, opportunityId, label = "Proposal", variant = "primary" }: { assessmentId?: string; opportunityId?: string; label?: string; variant?: "primary" | "secondary" }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
