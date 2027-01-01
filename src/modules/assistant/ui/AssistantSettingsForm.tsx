@@ -42,7 +42,7 @@ export function AssistantSettingsForm({ settings: s, models, hasKey, textProblem
         <h2 className="text-[17px] font-semibold text-[var(--text)]">Channels</h2>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Switch name="web_on" label="Website chat" on={s.web_on} state={state(s.web_on, noKey)} note="On /start, /scan, the result, /book and /contact." />
-          <Switch name="email_on" label="Email follow-ups" on={s.email_on} state={state(s.email_on, noKey)} note="Short follow-ups to leads who haven't booked, never on a day of the day 1, 3 and 7 emails." />
+          <Switch name="email_on" label="Email replies" on={s.email_on} state={state(s.email_on, noKey)} note="Answers emails from leads, once a reply address is set below. Follow-up messages are under Marketing > Follow-ups." />
           <Switch name="text_on" label="Texts" on={s.text_on} state={state(s.text_on, textProblem ? "Waiting for Twilio" : noKey)} note={textProblem ?? "Only to people who ticked the agreement after you switch this on, from 8 AM to 9 PM where they live."} />
           <Switch name="pickup_on" label="Unfinished assessment emails" on={s.pickup_on} state={state(s.pickup_on, null)} note="30 minutes after someone's last answer, and once more the next day. Works without the AI model." />
         </div>
@@ -81,14 +81,8 @@ export function AssistantSettingsForm({ settings: s, models, hasKey, textProblem
       </Card>
 
       <Card className="flex flex-col gap-5">
-        <h2 className="text-[17px] font-semibold text-[var(--text)]">Follow-ups and handing over</h2>
+        <h2 className="text-[17px] font-semibold text-[var(--text)]">Handing over</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <FormField label="Follow up on day" htmlFor="followup_days" hint="Days after their form, with commas between.">
-            <Input id="followup_days" name="followup_days" required defaultValue={s.followup_days.join(", ")} />
-          </FormField>
-          <FormField label="Follow-ups at most" htmlFor="max_followups">
-            <Input id="max_followups" name="max_followups" type="number" min={0} max={10} required defaultValue={s.max_followups} />
-          </FormField>
           <FormField label="Hand over after" htmlFor="handoff_after" hint="Assistant messages without a booking.">
             <Input id="handoff_after" name="handoff_after" type="number" min={3} max={50} required defaultValue={s.handoff_after} />
           </FormField>

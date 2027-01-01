@@ -23,7 +23,9 @@ export const getForLead = (admin: SupabaseClient, leadId: string, channel: Chann
 export const getLead = (admin: SupabaseClient, id: string | null): Promise<Lead | null> => (id ? one<Lead>(admin.from("leads").select("*").eq("id", id).maybeSingle()) : Promise.resolve(null));
 
 export async function startConversation(admin: SupabaseClient, channel: Channel, row: Partial<Conversation>): Promise<Conversation> {
-  const { data, error } = await admin.from("assistant_conversations").insert({ channel, token: newToken(), ...row }).select("*").single();
+  // A business staff took over stays theirs on every channel (Stage 70).
+  const mine = row.org_id ? await one<{ taken_over_at: string | null; taken_over_by: string | null }>(admin.from("business_threads").select("taken_over_at, taken_over_by").eq("org_id", row.org_id).maybeSingle()) : null;
+  const { data, error } = await admin.from("assistant_conversations").insert({ channel, token: newToken(), ...(mine?.taken_over_at ? mine : {}), ...row }).select("*").single();
   if (error) throw error;
   return data as Conversation;
 }
@@ -34,7 +36,7 @@ export async function update(admin: SupabaseClient, id: string, change: Partial<
 }
 
 export async function listMessages(admin: SupabaseClient, conversationId: string): Promise<Message[]> {
-  const { data, error } = await admin.from("assistant_messages").select("*").eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(1000);
+  const { data, error } = await admin.from("assistant_messages").select("*").eq("conversation_id", conversationId).order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []) as Message[];
 }
@@ -56,7 +58,7 @@ export async function addMessage(admin: SupabaseClient, c: Conversation, sender:
 /** Whether the assistant may write to this person at all: never to a disqualified, Lost, quiet or waiting-for-review business. */
 export async function whyNot(admin: SupabaseClient, lead: Lead): Promise<string | null> {
   if (lead.quiet) return "They were added with an API key";
-  if (await isTurnedAway(admin, lead)) return "Disqualified, or waiting for your review";
+  if (await isTurnedAway(admin, lead)) return "They are not a fit, or waiting for your review";
   if (!lead.opportunity_id) return "They have no pipeline record";
   const deal = await one<{ stage: string }>(admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle());
   return !deal || deal.stage === "lost" ? "The business is marked Lost" : null;

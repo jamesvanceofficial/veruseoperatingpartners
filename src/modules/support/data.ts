@@ -1,3 +1,4 @@
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SupportTier } from "@/modules/assessments/buildTiers";
 import { computeResponseDueDate, resolvedAtFor } from "./sla";
@@ -63,21 +64,25 @@ export async function listStaffOptions(supabase: SupabaseClient): Promise<{ id: 
 
 export async function listTickets(
   supabase: SupabaseClient,
-  filters: { orgId?: string; status?: TicketStatus; statuses?: TicketStatus[]; priority?: TicketPriority; assignedTo?: string } = {}
-): Promise<TicketListRow[]> {
+  filters: { orgId?: string; status?: TicketStatus; statuses?: TicketStatus[]; priority?: TicketPriority; assignedTo?: string; q?: string; page?: number } = {}
+): Promise<Paged<TicketListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<Record<string, unknown>>(() => {
   let query = supabase
     .from("support_tickets")
-    .select("id, org_id, subject, status, priority, assigned_to, opened_at, response_due_at, first_responded_at");
+    .select("id, org_id, subject, status, priority, assigned_to, opened_at, response_due_at, first_responded_at", { count: "exact" })
+    // The closest to being late first; one with no due time has nothing to miss.
+    .order("response_due_at", { ascending: true, nullsFirst: false })
+    .order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
   if (filters.status) query = query.eq("status", filters.status);
   else if (filters.statuses && filters.statuses.length > 0) query = query.in("status", filters.statuses);
   if (filters.priority) query = query.eq("priority", filters.priority);
   if (filters.assignedTo) query = query.eq("assigned_to", filters.assignedTo);
-
-  const { data: rows, error } = await query;
-  if (error) throw error;
-  const tickets = rows ?? [];
-  if (tickets.length === 0) return [];
+  return query;
+  }, filters.page);
+  const tickets = found.rows;
 
   const orgIds = [...new Set(tickets.map((t) => t.org_id as string))];
   const [orgsResult, nameMap] = await Promise.all([
@@ -90,7 +95,7 @@ export async function listTickets(
   if (orgsResult.error) throw orgsResult.error;
   const orgNameMap = new Map((orgsResult.data ?? []).map((o) => [o.id as string, o.name as string]));
 
-  return tickets.map((t) => ({
+  return mapPage(found, tickets.map((t) => ({
     id: t.id as string,
     orgId: t.org_id as string,
     orgName: orgNameMap.get(t.org_id as string) ?? "Unknown organization",
@@ -102,7 +107,7 @@ export async function listTickets(
     openedAt: t.opened_at as string,
     responseDueAt: t.response_due_at as string | null,
     firstRespondedAt: t.first_responded_at as string | null,
-  }));
+  })));
 }
 
 export async function getTicketDetail(supabase: SupabaseClient, id: string): Promise<TicketDetail | null> {

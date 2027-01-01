@@ -6,7 +6,7 @@ import { BUILD_PACKAGE_STATUS_LABELS, BUILD_PACKAGE_STATUS_TONE, PAYMENT_STATUS_
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
 import type { BuildPackageListRow } from "./types";
 
-export function BuildPackageListTable({ rows, showOrgColumn = true }: { rows: BuildPackageListRow[]; showOrgColumn?: boolean }) {
+export function BuildPackageListTable({ rows, showOrgColumn = true, partial }: { rows: BuildPackageListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<BuildPackageListRow>[] = [
     {
       key: "tier",
@@ -41,5 +41,5 @@ export function BuildPackageListTable({ rows, showOrgColumn = true }: { rows: Bu
     { key: "handover_date", header: "Handover", sort: (row) => row.handover_date, render: (row) => formatDate(row.handover_date) },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

@@ -6,7 +6,7 @@ import { PIPELINE_STAGES, STAGE_LABELS, STAGE_TONE } from "./labels";
 import { StatusNote } from "./StatusNote";
 import type { OpportunityListRow } from "./types";
 
-export function OpportunityListTable({ rows }: { rows: OpportunityListRow[] }) {
+export function OpportunityListTable({ rows, partial }: { rows: OpportunityListRow[]; partial?: boolean }) {
   const columns: TableColumn<OpportunityListRow>[] = [
     {
       key: "name",
@@ -44,5 +44,5 @@ export function OpportunityListTable({ rows }: { rows: OpportunityListRow[] }) {
     },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

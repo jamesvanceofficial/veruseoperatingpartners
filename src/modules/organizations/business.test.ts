@@ -13,7 +13,7 @@ import { businessUrl, oldPageUrl, SECTIONS } from "./tabs";
 
 test("old addresses land on the business page, at the right section", () => {
   assert.equal(businessUrl("o1"), "/organizations/o1");
-  for (const [page, section] of [["contacts", "contacts"], ["logins", "contacts"], ["opportunities", "next"], ["assessments", "assessment"], ["meetings", "calls"], ["build-packages", "build"], ["projects", "build"], ["tasks", "build"], ["subscription", "support"], ["support-tickets", "support"]]) assert.equal(oldPageUrl("o1", page), `/organizations/o1#${section}`);
+  for (const [page, section] of [["contacts", "about"], ["logins", "about"], ["opportunities", "next"], ["assessments", "assessment"], ["meetings", "calls"], ["build-packages", "build"], ["projects", "build"], ["tasks", "build"], ["subscription", "support"], ["support-tickets", "support"]]) assert.equal(oldPageUrl("o1", page), `/organizations/o1#${section}`);
   assert.equal(oldPageUrl("o1", "documents"), "/organizations/o1");
   for (const page of ["crm-pipeline/[id]", "marketing/leads/[id]", "organizations/[id]/contacts", "organizations/[id]/[tab]"]) assert.match(readFileSync(`src/app/(app)/${page}/page.tsx`, "utf8"), /redirect|toSection/, page);
   const page = readFileSync("src/app/(app)/organizations/[id]/page.tsx", "utf8");
@@ -26,7 +26,7 @@ test("a status always says why, who and when", () => {
   const at = "2026-12-28T10:00:00Z";
   const lost = { stage: "lost", lost_reason: "Disqualified: company name was not a business name" };
   const auto = statusReason(lost, { reason: "company name was not a business name", automatic: true, by: null, at })!;
-  assert.deepEqual([auto.label, auto.text, auto.who, auto.at, auto.automatic], ["Disqualified", "Disqualified automatically: company name was not a business name.", "Set automatically", at, true]);
+  assert.deepEqual([auto.label, auto.text, auto.who, auto.at, auto.automatic], ["Not a fit", "Not a fit automatically: company name was not a business name.", "Set automatically", at, true]);
   const hand = statusReason({ stage: "lost", lost_reason: "Went with someone else" }, { reason: null, automatic: false, by: "Pat", at })!;
   assert.deepEqual([hand.label, hand.text, hand.who], ["Lost", "Lost: Went with someone else.", "Set by Pat"]);
   assert.equal(statusReason({ stage: "nurture", lost_reason: null }, { reason: "call back in spring", automatic: false, by: "Pat", at })!.text, "Nurture: call back in spring.");
@@ -71,17 +71,22 @@ test("no proposal for a business that is Lost", async () => {
   await assert.rejects(createProposalFromDeal(db, "d", "me"), /Lost or disqualified/);
 });
 
-const at = (b: Partial<NextStepInput>): NextStepInput => ({ orgId: "o", stage: "lead", opportunityId: "d", disqualified: false, automatic: false, needsReview: false, activeClient: false, phone: "(555) 010-2000", email: null, meetingId: null, proposal: null, assessmentReady: false, packageId: null, ...b });
+const at = (b: Partial<NextStepInput>): NextStepInput => ({ orgId: "o", step: 1, place: "open", automatic: false, call: null, callHeld: false, waiting: false, proposal: null, assessmentReady: false, paymentLate: false, packageId: null, ...b });
 
-test("what to do next follows the stage, and never offers what does not apply", () => {
-  assert.deepEqual(nextStep(at({})).button, { kind: "link", label: "Call them", href: "tel:5550102000" });
-  assert.deepEqual(nextStep(at({ stage: "call_booked", meetingId: "m" })).button, { kind: "link", label: "Open the call", href: "/meetings/m" });
-  assert.equal(nextStep(at({ stage: "call_held", assessmentReady: true })).button.kind, "proposal");
-  assert.deepEqual(nextStep(at({ stage: "proposal_sent", proposal: { id: "p", status: "sent" } })).button, { kind: "link", label: "Open the proposal", href: "/proposals/p" });
-  assert.equal(nextStep(at({ stage: "lost", disqualified: true, automatic: true, assessmentReady: true })).button.kind, "restore");
-  assert.notEqual(nextStep(at({ stage: "lost", assessmentReady: true })).button.kind, "proposal");
-  assert.equal(nextStep(at({ needsReview: true })).button.kind, "review");
-  for (const stage of [null, "lead", "assessment_finished", "call_booked", "call_held", "proposal_sent", "client", "lost", "nurture"] as const) assert.ok(nextStep(at({ stage })).line);
+test("what to do next follows the step, and never offers what does not apply", () => {
+  const button = (b: Partial<NextStepInput>) => nextStep(at(b)).button;
+  assert.equal(button({}), null, "calling them is the next step, and that button is always there");
+  assert.deepEqual(button({ step: 3, call: { meetingId: "m", at: "x" } }), { kind: "link", label: "Open the call", href: "/meetings/m" });
+  assert.deepEqual(button({ step: 3, callHeld: true, assessmentReady: true }), { kind: "proposal" });
+  assert.deepEqual(button({ step: 4, proposal: { id: "p", status: "sent", viewed: true } }), { kind: "link", label: "Open the proposal", href: "/proposals/p" });
+  assert.match(nextStep(at({ step: 4, proposal: { id: "p", status: "sent", viewed: true } })).line, /opened the proposal/);
+  assert.match(nextStep(at({ step: 4, proposal: { id: "p", status: "sent", viewed: false } })).line, /haven't opened/);
+  assert.deepEqual(button({ place: "not_a_fit", automatic: true, assessmentReady: true }), { kind: "restore" });
+  assert.equal(button({ place: "lost", step: 3, callHeld: true, assessmentReady: true }), null);
+  assert.deepEqual(button({ place: "review" }), { kind: "review" });
+  assert.equal(button({ waiting: true })?.kind, "link");
+  assert.deepEqual(button({ step: 7, paymentLate: true }), { kind: "link", label: "See the payments", href: "#payments" });
+  for (const step of [null, 1, 2, 3, 4, 5, 6, 7] as const) for (const place of ["open", "nurture", "lost", "not_a_fit", "review", "inactive"] as const) assert.ok(nextStep(at({ step, place })).line, `${step} ${place}`);
 });
 
 test("the newest live record speaks for a business, then Nurture, then Lost", () => {

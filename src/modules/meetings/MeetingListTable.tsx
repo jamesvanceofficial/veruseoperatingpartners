@@ -5,7 +5,7 @@ import { LocalTime } from "@/shared/ui/LocalTime";
 import { MEETING_TYPE_LABELS, MEETING_TYPE_TONE } from "./labels";
 import type { MeetingListRow } from "./types";
 
-export function MeetingListTable({ rows, showOrgColumn = true }: { rows: MeetingListRow[]; showOrgColumn?: boolean }) {
+export function MeetingListTable({ rows, showOrgColumn = true, partial }: { rows: MeetingListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<MeetingListRow>[] = [
     {
       key: "title",
@@ -46,5 +46,5 @@ export function MeetingListTable({ rows, showOrgColumn = true }: { rows: Meeting
     },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

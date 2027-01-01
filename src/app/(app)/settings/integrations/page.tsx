@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TWILIO_HOOK } from "@/modules/assistant/texts";
+import { callsNotReady, getCallSettings } from "@/modules/calls/calls";
+import { CallSettingsForm } from "@/modules/calls/ui/CallSettingsForm";
 import { KEY_PER_MINUTE, listApiKeys, PERMISSIONS } from "@/modules/integrations/apiKeys";
 import { listAudit } from "@/modules/integrations/audit";
 import { listConnections } from "@/modules/integrations/connections";
@@ -21,6 +24,8 @@ import { createAdminClient } from "@/shared/supabase/admin";
 import { buttonClassName } from "@/shared/ui/buttonStyles";
 import { Card } from "@/shared/ui/Card";
 import { LocalTime } from "@/shared/ui/LocalTime";
+import { listParams, pageNumber } from "@/shared/paging";
+import { Pager } from "@/shared/ui/Pager";
 import { PageShell } from "@/shared/ui/PageShell";
 import { Table } from "@/shared/ui/Table";
 
@@ -37,10 +42,12 @@ const TABS = [
 /** Stage 64 — the owner only. Its tables have no database policy at all, so every read here is the server's, made after this check. */
 export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage();
-  const asked = (await searchParams).tab;
+  const params = await listParams(searchParams);
+  const asked = params.tab;
+  const logPage = pageNumber(params.log);
   const tab = TABS.find((t) => t.key === asked)?.key ?? "connections";
   const admin = createAdminClient();
-  const log = await listAudit(admin, 100);
+  const log = await listAudit(admin, pageNumber(params.history));
 
   return (
     <PageShell title="Integrations" subtitle="What COMPASS is connected to, and what may connect to it. Only you can open this screen.">
@@ -51,13 +58,16 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           </Link>
         ))}
       </nav>
-      {tab === "connections" ? <Connections /> : tab === "webhooks-out" ? <WebhooksOut /> : tab === "webhooks-in" ? <WebhooksIn /> : tab === "api-keys" ? <ApiKeys /> : <Mcp />}
+      {tab === "connections" ? <Connections /> : tab === "webhooks-out" ? <WebhooksOut page={logPage} /> : tab === "webhooks-in" ? <WebhooksIn page={logPage} /> : tab === "api-keys" ? <ApiKeys /> : <Mcp />}
+      <div id="history" />
       <Card className="flex flex-col gap-4">
         <Heading title="History" note="Every change, test and use of a key to write, latest first." />
-        {log.length ? (
+        {log.total ? (
+          <>
           <Table
             label="History"
-            rows={log.map((r) => ({ ...r, id: String(r.id) }))}
+            partial
+            rows={log.rows.map((r) => ({ ...r, id: String(r.id) }))}
             columns={[
               { key: "at", header: "When", sort: (r) => r.at, render: (r) => <LocalTime value={r.at} /> },
               { key: "actor_label", header: "Who" },
@@ -66,6 +76,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
               { key: "detail", header: "Detail", render: (r) => <span className="break-all">{r.detail || "—"}</span> },
             ]}
           />
+          <Pager paged={log} path="/settings/integrations" params={{ tab }} name="history" hash="#history" />
+          </>
         ) : (
           <p className="text-[14px] text-[var(--muted)]">Nothing yet.</p>
         )}
@@ -75,7 +87,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
 }
 
 async function Connections() {
-  const { builtIn, custom } = await listConnections(createAdminClient());
+  const admin = createAdminClient();
+  const [{ builtIn, custom }, calls, callsOff] = await Promise.all([listConnections(admin), getCallSettings(admin), callsNotReady(admin)]);
   const outreach = outreachProvider();
   return (
     <>
@@ -84,6 +97,7 @@ async function Connections() {
           <BuiltInCard key={c.kind} c={c} />
         ))}
       </div>
+      <CallSettingsForm settings={calls} problem={callsOff} address={TWILIO_HOOK} />
       <Card className="flex flex-col gap-2">
         <Heading title="Outreach email" note={outreach ? `Sending is ready, through ${outreach.name}. Emails go out from ${outreach.from}.` : NOT_SET_UP} />
       </Card>
@@ -92,9 +106,9 @@ async function Connections() {
   );
 }
 
-async function WebhooksOut() {
+async function WebhooksOut({ page }: { page: number }) {
   const admin = createAdminClient();
-  const [{ data, error }, deliveries] = await Promise.all([admin.from("webhook_endpoints").select("id, name, url, events, secret_last4, active, failures_in_row, off_reason, last_ok_at").order("created_at"), listDeliveries(admin)]);
+  const [{ data, error }, deliveries] = await Promise.all([admin.from("webhook_endpoints").select("id, name, url, events, secret_last4, active, failures_in_row, off_reason, last_ok_at").order("created_at"), listDeliveries(admin, page)]);
   if (error) throw error;
   const endpoints = (data ?? []) as EndpointView[];
   const names = new Map(endpoints.map((e) => [e.id, e.name]));
@@ -102,11 +116,13 @@ async function WebhooksOut() {
     <>
       <WebhooksOutPanel endpoints={endpoints} />
       <Card className="flex flex-col gap-4">
-        <Heading title="Log" note="The last 100 calls." />
-        {deliveries.length ? (
+        <Heading title="Log" note="Every call, latest first." />
+        {deliveries.total ? (
+          <>
           <Table
             label="Webhooks sent"
-            rows={deliveries}
+            partial
+            rows={deliveries.rows}
             columns={[
               { key: "created_at", header: "When", sort: (d) => d.created_at, render: (d) => <LocalTime value={d.attempted_at ?? d.created_at} /> },
               { key: "endpoint_id", header: "Destination", sort: (d) => names.get(d.endpoint_id) ?? "", render: (d) => names.get(d.endpoint_id) ?? "—" },
@@ -115,6 +131,8 @@ async function WebhooksOut() {
               { key: "response_code", header: "Code", render: (d) => d.response_code ?? "—", sort: (d) => d.response_code },
             ]}
           />
+          <Pager paged={deliveries} path="/settings/integrations" params={{ tab: "webhooks-out" }} name="log" />
+          </>
         ) : (
           <p className="text-[14px] text-[var(--muted)]">Nothing has been sent yet.</p>
         )}
@@ -123,9 +141,9 @@ async function WebhooksOut() {
   );
 }
 
-async function WebhooksIn() {
+async function WebhooksIn({ page }: { page: number }) {
   const admin = createAdminClient();
-  const [{ data, error }, calls] = await Promise.all([admin.from("inbound_webhooks").select("id, name, address_token, purpose, secret_last4, mapping, active, last_used_at").order("created_at"), listCalls(admin)]);
+  const [{ data, error }, calls] = await Promise.all([admin.from("inbound_webhooks").select("id, name, address_token, purpose, secret_last4, mapping, active, last_used_at").order("created_at"), listCalls(admin, page)]);
   if (error) throw error;
   const rows = (data ?? []) as Omit<InboundWebhook, "secret_ciphertext">[];
   const hooks: InboundView[] = await Promise.all(
@@ -139,11 +157,13 @@ async function WebhooksIn() {
     <>
       <WebhooksInPanel hooks={hooks} />
       <Card className="flex flex-col gap-4">
-        <Heading title="Log" note="The last 100 calls." />
-        {calls.length ? (
+        <Heading title="Log" note="Every call, latest first." />
+        {calls.total ? (
+          <>
           <Table
             label="Webhooks received"
-            rows={calls}
+            partial
+            rows={calls.rows}
             columns={[
               { key: "received_at", header: "When", sort: (c) => c.received_at, render: (c) => <LocalTime value={c.received_at} /> },
               { key: "webhook_id", header: "Address", sort: (c) => names.get(c.webhook_id) ?? "", render: (c) => names.get(c.webhook_id) ?? "—" },
@@ -152,6 +172,8 @@ async function WebhooksIn() {
               { key: "response_code", header: "Code" },
             ]}
           />
+          <Pager paged={calls} path="/settings/integrations" params={{ tab: "webhooks-in" }} name="log" />
+          </>
         ) : (
           <p className="text-[14px] text-[var(--muted)]">Nothing has been received yet.</p>
         )}

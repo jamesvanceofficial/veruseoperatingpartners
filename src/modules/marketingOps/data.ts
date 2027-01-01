@@ -54,7 +54,7 @@ export async function listAnswers(supabase: SupabaseClient, assessmentId: string
 export type Flag = { id: string; rule: string; title: string; detail: string; opened_at: string; lead_id: string | null };
 
 export async function listOpenFlags(supabase: SupabaseClient): Promise<Flag[]> {
-  const { data, error } = await supabase.from("marketing_flags").select("id, rule, title, detail, opened_at, lead_id").is("cleared_at", null).order("opened_at", { ascending: false }).limit(100);
+  const { data, error } = await supabase.from("marketing_flags").select("id, rule, title, detail, opened_at, lead_id").is("cleared_at", null).order("opened_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as Flag[];
 }

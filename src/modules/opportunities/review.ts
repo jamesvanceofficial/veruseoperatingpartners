@@ -29,7 +29,7 @@ export async function approveLead(admin: SupabaseClient, leadId: string): Promis
   if (!data) throw new DisqualifyError("That lead is no longer there. Reload the page.");
   if (!needsReview(data as Lead)) throw new DisqualifyError("This lead has already been reviewed. Reload the page.");
   // The stops first: until the flag is off nothing is sent anyway, and a failure here leaves the button in place.
-  await liftStops(admin, [data.email as string], ["role", "disqualified"]);
+  if (data.email) await liftStops(admin, [data.email as string], ["role", "disqualified"]);
   const now = new Date().toISOString();
   const { data: approved, error: saveError } = await admin.from("leads").update({ reviewed_at: now, requalified_at: now, sorted_at: now }).eq("id", leadId).is("reviewed_at", null).select("*");
   if (saveError) throw saveError;
@@ -44,6 +44,8 @@ export async function approveLead(admin: SupabaseClient, leadId: string): Promis
 }
 
 async function queueFirstEmail(admin: SupabaseClient, lead: Lead): Promise<string | null> {
+  // A caller left a number and no address.
+  if (!lead.email) return null;
   const { data, error } = await admin.from("assessments").select("id").eq("org_id", lead.org_id).eq("assessment_type", "quick_scan").eq("status", "completed").order("completed_at", { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
   const report = data ? await getAssessmentReport(admin, data.id as string) : null;

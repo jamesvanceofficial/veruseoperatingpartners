@@ -63,8 +63,8 @@ export async function getOpenSlots(admin: SupabaseClient, settings: AutomationSe
   const to = new Date(now.getTime() + (BOOKING_WINDOW_DAYS + 1) * 24 * 60 * MINUTE).toISOString();
   const [daysOff, meetings, bookings] = await Promise.all([
     listDaysOff(admin, from.slice(0, 10)),
-    admin.from("meetings").select("id, scheduled_at, duration_minutes").is("cancelled_at", null).gte("scheduled_at", from).lte("scheduled_at", to).limit(1000),
-    admin.from("call_bookings").select("id, starts_at, ends_at").eq("status", "booked").gte("starts_at", from).lte("starts_at", to).limit(1000),
+    admin.from("meetings").select("id, scheduled_at, duration_minutes").is("cancelled_at", null).gte("scheduled_at", from).lte("scheduled_at", to),
+    admin.from("call_bookings").select("id, starts_at, ends_at").eq("status", "booked").gte("starts_at", from).lte("starts_at", to),
   ]);
   if (meetings.error) throw meetings.error;
   if (bookings.error) throw bookings.error;

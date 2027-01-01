@@ -149,7 +149,7 @@ export async function finishAnswer(admin: SupabaseClient, id: string, byStaff: s
 
 /** For the background job: answers whose steps never finished. The two minutes leave the request that recorded the answer to do it first. */
 export async function finishOpenAnswers(admin: SupabaseClient): Promise<void> {
-  const { data, error } = await admin.from("proposals").select("id, accepted_at, declined_at").in("status", ["accepted", "declined"]).is("answered_done_at", null).limit(50);
+  const { data, error } = await admin.from("proposals").select("id, accepted_at, declined_at").in("status", ["accepted", "declined"]).is("answered_done_at", null);
   if (error) throw error;
   for (const row of data ?? []) {
     if (Date.now() - Date.parse((row.accepted_at ?? row.declined_at ?? "") as string) < 2 * 60_000) continue;
@@ -164,7 +164,7 @@ export async function finishOpenAnswers(admin: SupabaseClient): Promise<void> {
 /** For the background job: reminds the client twice, then tells the owner. */
 export async function queueProposalReminders(admin: SupabaseClient, s: AutomationSettings, now: number): Promise<void> {
   if (!s.proposal_reminders_enabled) return;
-  const { data, error } = await admin.from("proposals").select("*, opportunity:opportunities(stage)").eq("status", "sent").is("share_token_revoked_at", null).limit(500);
+  const { data, error } = await admin.from("proposals").select("*, opportunity:opportunities(stage)").eq("status", "sent").is("share_token_revoked_at", null);
   if (error) throw error;
   for (const row of data ?? []) {
     const { opportunity, ...rest } = row as Proposal & { opportunity: { stage: string } | null };

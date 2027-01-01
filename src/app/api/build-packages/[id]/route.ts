@@ -1,3 +1,4 @@
+import { reconcilePath } from "@/modules/opportunities/stageTransition";
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/shared/apiGuards";
 import { createAdminClient } from "@/shared/supabase/admin";
@@ -56,6 +57,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       status,
       notes: emptyToNull(body.notes),
     });
+    await reconcilePath(admin);
     return NextResponse.json({ data: { id } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to save the build package.";

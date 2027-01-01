@@ -6,19 +6,17 @@ import { isPublicPath } from "@/shared/publicPaths";
 import { testDb, type Row } from "@/shared/testDb";
 import { describe as describeActive, waitForQuiet, whoIsActive } from "../../../scripts/deploy-guard.mjs";
 import { detailsOf, finishDraft, getDraftByForm, getDraftByLink, readDraftAnswers, saveDraft } from "../assessments/drafts";
-import { isStoppable } from "../automation/email";
-import { stopEmails } from "../automation/leads";
 import { formatCallTime, zonedToUtc } from "../automation/time";
 import { AGREEMENT, AGREEMENT_NOTE, consentColumns, readConsent } from "../qualify/consent";
 import { NO_ANSWERS } from "../qualify/rules";
 import { history, pickTimes, type Deps } from "./brain";
-import { sendFollowUps, sendPickUps } from "./emails";
+import { sendPickUps } from "./emails";
 import { ownWords, readReplies, takeMail, type Mail } from "./inbound";
 import { KNOWLEDGE, rulesFor } from "./knowledge";
 import type { AskModel, ModelAnswer } from "./model";
 import { costOf } from "./model";
 import { chatTooMany } from "./rate";
-import { asksIdentity, followUpDue, guardReply, handOffReason, identityLine, mayTextNow, PRICE_LINE, sequenceDays, stopRequest, textKeyword } from "./rules";
+import { asksIdentity, guardReply, handOffReason, identityLine, mayTextNow, PRICE_LINE, stopRequest, textKeyword } from "./rules";
 import { parseAssistantSettings, saveAssistantSettings } from "./settings";
 import { countBySource, handBack, reply, takeOver } from "./staff";
 import { answerText, sendQueuedTexts, startNewTexts, takeText, textReport } from "./texts";
@@ -42,7 +40,7 @@ const TOKEN = "lead-token-lead-token-lead";
 const S: AssistantSettings = {
   name: "VERUS Assistant", model: "claude-opus-5-6", web_on: true, email_on: true, text_on: true, text_on_at: ago(DAY), text_approved_at: ago(DAY),
   web_opening: "Hi, I'm {name}, James's AI assistant.", email_opening: "I'm {name}, James's AI assistant.", text_opening: "Hi {first}, it's {name} at VERUS Operating Partners.",
-  followup_days: [2, 5, 9], max_followups: 3, pickup_on: true, handoff_after: 12, handoff_words: "franchise", daily_cost_cap: 5, daily_message_cap: 300, reply_address: null, reply_address_ok_at: null, replies_checked_at: null,
+  pickup_on: true, handoff_after: 12, handoff_words: "franchise", daily_cost_cap: 5, daily_message_cap: 300, reply_address: null, reply_address_ok_at: null, replies_checked_at: null,
 };
 const AUTO: Row = { id: 1, followup_enabled: true, followup_first_days: 1, followup_second_days: 3, followup_third_days: 7, booking_time_zone: "America/New_York", booking_days: [0, 1, 2, 3, 4, 5, 6], booking_start: "09:00:00", booking_end: "17:00:00", missed_send_time: "09:00:00", booking_gap_minutes: 15, booking_notice_hours: 4, block_federal_holidays: false };
 
@@ -286,7 +284,6 @@ test("a disqualified or Lost business never gets an answer, a chat or a follow-u
     const { db } = testDb(t);
     assert.equal(await openChat(db, deps(null), { leadToken: TOKEN }), null);
     assert.equal(await startNewTexts(db, deps(null, { text_on_at: ago(9 * DAY) })), 0);
-    assert.equal(await sendFollowUps(db, deps(script()), new Date()), 0);
     assert.equal(alerts(t), 0);
   }
 });
@@ -322,47 +319,6 @@ test("history: starts with them, and the owner's own replies count as ours", () 
 });
 
 // ---------- email ----------
-
-test("follow-ups: their own days, never on one of the day 1, 3 and 7 emails, in working hours, never a backlog", () => {
-  const zone = "America/New_York";
-  const start = "2026-12-01T15:00:00Z";
-  const taken = sequenceDays({ start, days: [1, 3, 7], on: true }, [], zone);
-  assert.deepEqual([...taken].sort(), ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-08", "2026-12-09"]);
-  const due = (now: string, sentCount = 0, lastSentAt: string | null = null, sent: number[] = []) => followUpDue({ start, days: [2, 5, 9], max: 3, sentCount, lastSentAt, taken: sequenceDays({ start, days: [1, 3, 7], on: true }, sent, zone), zone, now: new Date(now) });
-  assert.equal(due("2026-12-03T16:00:00Z", 0, null, [1]), 1, "day 1 is sent, so day 2 is free");
-  assert.equal(due("2026-12-03T16:00:00Z"), null, "day 1 may still go out");
-  assert.equal(due("2026-12-04T16:00:00Z", 0, null, [1]), null, "day 3 belongs to the sequence");
-  assert.equal(due("2026-12-03T04:00:00Z", 0, null, [1]), null, "not at night");
-  assert.equal(due("2026-12-03T16:00:00Z", 0, "2026-12-03T14:00:00Z", [1]), null, "something went out today");
-  assert.equal(due("2026-12-20T16:00:00Z"), null, "far too late");
-  assert.equal(due("2026-12-10T16:00:00Z", 3), null, "the most is three");
-});
-
-test("follow-ups: only to leads who agreed, from the assistant by name, once; a stop ends them", async () => {
-  // Noon in New York, two days and a bit after the form.
-  const now = new Date(Date.parse(slot(12, 0)));
-  const start = new Date(now.getTime() - 2.1 * DAY).toISOString();
-  const day1 = { id: id(), kind: "followup_1", lead_id: LEAD, created_at: new Date(now.getTime() - 1.1 * DAY).toISOString(), status: "sent", dedupe_key: "f1" };
-  const t = world({ created_at: start, consent_at: start });
-  t.automated_emails = [day1];
-  const { db } = testDb(t);
-  const ask = script({ text: "What takes most of your week?" });
-  assert.equal(await sendFollowUps(db, deps(ask), now), 1);
-  const mail = t.automated_emails.at(-1)!;
-  assert.deepEqual([mail.kind, mail.recipient], ["assistant_followup", "pat@example.com"]);
-  const payload = JSON.stringify(mail.payload);
-  assert.match(payload, /"fromName":"VERUS Assistant, VERUS Operating Partners"/);
-  assert.match(payload, /AI assistant to James Vance/);
-  assert.match(payload, /What takes most of your week/);
-  assert.equal(await sendFollowUps(db, deps(script()), now), 0, "not twice");
-  assert.ok(isStoppable("assistant_followup") && isStoppable("pickup_1"));
-  assert.equal(await stopEmails(db, "stop-token-stop-token-stop"), true);
-  assert.equal(t.assistant_conversations[0].status, "stopped");
-
-  const old = world({ created_at: start, consent_at: null });
-  old.automated_emails = [day1];
-  assert.equal(await sendFollowUps(testDb(old).db, deps(script()), now), 0, "a lead from before the checkbox");
-});
 
 const Q = [id(), id(), id()];
 test("unfinished assessment: answers are kept, two emails with a link that restores them, none once finished", async () => {
@@ -533,11 +489,11 @@ test("twilio: signature, and whether the registration is approved", async () => 
 // ---------- settings, figures, access ----------
 
 test("settings: checked, and texts only when Twilio is ready", async () => {
-  const body = { ...S, followup_days: "2, 5, 9", handoff_words: "" };
+  const body = { ...S, handoff_words: "" };
   const ok = parseAssistantSettings(body, null);
   assert.ok(ok.ok);
   assert.match((parseAssistantSettings(body, "Connect Twilio first.") as { error: string }).error, /Connect Twilio/);
-  for (const bad of [{ name: "James" }, { name: "" }, { followup_days: "5, 2" }, { daily_cost_cap: 0 }, { web_opening: "Hi" }, { text_opening: "Hi, it's {name}" }, { reply_address: "james@verusoperatingpartners.com" }, { handoff_after: 1 }]) assert.equal(parseAssistantSettings({ ...body, ...bad }, null).ok, false, JSON.stringify(bad));
+  for (const bad of [{ name: "James" }, { name: "" }, { daily_cost_cap: 0 }, { web_opening: "Hi" }, { text_opening: "Hi, it's {name}" }, { reply_address: "james@verusoperatingpartners.com" }, { handoff_after: 1 }]) assert.equal(parseAssistantSettings({ ...body, ...bad }, null).ok, false, JSON.stringify(bad));
   const t = world();
   await saveAssistantSettings(testDb(t).db, ok.value, { ...S, text_on: false });
   assert.ok(Date.now() - Date.parse(t.assistant_settings[0].text_on_at as string) < 5000, "nobody from before it was switched on is texted");

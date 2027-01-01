@@ -6,7 +6,7 @@ import { STATUS_LABELS, STATUS_TONE, PRIORITY_LABELS, PRIORITY_TONE } from "./la
 import { SlaBadge } from "./SlaBadge";
 import { TICKET_PRIORITIES, type TicketListRow } from "./types";
 
-export function TicketListTable({ rows, showOrgColumn = true }: { rows: TicketListRow[]; showOrgColumn?: boolean }) {
+export function TicketListTable({ rows, showOrgColumn = true, partial }: { rows: TicketListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<TicketListRow>[] = [
     {
       key: "subject",
@@ -25,5 +25,5 @@ export function TicketListTable({ rows, showOrgColumn = true }: { rows: TicketLi
     { key: "sla", header: "Response Due", sort: (t) => t.responseDueAt, render: (t) => <SlaBadge responseDueAt={t.responseDueAt} firstRespondedAt={t.firstRespondedAt} /> },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

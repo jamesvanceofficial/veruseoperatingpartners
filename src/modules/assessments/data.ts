@@ -1,5 +1,6 @@
 import { advanceDealQuietly } from "@/modules/opportunities/stageTransition";
 import { randomBytes } from "node:crypto";
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { contactRoleFor, industryFrom, type Answers } from "@/modules/qualify/rules";
 import { computeScores, findBandId } from "./scoring";
@@ -74,21 +75,24 @@ export async function getAssessmentByToken(admin: SupabaseClient, token: string)
   return assessment;
 }
 
-export type AssessmentFilters = { orgId?: string; type?: string; status?: string };
+export type AssessmentFilters = { orgId?: string; type?: string; status?: string; q?: string; page?: number };
 
-export async function listAssessments(supabase: SupabaseClient, filters: AssessmentFilters = {}): Promise<AssessmentListRow[]> {
+type Raw = { id: string; org_id: string; assessment_type: AssessmentType; status: Assessment["status"]; enterprise_score: number | null; band_id: string | null; created_at: string; completed_at: string | null };
+export async function listAssessments(supabase: SupabaseClient, filters: AssessmentFilters = {}): Promise<Paged<AssessmentListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<Raw>(() => {
   let query = supabase
     .from("assessments")
-    .select("id, org_id, assessment_type, status, enterprise_score, band_id, created_at, completed_at")
-    .order("created_at", { ascending: false });
+    .select("id, org_id, assessment_type, status, enterprise_score, band_id, created_at, completed_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
   if (filters.type) query = query.eq("assessment_type", filters.type);
   if (filters.status) query = query.eq("status", filters.status);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = (data ?? []) as { id: string; org_id: string; assessment_type: AssessmentType; status: Assessment["status"]; enterprise_score: number | null; band_id: string | null; created_at: string; completed_at: string | null }[];
-  if (rows.length === 0) return [];
+  return query;
+  }, filters.page);
+  const rows = found.rows;
 
   const orgIds = [...new Set(rows.map((r) => r.org_id))];
   const bandIds = [...new Set(rows.map((r) => r.band_id).filter((v): v is string => Boolean(v)))];
@@ -103,7 +107,7 @@ export async function listAssessments(supabase: SupabaseClient, filters: Assessm
   const orgMap = new Map((orgsResult.data ?? []).map((o) => [o.id, o.name as string]));
   const bandMap = new Map((bandsResult.data ?? []).map((b) => [b.id, b.label as string]));
 
-  return rows.map((r) => ({
+  return mapPage(found, rows.map((r) => ({
     id: r.id,
     org_id: r.org_id,
     orgName: orgMap.get(r.org_id) ?? "Unknown organization",
@@ -113,7 +117,7 @@ export async function listAssessments(supabase: SupabaseClient, filters: Assessm
     bandLabel: r.band_id ? (bandMap.get(r.band_id) ?? null) : null,
     created_at: r.created_at,
     completed_at: r.completed_at,
-  }));
+  })));
 }
 
 export async function getAssessmentReport(supabase: SupabaseClient, id: string): Promise<AssessmentReport | null> {

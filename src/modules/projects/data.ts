@@ -1,3 +1,4 @@
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getBuildPackageDetail } from "@/modules/buildPackages/data";
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
@@ -31,17 +32,18 @@ export async function listProjectOptions(supabase: SupabaseClient, orgId: string
   return (data ?? []) as { id: string; name: string }[];
 }
 
-export type ProjectFilters = { orgId?: string; status?: string };
+export type ProjectFilters = { orgId?: string; status?: string; q?: string; page?: number };
 
-export async function listProjects(supabase: SupabaseClient, filters: ProjectFilters = {}): Promise<ProjectListRow[]> {
-  let query = supabase.from("projects").select("*").order("created_at", { ascending: false });
+export async function listProjects(supabase: SupabaseClient, filters: ProjectFilters = {}): Promise<Paged<ProjectListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<Project>(() => {
+  let query = supabase.from("projects").select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
   if (filters.status) query = query.eq("status", filters.status);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = (data as Project[]) ?? [];
-  if (rows.length === 0) return [];
+  return query;
+  }, filters.page);
+  const rows = found.rows;
 
   const orgIds = [...new Set(rows.map((r) => r.org_id))];
   const ownerIds = [...new Set(rows.map((r) => r.owner).filter((v): v is string => Boolean(v)))];
@@ -63,7 +65,7 @@ export async function listProjects(supabase: SupabaseClient, filters: ProjectFil
     tasksByProject.set(t.project_id as string, list);
   }
 
-  return rows.map((r) => ({
+  return mapPage(found, rows.map((r) => ({
     id: r.id,
     org_id: r.org_id,
     orgName: orgNameMap.get(r.org_id) ?? "Unknown organization",
@@ -73,7 +75,7 @@ export async function listProjects(supabase: SupabaseClient, filters: ProjectFil
     ownerName: r.owner ? (ownerNameMap.get(r.owner) ?? null) : null,
     due_date: r.due_date,
     completionPct: computeCompletionPct(tasksByProject.get(r.id) ?? []),
-  }));
+  })));
 }
 
 // ===========================================================

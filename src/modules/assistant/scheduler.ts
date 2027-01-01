@@ -3,9 +3,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isUuid } from "@/modules/automation/leads";
 import { createAdminClient } from "@/shared/supabase/admin";
+import { finishCalls } from "@/modules/calls/job";
+import { runFollowUps } from "@/modules/followups/runner";
 import { checkApproval } from "./approval";
 import type { Deps } from "./brain";
-import { answerMail, readMailStates, sendFollowUps, sendPickUps } from "./emails";
+import { answerMail, readMailStates, sendPickUps } from "./emails";
 import { readReplies } from "./inbound";
 import { getDeps } from "./setup";
 import { getConversation, getLead } from "./store";
@@ -20,7 +22,7 @@ const flag = globalThis as unknown as { __verusAssistantStarted?: boolean };
 
 /** Messages a restart left without an answer. */
 export async function answerLeftovers(admin: SupabaseClient, deps: Deps, now = new Date()): Promise<void> {
-  const { data, error } = await admin.from("assistant_conversations").select("id").in("status", ["active", "booked"]).is("taken_over_at", null).gte("last_message_at", new Date(now.getTime() - 60 * 60_000).toISOString()).lte("last_message_at", new Date(now.getTime() - 90_000).toISOString()).limit(20);
+  const { data, error } = await admin.from("assistant_conversations").select("id").in("status", ["active", "booked"]).is("taken_over_at", null).gte("last_message_at", new Date(now.getTime() - 60 * 60_000).toISOString()).lte("last_message_at", new Date(now.getTime() - 90_000).toISOString());
   if (error) throw error;
   for (const { id } of data ?? []) {
     if (!isUuid(id)) continue;
@@ -57,8 +59,9 @@ export function startAssistantScheduler(): void {
               ["pick-up emails", () => sendPickUps(admin, deps.settings.pickup_on)],
               ["replies", () => readReplies(admin, deps)],
               ["unanswered messages", () => answerLeftovers(admin, deps)],
-              ["follow-ups", () => sendFollowUps(admin, deps)],
+              ["follow-ups", () => runFollowUps(admin, deps)],
               ["email states", () => readMailStates(admin)],
+              ["call notes", () => finishCalls(admin, deps)],
             ] as [string, () => Promise<unknown>][])
           : []),
       ];
@@ -66,7 +69,7 @@ export function startAssistantScheduler(): void {
       for (const [name, run] of steps) await run().catch((err) => console.error(`[assistant] ${name} failed:`, err instanceof Error ? err.message : JSON.stringify(err)));
       if (Date.now() - saidAt > SAY_AGAIN_MS) {
         saidAt = Date.now();
-        console.log(`[assistant] job ok: ${deps.ask ? "model key set" : "no model key, chat and follow-ups off"}, texts ${deps.settings.text_on ? "on" : "off"}`);
+        console.log(`[assistant] job ok: ${deps.ask ? "model key set" : "no model key, chat off"}, texts ${deps.settings.text_on ? "on" : "off"}`);
       }
     } catch (err) {
       console.error("[assistant] run failed:", err instanceof Error ? err.message : JSON.stringify(err));

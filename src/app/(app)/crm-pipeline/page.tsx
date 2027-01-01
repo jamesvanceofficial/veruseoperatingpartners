@@ -1,156 +1,88 @@
 import Link from "next/link";
-import { PageShell } from "@/shared/ui/PageShell";
+import { CloseMeter } from "@/modules/opportunities/PathParts";
+import { PLACE_LABELS, PLACE_TONE, STEPS, stepLabel } from "@/modules/opportunities/path";
+import { countSteps, listBusinesses, listSources, PLACE_FILTERS, type Business, type PipelineFilters } from "@/modules/opportunities/pipeline";
+import { formatDate } from "@/shared/format";
+import { listParams, loadList, pageNumber } from "@/shared/paging";
+import { requireStaffPage } from "@/shared/session";
+import { createClient } from "@/shared/supabase/server";
+import { Badge } from "@/shared/ui/Badge";
+import { buttonClassName } from "@/shared/ui/buttonStyles";
 import { LinkButton } from "@/shared/ui/LinkButton";
-import { Select } from "@/shared/ui/FormField";
-import { Button } from "@/shared/ui/Button";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { cn } from "@/shared/ui/cn";
-import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile, requireStaffPage } from "@/shared/session";
-import { isVerusStaff } from "@/shared/roles";
-import { listStaffProfiles } from "@/modules/organizations/data";
-import { listOpportunities, listDueNextActions, getPipelineStats } from "@/modules/opportunities/data";
-import { PIPELINE_STAGES, STAGE_LABELS } from "@/modules/opportunities/labels";
-import { PipelineTotalValue, ValueByStageCard, NextActionsDue } from "@/modules/opportunities/PipelineSummary";
-import { KanbanBoard } from "@/modules/opportunities/KanbanBoard";
-import { OpportunityListTable } from "@/modules/opportunities/OpportunityListTable";
-import type { OpportunityListRow } from "@/modules/opportunities/types";
-import type { PipelineStats } from "@/modules/opportunities/types";
-import { ownerToday } from "@/shared/ownerTime";
+import { ListScreen } from "@/shared/ui/ListScreen";
+import { PageShell } from "@/shared/ui/PageShell";
+import { Table, type TableColumn } from "@/shared/ui/Table";
 
-type SearchParams = { view?: string; stage?: string; owner?: string; };
+export const metadata = { title: "Pipeline" };
 
-function buildQuery(params: SearchParams, overrides: Partial<SearchParams>): string {
-  const merged = { ...params, ...overrides };
-  const usp = new URLSearchParams();
-  for (const [k, v] of Object.entries(merged)) {
-    if (v) usp.set(k, v);
-  }
-  const qs = usp.toString();
-  return qs ? `?${qs}` : "";
-}
+const COLUMNS: TableColumn<Business & { id: string }>[] = [
+  {
+    key: "name",
+    header: "Business",
+    render: (b) => (
+      <span className="flex flex-col">
+        <Link href={`/organizations/${b.org_id}`} className="text-link inline-flex min-h-11 items-center font-semibold">{b.name}</Link>
+        {b.contact_name ? <span className="text-[13px] text-[var(--muted)]">{b.contact_name}</span> : null}
+      </span>
+    ),
+  },
+  { key: "meter", header: "Steps to a signed client", render: (b) => <CloseMeter step={b.step} compact /> },
+  { key: "place", header: "Status", render: (b) => <Badge tone={PLACE_TONE[b.place]}>{PLACE_LABELS[b.place]}</Badge> },
+  { key: "source", header: "Came from", render: (b) => b.source ?? "Not known" },
+  { key: "since", header: "On this step since", render: (b) => formatDate(b.path_at) },
+];
 
-export default async function CrmPipelinePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+/** Stage 70 — every business, grouped by the seven steps. */
+export default async function PipelinePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaffPage();
-  const params = await searchParams;
-  const view = params.view === "table" ? "table" : "board";
-  const todayIso = ownerToday();
-
-  const user = await getSessionUser();
-  const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
-  const canCreate = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
-
-  let rows: OpportunityListRow[] = [];
-  let dueRows: OpportunityListRow[] = [];
-  let stats: PipelineStats = { totalValue: 0, byStage: [] };
-  let staffOptions: { id: string; full_name: string | null; email: string | null }[] = [];
-  let loadError = false;
-
-  try {
-    const supabase = await createServerSupabase();
-    [rows, dueRows, stats, staffOptions] = await Promise.all([
-      listOpportunities(supabase, { stage: params.stage, owner: params.owner }),
-      listDueNextActions(supabase, todayIso),
-      getPipelineStats(supabase),
-      listStaffProfiles(supabase),
-    ]);
-  } catch {
-    loadError = true;
-  }
-
-  const tableRows = rows;
-  const hasFilters = Boolean(params.stage || params.owner);
-
+  const params = await listParams(searchParams);
+  const supabase = await createClient();
+  const step = STEPS.find((s) => String(s.step) === params.step)?.step ?? null;
+  const place = PLACE_FILTERS.find((p) => p === params.place);
+  const filters: PipelineFilters = { q: params.q, step, source: params.source, place, page: pageNumber(params.page) };
+  const [paged, counts, sources] = await Promise.all([loadList("pipeline", () => listBusinesses(supabase, filters)), countSteps(supabase, filters).catch(() => null), listSources(supabase).catch(() => [])]);
+  const groups = STEPS.map((s) => ({ ...s, rows: (paged?.rows ?? []).filter((b) => b.step === s.step).map((b) => ({ ...b, id: b.org_id })) })).filter((g) => g.rows.length);
+  const href = (n: number | null) => {
+    const kept = Object.entries({ q: params.q, source: params.source, place, step: n ? String(n) : undefined }).filter((e): e is [string, string] => Boolean(e[1]));
+    return `/crm-pipeline${kept.length ? `?${new URLSearchParams(kept)}` : ""}`;
+  };
   return (
-    <PageShell title="CRM Pipeline" subtitle="Every business by stage, from first contact to paying client.">
-      {loadError ? (
-        <EmptyState
-          title="Pipeline isn't available yet"
-          description="The database migrations may not have been run yet — check back once they are."
-        />
-      ) : (
-        <>
-          <div className="flex flex-col gap-4">
-            <PipelineTotalValue stats={stats} />
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              <ValueByStageCard stats={stats} />
-              <NextActionsDue rows={dueRows} todayIso={todayIso} />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="glass-panel flex gap-1 p-1">
-                <Link
-                  href={buildQuery(params, { view: "board" })}
-                  className={cn(
-                    "rounded-[var(--radius-sm)] px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
-                    view === "board" ? "bg-[color-mix(in_srgb,var(--mark)_16%,transparent)] text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
-                  )}
-                >
-                  Board
-                </Link>
-                <Link
-                  href={buildQuery(params, { view: "table" })}
-                  className={cn(
-                    "rounded-[var(--radius-sm)] px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
-                    view === "table" ? "bg-[color-mix(in_srgb,var(--mark)_16%,transparent)] text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
-                  )}
-                >
-                  Table
-                </Link>
-              </div>
-
-              <form method="GET" className="flex flex-wrap items-center gap-3">
-                <input type="hidden" name="view" value={view} />
-                <Select name="stage" defaultValue={params.stage ?? ""}>
-                  <option value="">All stages</option>
-                  {PIPELINE_STAGES.map((s) => (
-                    <option key={s} value={s}>
-                      {STAGE_LABELS[s]}
-                    </option>
-                  ))}
-                </Select>
-                <Select name="owner" defaultValue={params.owner ?? ""}>
-                  <option value="">All owners</option>
-                  {staffOptions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.full_name ?? s.email ?? "Unnamed"}
-                    </option>
-                  ))}
-                </Select>
-                <Button type="submit" variant="secondary">
-                  Filter
-                </Button>
-                {hasFilters ? (
-                  <Link href={buildQuery({ view }, {})} className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
-                    Clear
-                  </Link>
-                ) : null}
-              </form>
-            </div>
-
-            {canCreate ? (
-              <LinkButton href="/crm-pipeline/new" variant="primary">
-                Add a business
-              </LinkButton>
-            ) : null}
-          </div>
-
-          {rows.length === 0 ? (
-            <EmptyState
-              title={hasFilters ? "No businesses match your filters" : "No businesses in the pipeline yet"}
-              description={hasFilters ? "Try a different filter or clear it." : "Add the first business to start the pipeline."}
-          actionLabel={!hasFilters && canCreate ? "Add a business" : undefined}
-          actionHref="/crm-pipeline/new"
-            />
-          ) : view === "board" ? (
-            <KanbanBoard rows={rows} todayIso={todayIso} />
-          ) : (
-            <OpportunityListTable rows={tableRows} />
-          )}
-        </>
-      )}
+    <PageShell title="Pipeline" subtitle="Every business, from the first form to an active client. Choose one to see what to do next." actions={<LinkButton href="/crm-pipeline/new" variant="primary">Add a business</LinkButton>}>
+      <nav aria-label="Step" className="flex flex-wrap gap-2">
+        <Link href={href(null)} aria-current={step === null ? "page" : undefined} className={buttonClassName({ variant: step === null ? "primary" : "secondary" })}>
+          All steps{counts ? ` (${Object.values(counts).reduce((a, b) => a + b, 0).toLocaleString("en-US")})` : ""}
+        </Link>
+        {STEPS.map((s) => (
+          <Link key={s.step} href={href(s.step)} aria-current={step === s.step ? "page" : undefined} className={buttonClassName({ variant: step === s.step ? "primary" : "secondary" })}>
+            {s.label}{counts ? ` (${counts[s.step].toLocaleString("en-US")})` : ""}
+          </Link>
+        ))}
+      </nav>
+      <ListScreen
+        path="/crm-pipeline"
+        params={{ ...params, step: step ? String(step) : undefined }}
+        keep={["step"]}
+        search="Search name, email or phone"
+        filters={[
+          { name: "source", label: "Came from", all: "Every source", options: sources.map((s) => ({ value: s, label: s })) },
+          { name: "place", label: "Status", all: "Open businesses", options: PLACE_FILTERS.map((p) => ({ value: p, label: p === "all" ? "Every status" : PLACE_LABELS[p] })) },
+        ]}
+        paged={paged}
+        empty={{ title: "No businesses yet", description: "Everyone who sends a form on the website shows here by themselves.", actionLabel: "Add a business", actionHref: "/crm-pipeline/new" }}
+      >
+        <div className="flex flex-col gap-8">
+          {groups.map((g) => (
+            <section key={g.step} aria-label={g.label} className="flex flex-col gap-3">
+              <h2 className="flex items-center gap-2.5 text-[18px] text-[var(--text)]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--mark)] text-[12px] font-bold text-[var(--ground)]">{g.step}</span>
+                {stepLabel(g.step)}
+                {counts ? <span className="text-[14px] font-normal text-[var(--muted)]">{counts[g.step].toLocaleString("en-US")}</span> : null}
+              </h2>
+              <Table label={g.label} columns={COLUMNS} rows={g.rows} partial />
+            </section>
+          ))}
+        </div>
+      </ListScreen>
     </PageShell>
   );
 }

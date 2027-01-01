@@ -1,4 +1,5 @@
 // Server-only — runs with the admin client and the Stripe key.
+import { reconcilePath } from "@/modules/opportunities/stageTransition";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { stripeGet, stripeListAll } from "./client";
 import { PRODUCT_PLAN_PRODUCT_IDS, TERMINAL_STATUSES } from "./config";
@@ -105,6 +106,7 @@ async function syncAll(admin: ReturnType<typeof createAdminClient>, runId: strin
   const newlyMatched = await matchUnlinked(admin);
   // Stage 60 — build payments that have arrived. Last, so a problem here leaves the subscriptions up to date and still shows as a failed sync.
   await settleFromStripe(admin);
+  await reconcilePath(admin);
   // Stage 65 — the money itself, for Finance. After the schedule, so a problem here never leaves a client chased for something they paid.
   await importStripePayments(admin);
   return { runId, synced: rows.length, newlyMatched, refreshedEnded };

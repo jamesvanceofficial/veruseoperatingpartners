@@ -24,7 +24,7 @@ export async function getMarketingSettings(supabase: SupabaseClient): Promise<Ma
 export type CampaignChoice = { id: string; name: string; status: string | null; included: boolean };
 
 export async function listCampaignChoices(supabase: SupabaseClient, accountId: string): Promise<CampaignChoice[]> {
-  const { data, error } = await supabase.from("meta_campaigns").select("id, name, status, included").eq("account_id", accountId).order("name").limit(1000);
+  const { data, error } = await supabase.from("meta_campaigns").select("id, name, status, included").eq("account_id", accountId).order("name");
   if (error) throw error;
   return (data ?? []) as CampaignChoice[];
 }

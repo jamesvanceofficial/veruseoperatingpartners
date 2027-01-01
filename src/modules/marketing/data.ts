@@ -13,7 +13,7 @@ export type ContactInquiryInput = {
   timeline: string;
   /** Left out by the forms that don't ask. */
   answers?: Answers;
-  /** Where it came from, when it wasn't a form on the site: "outreach", "webhook", "api". */
+  /** Where it came from, when it wasn't a form on the site: "outreach", "webhook", "api", "phone call". */
   source?: string;
 };
 
@@ -62,7 +62,7 @@ export async function submitContactInquiry(admin: SupabaseClient, input: Contact
   const { error: opportunityError } = await admin.from("opportunities").insert({
     org_id: org.id,
     primary_contact_id: contact.id,
-    name: input.source === "webhook" || input.source === "api" || input.source === "website chat" ? input.companyName : `${input.companyName} — Website Inquiry`,
+    name: input.source === "webhook" || input.source === "api" || input.source === "website chat" || input.source === "phone call" ? input.companyName : `${input.companyName} — Website Inquiry`,
     stage: "lead",
     source: input.source ?? "website",
     pain_points: input.biggestProblem || null,

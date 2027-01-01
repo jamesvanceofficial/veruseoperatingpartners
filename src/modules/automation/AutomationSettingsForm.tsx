@@ -43,7 +43,7 @@ function Toggle({ name, on, label = "On" }: { name: string; on: boolean; label?:
   );
 }
 
-/** Stage 50 — booking hours, the three email sequences and the ad tags. VERUS staff only. */
+/** Stage 50 — booking hours, the email sequences and the ad tags. VERUS staff only. */
 export function AutomationSettingsForm({ settings }: { settings: AutomationSettings }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -54,7 +54,7 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
     const form = new FormData(e.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(form.entries());
     body.booking_days = form.getAll("booking_days").map(Number);
-    for (const key of ["reminders_enabled", "followup_enabled", "missed_enabled", "proposal_reminders_enabled", "payment_reminders_enabled", "block_federal_holidays"]) body[key] = form.has(key);
+    for (const key of ["reminders_enabled", "missed_enabled", "proposal_reminders_enabled", "payment_reminders_enabled", "block_federal_holidays"]) body[key] = form.has(key);
     setSaving(true);
     setMessage(null);
     const res = await fetch("/api/settings/automation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -66,6 +66,17 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
   const number = (name: keyof AutomationSettings, label: string, min: number, max: number) => (
     <FormField label={label} htmlFor={name}>
       <Input id={name} name={name} type="number" min={min} max={max} step={1} required defaultValue={String(settings[name])} />
+    </FormField>
+  );
+  const hour = (name: "followup_from_hour" | "followup_until_hour", label: string, min: number, max: number) => (
+    <FormField label={label} htmlFor={name}>
+      <Select id={name} name={name} defaultValue={String(settings[name])}>
+        {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((h) => (
+          <option key={h} value={h}>
+            {h < 12 ? `${h}:00 AM` : h === 12 ? "12:00 PM" : `${h - 12}:00 PM`}
+          </option>
+        ))}
+      </Select>
     </FormField>
   );
   const time = (name: "booking_start" | "booking_end" | "missed_send_time", label: string) => (
@@ -113,15 +124,10 @@ export function AutomationSettingsForm({ settings }: { settings: AutomationSetti
         </div>
       </Group>
 
-      <Group
-        title="Follow-up for leads who haven't booked"
-        note="Stops when they book, use the stop link, or they move past Assessment finished."
-        toggle={<Toggle name="followup_enabled" on={settings.followup_enabled} />}
-      >
+      <Group title="Follow-up hours" note="When follow-up plans may send, where the lead lives. Eastern time when we don't know. The plans themselves are under Marketing > Follow-ups.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {number("followup_first_days", "First (days after)", 1, 90)}
-          {number("followup_second_days", "Second (days after)", 1, 90)}
-          {number("followup_third_days", "Third (days after)", 1, 90)}
+          {hour("followup_from_hour", "From", 8, 20)}
+          {hour("followup_until_hour", "Until", 9, 21)}
         </div>
       </Group>
 

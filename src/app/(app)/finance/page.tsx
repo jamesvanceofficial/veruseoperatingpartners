@@ -3,7 +3,7 @@ import { PageShell } from "@/shared/ui/PageShell";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { Table } from "@/shared/ui/Table";
 import { one, openFinance } from "@/modules/finance/load";
-import { changeIn, lastMonths, monthLabel, monthTotals, splitRecurring, type Cell } from "@/modules/finance/rules";
+import { changeIn, lastMonths, monthLabel, monthTotals, receivedSplit, splitRecurring, type Cell } from "@/modules/finance/rules";
 import type { Finance } from "@/modules/finance/data";
 import { MonthsChart } from "@/modules/finance/ui/MonthsChart";
 import { Block, money, NotLoaded, percent, Tabs, ThreeWaySplit } from "@/modules/finance/ui/parts";
@@ -63,6 +63,19 @@ export default async function FinanceOverviewPage({ searchParams }: { searchPara
 
       <Block title={`Recurring revenue: ${what}`} note="Three separate numbers. A trial is never counted as money until it pays.">
         <ThreeWaySplit split={splitRecurring(f.recurring, lineId)} href={`/finance/clients${lineId ? `?tab=${lineId}` : ""}`} />
+      </Block>
+
+      <Block title={`Monthly money and one-time money: ${what}`} note="Monthly is subscriptions and clients who pay every month. One-time and plan money is build payments, deposits and single jobs, so it never makes the monthly number look bigger.">
+        <Table
+          label="Monthly money and one-time money"
+          dense
+          rows={[current, previous].map((month) => ({ id: month, ...receivedSplit(f.entries, month, lineId) }))}
+          columns={[
+            { key: "month", header: "Month", render: (r) => monthLabel(r.id) },
+            { key: "monthly", header: "Monthly", align: "right", render: (r) => money(r.monthly) },
+            { key: "other", header: "One-time and plans", align: "right", render: (r) => money(r.other) },
+          ]}
+        />
       </Block>
 
       <Block title={`The last 12 months: ${what}`} csv={{ name: `finance-12-months-${what.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, rows: monthsCsv }}>

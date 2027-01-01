@@ -1,6 +1,5 @@
 // Pure. Where a lead stands and what happens next on its own. Mirrors the
-// rules in automation/job.ts and isStillWaiting() in automation/leads.ts:
-// change them together.
+// reminder rules in automation/job.ts: change them together.
 import type { AutomationSettings } from "../automation/settings";
 import { STAGE_LABELS, type PipelineStage } from "../opportunities/labels";
 import { FOLLOW_UP_STAGES } from "../opportunities/moves";
@@ -9,7 +8,7 @@ import type { LeadBooking, MarketingLead, Step } from "./types";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
-type Sequences = Pick<AutomationSettings, "reminders_enabled" | "reminder_first_hours" | "reminder_second_hours" | "followup_enabled" | "followup_first_days" | "followup_second_days" | "followup_third_days">;
+type Reminders = Pick<AutomationSettings, "reminders_enabled" | "reminder_first_hours" | "reminder_second_hours">;
 
 /** The furthest step they have reached; a no-show shows as one until they are held or rebooked. */
 export function currentStep(lead: Pick<MarketingLead, "steps" | "bookings">): string {
@@ -29,23 +28,12 @@ export const upcomingCall = (lead: Pick<MarketingLead, "bookings">, now: number)
 /** Their latest call that wasn't cancelled was marked a no-show. */
 export const isNoShow = (lead: Pick<MarketingLead, "bookings">) => Boolean(lead.bookings.find((b) => b.status === "booked")?.missedAt);
 
-export type FollowUp = { step: 1 | 2 | 3; at: number };
-
-/** The next no-booking follow-up that will really go out, or null. */
-export function nextFollowUp(lead: MarketingLead, s: Sequences, now: number): FollowUp | null {
-  if (!s.followup_enabled || !lead.opportunityId || lead.quiet || lead.reviewReason || !FOLLOW_UP_STAGES.includes(lead.stage ?? "") || lead.hasNewer || lead.stopped || lead.bookings.length > 0) return null;
-  const created = Date.parse(lead.requalifiedAt ?? lead.createdAt);
-  for (const [i, days] of [s.followup_first_days, s.followup_second_days, s.followup_third_days].entries()) {
-    const at = created + days * DAY;
-    if (now >= at + DAY || lead.emails.some((e) => e.kind === `followup_${i + 1}`)) continue;
-    return { step: (i + 1) as 1 | 2 | 3, at };
-  }
-  return null;
-}
+/** The next step of their follow-up plan, from nextPlanned() in followups/data.ts. */
+export type FollowUp = NextAction;
 
 export type NextAction = { label: string; at: string | null };
 
-export function nextAction(lead: MarketingLead, s: Sequences, now: number): NextAction {
+export function nextAction(lead: MarketingLead, s: Reminders, now: number, follow: FollowUp | null = null): NextAction {
   const iso = (t: number) => new Date(Math.max(t, now)).toISOString();
   const call = upcomingCall(lead, now);
   if (call) {
@@ -68,23 +56,21 @@ export function nextAction(lead: MarketingLead, s: Sequences, now: number): Next
     if (now < ends + 15 * 60_000) return { label: "Asks you if the call happened", at: iso(ends + 15 * 60_000) };
     if (now < ends + DAY) return { label: "Counts the call as held if you don't answer", at: iso(ends + DAY) };
   }
-  const follow = nextFollowUp(lead, s, now);
-  if (follow) return { label: `Follow-up email ${follow.step} of 3`, at: iso(follow.at) };
-  return { label: `None. ${whyNothing(lead, s)}`, at: null };
+  if (follow) return { label: follow.label, at: follow.at ? iso(Date.parse(follow.at)) : null };
+  return { label: `None. ${whyNothing(lead)}`, at: null };
 }
 
-function whyNothing(lead: MarketingLead, s: Sequences): string {
+function whyNothing(lead: MarketingLead): string {
   if (lead.steps.client_won) return "They're a client.";
-  if (lead.disqualified) return "They are disqualified.";
+  if (lead.disqualified) return "They are marked as not a fit.";
   if (lead.reviewReason) return "They need your review.";
   if (lead.stage && !FOLLOW_UP_STAGES.includes(lead.stage)) return `Their stage is ${STAGE_LABELS[lead.stage as PipelineStage] ?? "a later stage"}.`;
   if (lead.quiet) return "They were added with an API key, so nothing is sent on its own.";
   if (lead.hasNewer) return "They sent a newer form.";
   if (lead.stopped) return "They asked for no more follow-up email.";
   if (lead.bookings.length) return "They have booked before.";
-  if (!s.followup_enabled) return "Follow-up is off in Settings.";
   if (!lead.opportunityId) return "They are not in the pipeline.";
-  return "All follow-ups are done.";
+  return "No follow-up is planned for them.";
 }
 
 /** The revenue range picked on a form, which the forms keep in the company's notes. */
@@ -98,7 +84,7 @@ export const LEAD_FILTERS = [
   { key: "booked", label: "Booked" },
   { key: "no-show", label: "No-show" },
   { key: "qualified", label: "Qualified" },
-  { key: "disqualified", label: "Disqualified" },
+  { key: "disqualified", label: "Not a fit" },
   { key: "review", label: "Needs review" },
 ] as const;
 

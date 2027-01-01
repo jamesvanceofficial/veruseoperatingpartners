@@ -11,8 +11,6 @@ export type AssistantSettings = {
   web_opening: string;
   email_opening: string;
   text_opening: string;
-  followup_days: number[];
-  max_followups: number;
   pickup_on: boolean;
   handoff_after: number;
   handoff_words: string;

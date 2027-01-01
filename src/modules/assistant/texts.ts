@@ -47,7 +47,7 @@ export async function startNewTexts(admin: SupabaseClient, deps: Deps, now = new
   const s = deps.settings;
   if (!s.text_on || !s.text_on_at || (await textNotReady(admin, s))) return 0;
   const from = new Date(Math.max(Date.parse(s.text_on_at), now.getTime() - DAY)).toISOString();
-  const { data, error } = await admin.from("leads").select("*").gte("consent_at", from).not("phone_key", "is", null).limit(200);
+  const { data, error } = await admin.from("leads").select("*").gte("consent_at", from).not("phone_key", "is", null);
   if (error) throw error;
   let started = 0;
   for (const lead of (data ?? []) as Lead[]) {
@@ -68,7 +68,7 @@ const RETRY_AFTER = 5 * 60_000;
 export async function sendQueuedTexts(admin: SupabaseClient, deps: Deps, send?: Fetch, now = new Date()): Promise<number> {
   if (!deps.settings.text_on || (await textNotReady(admin, deps.settings))) return 0;
   const account = (await readTwilio(admin)) as TwilioAccount;
-  const { data, error } = await admin.from("assistant_messages").select("*").in("sender", ["assistant", "owner"]).in("status", ["queued", "sending"]).order("created_at", { ascending: true }).limit(100);
+  const { data, error } = await admin.from("assistant_messages").select("*").in("sender", ["assistant", "owner"]).in("status", ["queued", "sending"]).order("created_at", { ascending: true });
   if (error) throw error;
   let sent = 0;
   for (const m of (data ?? []) as Message[]) {
@@ -127,7 +127,7 @@ export async function takeText(admin: SupabaseClient, deps: Deps, m: Inbound): P
   const keyword = textKeyword(m.body, m.optOutType);
   if (keyword === "STOP") await stopTexts(admin, key);
   if (keyword === "START") await startTexts(admin, key);
-  const { data, error } = await admin.from("leads").select("*").eq("phone_key", key).order("created_at", { ascending: false }).limit(20);
+  const { data, error } = await admin.from("leads").select("*").eq("phone_key", key).order("created_at", { ascending: false });
   if (error) throw error;
   const leads = (data ?? []) as Lead[];
   // The person we were already texting, otherwise the newest lead with this number.

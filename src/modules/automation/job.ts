@@ -1,4 +1,4 @@
-// Server-only. The background job: reminders, follow-ups, "did the call
+// Server-only. The background job: reminders, "did the call
 // happen?" and retries. Safe to run twice, or twice at once — every email is recorded
 // under a unique key before it is sent (see email.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,13 +7,15 @@ import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
 import { finishOpenAnswers, queueProposalReminders, reminderStillApplies } from "@/modules/proposals/afterAnswer";
 import { paymentReminderStillApplies, queuePaymentReminders } from "@/modules/proposals/schedule";
 import { isTurnedAway, sortLeftovers } from "@/modules/opportunities/disqualify";
+import { whyOver } from "@/modules/followups/runner";
+import { reconcilePath } from "@/modules/opportunities/stageTransition";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { leadOf, manageUrl, type Booking } from "./booking";
 import { deliverEmail, dropEmail, listOpenEmails, queueEmail } from "./email";
-import { bookUrl, isStillWaiting, type Lead } from "./leads";
+import { isStillWaiting, type Lead } from "./leads";
 import { countHeld, dealMovedOn, missedEmailBlocked } from "./outcome";
 import { getAutomationSettings, type AutomationSettings } from "./settings";
-import { callReminder, followUp, staffCallQuestion, staffCallSoon } from "./templates";
+import { callReminder, staffCallQuestion, staffCallSoon } from "./templates";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -30,8 +32,7 @@ async function bookingsBetween(admin: SupabaseClient, from: Date, to: Date): Pro
     .eq("status", "booked")
     .gte("starts_at", from.toISOString())
     .lte("starts_at", to.toISOString())
-    .order("starts_at", { ascending: true })
-    .limit(500);
+    .order("starts_at", { ascending: true });
   if (error) throw error;
   return (data ?? []).map((row) => {
     const { meetings, ...booking } = row as Booking & { meetings: LiveMeeting };
@@ -83,37 +84,6 @@ async function queueReminders(admin: SupabaseClient, s: AutomationSettings, now:
   }
 }
 
-async function queueFollowUps(admin: SupabaseClient, s: AutomationSettings, now: number): Promise<void> {
-  if (!s.followup_enabled) return;
-  const steps = [s.followup_first_days, s.followup_second_days, s.followup_third_days];
-  for (const [i, days] of steps.entries()) {
-    const step = (i + 1) as 1 | 2 | 3;
-    const [due, tooLate] = [now - days * DAY, now - days * DAY - GRACE].map((t) => `"${new Date(t).toISOString()}"`);
-    // The same day count as followUpStart() in leads.ts.
-    const { data, error } = await admin
-      .from("leads")
-      .select("*")
-      .or(`and(requalified_at.is.null,created_at.lte.${due},created_at.gt.${tooLate}),and(requalified_at.lte.${due},requalified_at.gt.${tooLate})`)
-      .limit(500);
-    if (error) throw error;
-    for (const lead of (data ?? []) as Lead[]) {
-      if (!(await isStillWaiting(admin, lead))) continue;
-      await queueEmail(admin, {
-        key: `followup_${step}:${lead.id}`,
-        kind: `followup_${step}`,
-        audience: "visitor",
-        to: lead.email,
-        stopToken: lead.stop_token,
-        orgId: lead.org_id,
-        leadId: lead.id,
-        opportunityId: lead.opportunity_id,
-        content: followUp(step, { name: lead.full_name, company: lead.company_name, origin: lead.origin, bookUrl: bookUrl(lead) }),
-        expiresAt: new Date(now + 12 * HOUR),
-      });
-    }
-  }
-}
-
 /** Fifteen minutes after a call ends, ask James whether it happened. Nothing goes to the visitor unless he says it didn't. */
 async function queueOutcomeQuestions(admin: SupabaseClient, s: AutomationSettings, now: number): Promise<void> {
   for (const { booking, meeting } of await bookingsBetween(admin, new Date(now - 2 * DAY), new Date(now))) {
@@ -158,7 +128,7 @@ async function deliverOpen(admin: SupabaseClient): Promise<number> {
   for (const email of open) {
     if (email.kind.startsWith("followup_") && email.lead_id) {
       const { data } = await admin.from("leads").select("*").eq("id", email.lead_id).maybeSingle();
-      if (!data || !(await isStillWaiting(admin, data as Lead))) {
+      if (!data || (await whyOver(admin, data as Lead, email.created_at))) {
         await dropEmail(admin, email.id, "No longer applies");
         continue;
       }
@@ -223,7 +193,6 @@ async function pass(): Promise<number> {
   for (const [name, step] of [
     ["lead sorting", (db: SupabaseClient, _s: AutomationSettings, at: number) => sortLeftovers(db, at)],
     ["reminders", queueReminders],
-    ["follow-ups", queueFollowUps],
     ["call questions", queueOutcomeQuestions],
     ["held calls", countSilentCalls],
     ["proposal answers", finishOpenAnswers],
@@ -238,5 +207,7 @@ async function pass(): Promise<number> {
   }
   // Stage 54 — calls held, proposals and new clients reach the marketing funnel from here.
   await reconcileFunnel(admin);
+  // Stage 70 — payments and builds move a business along the path.
+  await reconcilePath(admin);
   return deliverOpen(admin);
 }

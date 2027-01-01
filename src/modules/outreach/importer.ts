@@ -82,7 +82,7 @@ export async function importProspects(
   const listId = about.listName ? await findOrMakeList(admin, about.listName) : null;
   const { data: batch, error } = await admin
     .from("outreach_imports")
-    .insert({ list_id: listId, source: about.source, file_name: about.fileName?.slice(0, 200) ?? null, total: rows.length, kept: kept.length, removed: countReasons(removed), examples: removed.slice(0, 500), created_by: about.by ?? null })
+    .insert({ list_id: listId, source: about.source, file_name: about.fileName?.slice(0, 200) ?? null, total: rows.length, kept: kept.length, removed: countReasons(removed), examples: removed, created_by: about.by ?? null })
     .select("id")
     .single();
   if (error) throw error;
@@ -102,5 +102,5 @@ export async function importProspects(
   }
   // Someone else added the same person in the meantime.
   if (added !== kept.length) await admin.from("outreach_imports").update({ kept: added }).eq("id", batch.id);
-  return { id: batch.id as string, total: rows.length, kept: added, removed: countReasons(removed), examples: removed.slice(0, 500), unchecked: kept.filter((p) => domains.unknown.has(domainOf(p.email))).length };
+  return { id: batch.id as string, total: rows.length, kept: added, removed: countReasons(removed), examples: removed, unchecked: kept.filter((p) => domains.unknown.has(domainOf(p.email))).length };
 }

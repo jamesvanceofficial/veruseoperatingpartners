@@ -1,9 +1,7 @@
 // Pure. The watch-list rules (Stage 54). Each returns what is wrong right
 // now; watchRun.ts opens, emails and clears the flags.
-import type { AutomationSettings } from "../automation/settings";
 import { FOLLOW_UP_STAGES } from "../opportunities/moves";
 import { FUNNEL_STEPS, type StepCounts } from "./funnel";
-import { nextFollowUp } from "./leadStatus";
 import type { MarketingLead } from "./types";
 
 export type Rule = "ad_no_leads" | "ad_costly_leads" | "funnel_drop" | "lead_not_booked" | "meta_sync";
@@ -61,14 +59,14 @@ export function funnelDrops(current: StepCounts, previous: StepCounts): Finding[
   });
 }
 
-/** Leads who finished the assessment, haven't booked in time, and have no follow-up email sent or on its way. */
-export function leadsNotBooked(leads: MarketingLead[], s: AutomationSettings, hours: number, now: number): Finding[] {
+/** Leads who finished the assessment, haven't booked in time, and have no follow-up sent or on its way. `planned`: leads whose follow-up plan has a next step. */
+export function leadsNotBooked(leads: MarketingLead[], planned: ReadonlySet<string>, hours: number, now: number): Finding[] {
   return leads.flatMap((l) => {
     if (!l.assessment || l.bookings.length > 0 || l.hasNewer || l.reviewReason || (l.stage && !FOLLOW_UP_STAGES.includes(l.stage))) return [];
     if (now < Date.parse(l.assessment.completedAt) + hours * 60 * 60_000) return [];
-    const covered = l.emails.some((e) => e.kind.startsWith("followup_") && ["queued", "sending", "sent"].includes(e.status)) || nextFollowUp(l, s, now) !== null;
+    const covered = l.emails.some((e) => e.kind.startsWith("followup_") && ["queued", "sending", "sent"].includes(e.status)) || planned.has(l.id);
     if (covered) return [];
-    const why = l.stopped ? "they asked for no more follow-up email" : !s.followup_enabled ? "follow-up is off in Settings" : "no follow-up email is on its way";
+    const why = l.stopped ? "they asked for no more follow-up email" : "no follow-up is on its way";
     return [
       {
         key: `lead_not_booked:${l.id}`,

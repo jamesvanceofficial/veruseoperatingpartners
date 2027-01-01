@@ -164,7 +164,7 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true,
 
 test("Finance is the owner's: menu, every page, every route and every table", () => {
   for (const role of ["client_owner", "client_user", "verus_staff"]) assert.ok(!navFor(role).some((e) => e.href.startsWith("/finance")), role);
-  assert.deepEqual(navFor("verus_admin").filter((e) => e.group === "Finance").map((e) => e.label), ["Overview", "Clients", "Costs"]);
+  assert.deepEqual(navFor("verus_admin").filter((e) => e.group === "Finance").map((e) => e.label), ["Overview", "Income by client", "Costs"]);
   const pages = files("src/app/(app)/finance").filter((f) => f.endsWith("page.tsx"));
   assert.equal(pages.length, 3);
   for (const p of pages) assert.match(readFileSync(p, "utf8"), /await (openFinance|requireAdminPage)\(\)/, p);

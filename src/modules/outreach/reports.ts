@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { OutreachProvider } from "./provider";
 import { handleEvents } from "./state";
 
+// limit: a few on purpose, every two minutes, the longest-waiting first, so each one gets its turn and Resend isn't flooded.
 const AT_ONCE = 5;
 const AGAIN_AFTER_MS = 10 * 60_000;
 /** A spam report can come weeks later. */

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Opportunity, OpportunityListRow, OpportunityDetail, StageHistoryEntry, PipelineStats, ContactOption } from "./types";
-import { PIPELINE_STAGES, type PipelineStage } from "./labels";
+import type { Opportunity, OpportunityListRow, OpportunityDetail, StageHistoryEntry, ContactOption } from "./types";
+import { type PipelineStage } from "./labels";
 import { statusReason, type LastMove, type StatusReason } from "./status";
 
 export type OpportunityFilters = { stage?: string; owner?: string; orgId?: string };
@@ -188,31 +188,6 @@ export async function listOpportunityOptions(supabase: SupabaseClient, orgId: st
   const { data, error } = await supabase.from("opportunities").select("id, name").eq("org_id", orgId).order("name", { ascending: true });
   if (error) throw error;
   return (data ?? []) as { id: string; name: string }[];
-}
-
-/** Total pipeline value (everything but Lost) and a per-stage breakdown — always over the WHOLE pipeline, independent of any board/table filters. Demo companies are left out. */
-export async function getPipelineStats(supabase: SupabaseClient): Promise<PipelineStats> {
-  const { data, error } = await supabase.from("opportunities").select("stage, expected_value, organization:organizations!inner(is_demo)").eq("organization.is_demo", false);
-  if (error) throw error;
-
-  const byStageMap = new Map<PipelineStage, { count: number; value: number }>();
-  for (const stage of PIPELINE_STAGES) byStageMap.set(stage, { count: 0, value: 0 });
-
-  let totalValue = 0;
-  for (const row of (data ?? []) as unknown as { stage: PipelineStage; expected_value: number | null }[]) {
-    const bucket = byStageMap.get(row.stage);
-    const value = Number(row.expected_value ?? 0);
-    if (bucket) {
-      bucket.count += 1;
-      bucket.value += value;
-    }
-    if (row.stage !== "lost") totalValue += value;
-  }
-
-  return {
-    totalValue,
-    byStage: PIPELINE_STAGES.map((stage) => ({ stage, ...(byStageMap.get(stage) ?? { count: 0, value: 0 }) })),
-  };
 }
 
 // ===========================================================

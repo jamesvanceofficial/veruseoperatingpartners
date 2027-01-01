@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildCatalog, filterReport, matcher, tally } from "./attribution";
 import { countSteps, funnelRows, questionRows, resultStats } from "./funnel";
-import { currentStep, nextAction, nextFollowUp, passesFilter, revenueRange } from "./leadStatus";
+import { currentStep, nextAction, passesFilter, revenueRange } from "./leadStatus";
 import { rangeOf } from "./period";
 import { adsWithoutLeads, costlyAds, funnelDrops, leadsNotBooked, syncFailing } from "./watch";
 import type { AutomationSettings } from "../automation/settings";
@@ -100,7 +100,7 @@ test("results: average, bands and the three weakest", () => {
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 const H = 3_600_000;
 const ago = (h: number) => new Date(NOW - h * H).toISOString();
-const S = { reminders_enabled: true, reminder_first_hours: 24, reminder_second_hours: 1, followup_enabled: true, followup_first_days: 1, followup_second_days: 3, followup_third_days: 7 } as AutomationSettings;
+const S = { reminders_enabled: true, reminder_first_hours: 24, reminder_second_hours: 1 } as AutomationSettings;
 const lead = (over: Partial<MarketingLead> = {}): MarketingLead => ({
   id: "l", orgId: "o", opportunityId: "op", origin: "contact_form", name: "A", company: "B", email: "a@example.com", phone: null, createdAt: ago(30), source: null, utmSource: null, utmCampaign: null, utmContent: null, utmTerm: null, role: null, teamSize: null, requalifiedAt: null, businessType: null, businessTypeOther: null, website: null, reviewReason: null, again: [],
   disqualified: false, lostReason: null, stage: "lead", orgNotes: null, hasNewer: false, stopped: false, steps: { form_submitted: "x" }, assessment: { id: "as", score: 50, band: "B", completedAt: ago(30) }, bookings: [], emails: [], ...over,
@@ -109,10 +109,7 @@ const booking = (startsInHours: number, over = {}) => ({ id: "b", meetingId: "m"
 const email = (kind: string, status: "queued" | "sent" | "failed" | "stopped" = "sent", over = {}) => ({ id: kind, kind, audience: "visitor" as const, subject: "s", status, bookingId: null, createdAt: ago(5), sentAt: null, notBefore: null, ...over });
 
 test("next automatic action", () => {
-  assert.deepEqual(nextFollowUp(lead({ createdAt: ago(2) }), S, NOW), { step: 1, at: NOW + 22 * H });
-  assert.equal(nextFollowUp(lead({ emails: [email("followup_1")] }), S, NOW)!.step, 2);
-  assert.equal(nextFollowUp(lead({ createdAt: ago(24 * 5) }), S, NOW)!.step, 3, "a follow-up over a day late is skipped");
-  for (const o of [{ stopped: true }, { hasNewer: true }, { stage: "lost" }, { bookings: [booking(5)] }]) assert.equal(nextFollowUp(lead(o), S, NOW), null);
+  assert.deepEqual(nextAction(lead(), S, NOW, { label: "Follow-up email", at: ago(-22) }), { label: "Follow-up email", at: ago(-22) });
   assert.deepEqual(nextAction(lead({ bookings: [booking(48)] }), S, NOW), { label: "First call reminder", at: new Date(NOW + 24 * H).toISOString() });
   assert.equal(nextAction(lead({ bookings: [booking(5)] }), S, NOW).label, "Second call reminder");
   assert.equal(nextAction(lead({ bookings: [booking(5, { timeSetAt: ago(-4.5) })] }), S, NOW).label, "Asks you if the call happened");
@@ -154,13 +151,10 @@ test("watch: a step's conversion halves", () => {
 });
 
 test("watch: finished, not booked, and no follow-up on its way", () => {
-  const flagged = (o: Partial<MarketingLead>, s = S) => leadsNotBooked([lead(o)], s, 24, NOW).length;
-  assert.equal(flagged({}), 0, "the follow-up is due, so nothing to flag");
-  assert.equal(flagged({ emails: [email("followup_1")], createdAt: ago(24 * 20) }), 0);
-  assert.equal(flagged({ stopped: true }), 1);
-  assert.equal(flagged({}, { ...S, followup_enabled: false }), 1);
-  assert.equal(flagged({ createdAt: ago(24 * 20), emails: [email("followup_1", "failed")] }), 1);
-  for (const o of [{ assessment: null }, { bookings: [booking(5)] }, { stage: "lost" }, { hasNewer: true }, { assessment: { id: "a", score: 1, band: null, completedAt: ago(23) } }]) assert.equal(flagged({ stopped: true, ...o }), 0);
+  const flagged = (o: Partial<MarketingLead>, planned: string[] = []) => leadsNotBooked([lead(o)], new Set(planned), 24, NOW).length;
+  assert.equal(flagged({}, ["l"]), 0, "a follow-up is on its way, so nothing to flag");
+  assert.equal(flagged({}), 1);
+  for (const o of [{ assessment: null }, { bookings: [booking(5)] }, { stage: "lost" }, { hasNewer: true }, { assessment: { id: "a", score: 1, band: null, completedAt: ago(23) } }]) assert.equal(flagged(o), 0);
 });
 
 test("watch: two failed syncs in a row", () => {

@@ -1,12 +1,14 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { supabasePublishableKey, supabaseUrl } from "./env";
+import { wholeFetch } from "./wholeFetch";
 
 /** Per-request Supabase client for Server Components/Route Handlers — reads the caller's session from cookies. */
 export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(supabaseUrl(), supabasePublishableKey(), {
+    global: { fetch: wholeFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();

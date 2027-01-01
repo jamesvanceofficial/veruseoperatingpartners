@@ -51,6 +51,16 @@ export async function sendText(a: TwilioAccount, to: string, body: string, callb
   return String(answer.sid);
 }
 
+/** Rings `to`, then asks `url` what to do. `callback` hears how it ended. */
+export async function startVoiceCall(a: TwilioAccount, c: { to: string; from: string; url: string; callback: string }, send?: Fetch): Promise<string> {
+  const answer = await call(a, `${BASE()}/2010-04-01/Accounts/${a.sid}/Calls.json`, { To: c.to, From: c.from, Url: c.url, StatusCallback: c.callback, Timeout: "25" }, send);
+  return String(answer.sid);
+}
+
+/** A recording, straight from Twilio with the account's own sign-in. Its address never leaves the server. */
+export const fetchRecording = (a: TwilioAccount, sid: string, range: string | null, send: Fetch = fetch): Promise<Response> =>
+  send(`${BASE()}/2010-04-01/Accounts/${a.sid}/Recordings/${sid}.mp3`, { headers: { Authorization: `Basic ${Buffer.from(`${a.sid}:${a.token}`).toString("base64")}`, ...(range ? { Range: range } : {}) }, signal: AbortSignal.timeout(60_000) });
+
 /** Whether the phone companies approved the campaign behind this messaging service. */
 export async function campaignStatus(a: TwilioAccount, send?: Fetch): Promise<{ approved: boolean; status: string }> {
   const answer = await call(a, `${MESSAGING()}/v1/Services/${a.service}/Compliance/Usa2p`, undefined, send);

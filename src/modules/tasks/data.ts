@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { taskStatusToScopeItemStatus } from "./scopeItemSync";
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { Task, TaskListRow } from "./types";
 import { ownerToday } from "@/shared/ownerTime";
 
@@ -18,10 +19,16 @@ export type TaskFilters = {
   overdue?: boolean;
   buildPackageId?: string;
   status?: string;
+  q?: string;
+  /** Left out: every task. */
+  page?: number;
 };
 
-export async function listTasks(supabase: SupabaseClient, filters: TaskFilters = {}): Promise<TaskListRow[]> {
-  let query = supabase.from("tasks").select("*").order("due_date", { ascending: true, nullsFirst: false });
+export async function listTasks(supabase: SupabaseClient, filters: TaskFilters = {}): Promise<Paged<TaskListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<Task>(() => {
+  let query = supabase.from("tasks").select(filters.buildPackageId ? "*, project:projects!inner(build_package_id)" : "*", { count: "exact" }).order("due_date", { ascending: true, nullsFirst: false }).order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
   if (filters.assigneeId) query = query.eq("assignee", filters.assigneeId);
   if (filters.status) query = query.eq("status", filters.status);
@@ -29,21 +36,10 @@ export async function listTasks(supabase: SupabaseClient, filters: TaskFilters =
     const today = ownerToday();
     query = query.lt("due_date", today).not("status", "in", "(complete,cancelled)");
   }
-  if (filters.buildPackageId) {
-    const { data: projectRows, error: projectError } = await supabase
-      .from("projects")
-      .select("id")
-      .eq("build_package_id", filters.buildPackageId);
-    if (projectError) throw projectError;
-    const projectIds = (projectRows ?? []).map((p) => p.id as string);
-    if (projectIds.length === 0) return [];
-    query = query.in("project_id", projectIds);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = (data as Task[]) ?? [];
-  if (rows.length === 0) return [];
+  if (filters.buildPackageId) query = query.eq("project.build_package_id", filters.buildPackageId);
+  return query;
+  }, filters.page);
+  const rows = found.rows;
 
   const orgIds = [...new Set(rows.map((r) => r.org_id).filter((v): v is string => Boolean(v)))];
   const projectIds = [...new Set(rows.map((r) => r.project_id).filter((v): v is string => Boolean(v)))];
@@ -60,12 +56,12 @@ export async function listTasks(supabase: SupabaseClient, filters: TaskFilters =
   const orgNameMap = new Map((orgsResult.data ?? []).map((o) => [o.id as string, o.name as string]));
   const projectNameMap = new Map((projectsResult.data ?? []).map((p) => [p.id as string, p.name as string]));
 
-  return rows.map((r) => ({
+  return mapPage(found, rows.map((r) => ({
     ...r,
     orgName: r.org_id ? (orgNameMap.get(r.org_id) ?? null) : null,
     projectName: r.project_id ? (projectNameMap.get(r.project_id) ?? null) : null,
     assigneeName: r.assignee ? (assigneeNameMap.get(r.assignee) ?? null) : null,
-  }));
+  })));
 }
 
 export async function getTaskById(supabase: SupabaseClient, id: string): Promise<Task | null> {

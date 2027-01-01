@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { PER_PAGE, rangeText } from "@/shared/paging";
+import { Button } from "./Button";
 import { cn } from "./cn";
 import { sortRows, type SortValue } from "./tableSort";
 
@@ -8,11 +10,19 @@ export type { SortValue };
 type Column = { key: string; header: React.ReactNode; align?: "left" | "right"; sortable: boolean };
 type Row = { id: string; cells: React.ReactNode[]; sort: SortValue[] };
 
-/** The browser half of <Table>: sticky header, a click (or the phone's "Sort by") to sort. Layout per screen width is .data-table in globals.css. */
+/** The browser half of <Table>: sticky header, a click (or the phone's "Sort by") to sort, 50 rows at a time with the true total. Layout per screen width is .data-table in globals.css. */
 export function SortableTable({ columns, rows, label, dense }: { columns: Column[]; rows: Row[]; label?: string; dense?: boolean }) {
   const [order, setOrder] = useState<{ index: number; dir: "asc" | "desc" } | null>(null);
-  const shown = order ? sortRows(rows, order.index, order.dir) : rows;
-  const toggle = (index: number) => setOrder((o) => (o?.index === index ? (o.dir === "asc" ? { index, dir: "desc" } : null) : { index, dir: "asc" }));
+  const [asked, setPage] = useState(1);
+  const sorted = order ? sortRows(rows, order.index, order.dir) : rows;
+  const last = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  const page = Math.min(asked, last);
+  const shown = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const sortBy = (next: typeof order) => {
+    setOrder(next);
+    setPage(1);
+  };
+  const toggle = (index: number) => sortBy(order?.index !== index ? { index, dir: "asc" } : order.dir === "asc" ? { index, dir: "desc" } : null);
   const sortable = columns.map((c, index) => ({ ...c, index })).filter((c) => c.sortable && typeof c.header === "string");
 
   return (
@@ -25,7 +35,7 @@ export function SortableTable({ columns, rows, label, dense }: { columns: Column
             value={order ? `${order.index}:${order.dir}` : ""}
             onChange={(e) => {
               const [i, dir] = e.target.value.split(":");
-              setOrder(e.target.value ? { index: Number(i), dir: dir as "asc" | "desc" } : null);
+              sortBy(e.target.value ? { index: Number(i), dir: dir as "asc" | "desc" } : null);
             }}
           >
             <option value="">Usual order</option>
@@ -69,6 +79,16 @@ export function SortableTable({ columns, rows, label, dense }: { columns: Column
           </tbody>
         </table>
       </div>
+      {last > 1 ? (
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[14px] text-[var(--muted)]">{rangeText({ rows: shown, total: rows.length, page })}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {page > 1 ? <Button type="button" variant="secondary" onClick={() => setPage(page - 1)}>Previous</Button> : null}
+            {page < last ? <Button type="button" variant="secondary" onClick={() => setPage(page + 1)}>Next</Button> : null}
+            {page < last - 1 ? <Button type="button" variant="secondary" onClick={() => setPage(last)}>Last</Button> : null}
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 }

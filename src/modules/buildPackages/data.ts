@@ -1,3 +1,4 @@
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAssessmentById, getAssessmentReport } from "@/modules/assessments/data";
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
@@ -150,23 +151,24 @@ export async function listPhaseOptions(supabase: SupabaseClient, buildPackageId:
 
 export async function listBuildPackages(
   supabase: SupabaseClient,
-  filters: { status?: string; orgId?: string } = {}
-): Promise<BuildPackageListRow[]> {
-  let query = supabase.from("build_packages").select("*").order("created_at", { ascending: false });
+  filters: { status?: string; orgId?: string; q?: string; page?: number } = {}
+): Promise<Paged<BuildPackageListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<BuildPackage>(() => {
+  let query = supabase.from("build_packages").select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = (data as BuildPackage[]) ?? [];
-  if (rows.length === 0) return [];
+  return query;
+  }, filters.page);
+  const rows = found.rows;
 
   const orgIds = [...new Set(rows.map((r) => r.org_id))];
   const { data: orgs, error: orgsError } = await supabase.from("organizations").select("id, name").in("id", orgIds);
   if (orgsError) throw orgsError;
   const orgNameMap = new Map((orgs ?? []).map((o) => [o.id as string, o.name as string]));
 
-  return rows.map((r) => ({
+  return mapPage(found, rows.map((r) => ({
     id: r.id,
     org_id: r.org_id,
     assessment_id: r.assessment_id,
@@ -179,7 +181,7 @@ export async function listBuildPackages(
     target_completion_date: r.target_completion_date,
     handover_date: r.handover_date,
     created_at: r.created_at,
-  }));
+  })));
 }
 
 // ===========================================================

@@ -7,48 +7,49 @@ export type NavEntry = {
   group: string;
   /** The owner only (verus_admin). The page still checks for itself. */
   adminOnly?: boolean;
+  /** Other addresses that belong to this entry. */
+  also?: string[];
 };
 
-/** Sections whose page is still an empty shell. They sit in one collapsed group at the bottom, for VERUS staff only. */
-export const NOT_BUILT_GROUP = "Not built yet";
+/** The five steps of the business, numbered in the menu and on Today. Any other group has no number. */
+export const NUMBERED_GROUPS = ["Marketing", "Acquisitions", "Delivery", "Clients", "Finance"] as const;
+/** The entry at the top, under no heading. */
+export const TOP_GROUP = "";
+/** The one heading in grey: it isn't a step of the business. */
+export const SETUP_GROUP = "Setup";
 
 /**
- * The VERUS staff menu. Every one of these pages still checks the role itself (requireStaffPage).
+ * The VERUS staff menu (Stage 70). Every one of these pages still checks the role itself (requireStaffPage).
  * Every sidebar entry lives HERE and nowhere else, in the order it shows.
- * Entries in a row with the same group sit under one heading. When a section
- * under "Not built yet" gets built, move it to its own group: Website &
- * Funnel Builds to Delivery, Client Health to Clients, the rest to Library.
+ * Entries in a row with the same group sit under one heading. These pages are still
+ * empty shells and stay out of the menu until they are built: /website-funnel-builds,
+ * /client-health, /sop-library, /documents, /kpis.
  */
 export const NAV_REGISTRY: NavEntry[] = [
-  { key: "dashboard", label: "Dashboard", href: "/dashboard", group: "Overview" },
+  { key: "today", label: "Today", href: "/dashboard", group: TOP_GROUP },
   { key: "marketing", label: "Overview", href: "/marketing", group: "Marketing" },
-  { key: "marketing-campaigns", label: "Campaigns", href: "/marketing/campaigns", group: "Marketing" },
-  { key: "marketing-funnels", label: "Funnels", href: "/marketing/funnels", group: "Marketing" },
-  { key: "marketing-leads", label: "Leads", href: "/marketing/leads", group: "Marketing" },
+  { key: "marketing-ads", label: "Ads", href: "/marketing/campaigns", group: "Marketing" },
   { key: "marketing-outreach", label: "Outreach", href: "/marketing/outreach", group: "Marketing" },
+  { key: "marketing-follow-ups", label: "Follow-ups", href: "/marketing/follow-ups", group: "Marketing" },
+  { key: "marketing-funnels", label: "Funnels", href: "/marketing/funnels", group: "Marketing" },
   { key: "marketing-traffic", label: "Traffic", href: "/marketing/traffic", group: "Marketing" },
-  { key: "crm-pipeline", label: "CRM Pipeline", href: "/crm-pipeline", group: "Sales" },
-  { key: "conversations", label: "Conversations", href: "/conversations", group: "Sales" },
-  { key: "organizations", label: "Organizations", href: "/organizations", group: "Sales" },
-  { key: "business-assessments", label: "Business Assessments", href: "/business-assessments", group: "Sales" },
-  { key: "proposals", label: "Proposals", href: "/proposals", group: "Sales" },
-  { key: "build-packages", label: "Build Packages", href: "/build-packages", group: "Delivery" },
+  { key: "pipeline", label: "Pipeline", href: "/crm-pipeline", group: "Acquisitions", also: ["/organizations"] },
+  { key: "conversations", label: "Conversations", href: "/conversations", group: "Acquisitions" },
+  { key: "assessments", label: "Assessments", href: "/business-assessments", group: "Acquisitions" },
+  { key: "proposals", label: "Proposals", href: "/proposals", group: "Acquisitions" },
+  { key: "calls", label: "Calls", href: "/meetings", group: "Acquisitions" },
+  { key: "builds", label: "Builds", href: "/build-packages", group: "Delivery" },
   { key: "projects", label: "Projects", href: "/projects", group: "Delivery" },
   { key: "tasks", label: "Tasks", href: "/tasks", group: "Delivery" },
-  { key: "meetings", label: "Meetings", href: "/meetings", group: "Delivery" },
-  { key: "subscriptions", label: "Subscriptions", href: "/subscriptions", group: "Clients" },
-  { key: "support-tickets", label: "Support Tickets", href: "/support-tickets", group: "Clients" },
+  { key: "clients", label: "All clients", href: "/clients", group: "Clients" },
+  { key: "billing", label: "Billing", href: "/subscriptions", group: "Clients" },
+  { key: "support", label: "Support", href: "/support-tickets", group: "Clients" },
   { key: "finance", label: "Overview", href: "/finance", group: "Finance", adminOnly: true },
-  { key: "finance-clients", label: "Clients", href: "/finance/clients", group: "Finance", adminOnly: true },
+  { key: "finance-clients", label: "Income by client", href: "/finance/clients", group: "Finance", adminOnly: true },
   { key: "finance-costs", label: "Costs", href: "/finance/costs", group: "Finance", adminOnly: true },
-  { key: "settings", label: "Settings", href: "/settings", group: "Settings" },
-  { key: "assistant", label: "Assistant", href: "/settings/assistant", group: "Settings", adminOnly: true },
-  { key: "integrations", label: "Integrations", href: "/settings/integrations", group: "Settings", adminOnly: true },
-  { key: "website-funnel-builds", label: "Website & Funnel Builds", href: "/website-funnel-builds", group: NOT_BUILT_GROUP },
-  { key: "client-health", label: "Client Health", href: "/client-health", group: NOT_BUILT_GROUP },
-  { key: "sop-library", label: "SOP Library", href: "/sop-library", group: NOT_BUILT_GROUP },
-  { key: "documents", label: "Documents", href: "/documents", group: NOT_BUILT_GROUP },
-  { key: "kpis", label: "KPIs", href: "/kpis", group: NOT_BUILT_GROUP },
+  { key: "settings", label: "Settings", href: "/settings", group: SETUP_GROUP },
+  { key: "assistant", label: "Assistant", href: "/settings/assistant", group: SETUP_GROUP, adminOnly: true },
+  { key: "integrations", label: "Integrations", href: "/settings/integrations", group: SETUP_GROUP, adminOnly: true },
 ];
 
 /** Everything a client login gets. */
@@ -64,8 +65,8 @@ export function navFor(role: string | null | undefined): NavEntry[] {
   return isVerusStaff(role) ? NAV_REGISTRY.filter((e) => !e.adminOnly || role === "verus_admin") : role ? CLIENT_NAV : [];
 }
 
-/** The one entry to mark for an address: the longest match, so /marketing/leads/123 lights Leads and not the Marketing overview. */
-export function activeKey(entries: Pick<NavEntry, "key" | "href">[], pathname: string): string | null {
-  const hits = entries.filter((e) => pathname === e.href || pathname.startsWith(`${e.href}/`));
-  return hits.sort((a, b) => b.href.length - a.href.length)[0]?.key ?? null;
+/** The one entry to mark for an address: the longest match, so /marketing/outreach/123 lights Outreach and not the Marketing overview. */
+export function activeKey(entries: Pick<NavEntry, "key" | "href" | "also">[], pathname: string): string | null {
+  const hits = entries.flatMap((e) => [e.href, ...(e.also ?? [])].filter((h) => pathname === h || pathname.startsWith(`${h}/`)).map((h) => ({ key: e.key, length: h.length })));
+  return hits.sort((a, b) => b.length - a.length)[0]?.key ?? null;
 }

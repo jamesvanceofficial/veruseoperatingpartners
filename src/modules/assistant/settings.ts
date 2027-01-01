@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AssistantSettings } from "./types";
 
-const COLUMNS = "name, model, web_on, email_on, text_on, text_on_at, text_approved_at, web_opening, email_opening, text_opening, followup_days, max_followups, pickup_on, handoff_after, handoff_words, daily_cost_cap, daily_message_cap, reply_address, reply_address_ok_at, replies_checked_at";
+const COLUMNS = "name, model, web_on, email_on, text_on, text_on_at, text_approved_at, web_opening, email_opening, text_opening, pickup_on, handoff_after, handoff_words, daily_cost_cap, daily_message_cap, reply_address, reply_address_ok_at, replies_checked_at";
 
 export async function getAssistantSettings(supabase: SupabaseClient): Promise<AssistantSettings> {
   const { data, error } = await supabase.from("assistant_settings").select(COLUMNS).eq("id", 1).single();
@@ -10,7 +10,7 @@ export async function getAssistantSettings(supabase: SupabaseClient): Promise<As
   return { ...row, daily_cost_cap: Number(row.daily_cost_cap) };
 }
 
-export type AssistantForm = Pick<AssistantSettings, "name" | "model" | "web_on" | "email_on" | "text_on" | "web_opening" | "email_opening" | "text_opening" | "followup_days" | "max_followups" | "pickup_on" | "handoff_after" | "handoff_words" | "daily_cost_cap" | "daily_message_cap" | "reply_address">;
+export type AssistantForm = Pick<AssistantSettings, "name" | "model" | "web_on" | "email_on" | "text_on" | "web_opening" | "email_opening" | "text_opening" | "pickup_on" | "handoff_after" | "handoff_words" | "daily_cost_cap" | "daily_message_cap" | "reply_address">;
 
 /** Checks the whole settings form. `textReady` says whether texting may be on. Returns clean values, or a sentence to show as is. */
 export function parseAssistantSettings(body: Record<string, unknown>, textReady: string | null): { ok: true; value: AssistantForm } | { ok: false; error: string } {
@@ -32,10 +32,7 @@ export function parseAssistantSettings(body: Record<string, unknown>, textReady:
     if (/[$€£]\s?\d/.test(openings[key])) return fail("Leave prices out of the opening lines.");
   }
   if (!openings.text_opening.includes("VERUS")) return fail("The text opening line must name VERUS Operating Partners. The phone companies require it.");
-  const days = (Array.isArray(body.followup_days) ? body.followup_days : String(body.followup_days ?? "").split(/[,\s]+/).filter(Boolean)).map(Number);
-  if (!days.length || days.length > 10 || days.some((d, i) => !Number.isInteger(d) || d < 1 || d > 60 || (i > 0 && d <= days[i - 1]))) return fail("Follow-up days must be whole numbers from 1 to 60, each later than the one before. For example: 2, 5, 9.");
-  const [max, after, messages] = [whole("max_followups", 0, 10), whole("handoff_after", 3, 50), whole("daily_message_cap", 1, 5000)];
-  if (max === null) return fail("The most follow-ups must be a whole number from 0 to 10.");
+  const [after, messages] = [whole("handoff_after", 3, 50), whole("daily_message_cap", 1, 5000)];
   if (after === null) return fail("Hand over after must be a whole number from 3 to 50.");
   if (messages === null) return fail("The daily message limit must be a whole number from 1 to 5,000.");
   const cost = Math.round(Number(body.daily_cost_cap) * 100) / 100;
@@ -44,7 +41,7 @@ export function parseAssistantSettings(body: Record<string, unknown>, textReady:
   if (reply && !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/.test(reply)) return fail("The reply address must be a full email address, or empty.");
   if (reply && /@verusoperatingpartners\.com$/.test(reply)) return fail("Mail to that address goes to your own inbox, so COMPASS can't read it. Use the receiving address Resend gives you.");
   if (body.text_on === true && textReady) return fail(textReady);
-  return { ok: true, value: { name, model, web_on: body.web_on === true, email_on: body.email_on === true, text_on: body.text_on === true, ...openings, followup_days: days, max_followups: max, pickup_on: body.pickup_on === true, handoff_after: after, handoff_words: line("handoff_words", 500), daily_cost_cap: cost, daily_message_cap: messages, reply_address: reply || null } };
+  return { ok: true, value: { name, model, web_on: body.web_on === true, email_on: body.email_on === true, text_on: body.text_on === true, ...openings, pickup_on: body.pickup_on === true, handoff_after: after, handoff_words: line("handoff_words", 500), daily_cost_cap: cost, daily_message_cap: messages, reply_address: reply || null } };
 }
 
 /** Saves the form. Turning texts on starts with the forms sent from now on; a new reply address has to prove itself first. */

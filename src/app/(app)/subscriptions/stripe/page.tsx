@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { listParams, pageNumber } from "@/shared/paging";
+import { Pager } from "@/shared/ui/Pager";
 import { PageShell } from "@/shared/ui/PageShell";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Table, type TableColumn } from "@/shared/ui/Table";
@@ -7,7 +9,7 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 import { createClient as createServerSupabase } from "@/shared/supabase/server";
 import { requireStaffPage } from "@/shared/session";
 import { listOrgOptions } from "@/modules/organizations/data";
-import { listStripeSubscriptions, getRecentSyncRuns, isCountedForMrr, isUnmatchedClientSubscription, rowSplit, type StripeSubscriptionRow } from "@/modules/stripe/data";
+import { listStripeSubscriptions, getRecentSyncRuns, listSyncRuns, isCountedForMrr, isUnmatchedClientSubscription, rowSplit, type StripeSubscriptionRow } from "@/modules/stripe/data";
 import { StripeSyncButton } from "@/modules/stripe/StripeSyncButton";
 import { AttachOrgControl } from "@/modules/stripe/AttachOrgControl";
 import { isStripeConfigured } from "@/modules/stripe/client";
@@ -22,15 +24,17 @@ function statusTone(status: string): "green" | "yellow" | "red" | "neutral" {
   return "neutral";
 }
 
-export default async function StripeSubscriptionsPage() {
+export default async function StripeSubscriptionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaffPage();
+  const params = await listParams(searchParams);
   const supabase = await createServerSupabase();
   let rows: StripeSubscriptionRow[] = [];
-  let runs: Awaited<ReturnType<typeof getRecentSyncRuns>> = [];
+  let runs: Awaited<ReturnType<typeof listSyncRuns>> = { rows: [], total: 0, page: 1 };
+  let latest: Awaited<ReturnType<typeof getRecentSyncRuns>> = [];
   let orgs: { id: string; name: string }[] = [];
   let loadError = false;
   try {
-    [rows, runs, orgs] = await Promise.all([listStripeSubscriptions(supabase), getRecentSyncRuns(supabase, 8), listOrgOptions(supabase)]);
+    [rows, runs, latest, orgs] = await Promise.all([listStripeSubscriptions(supabase), listSyncRuns(supabase, pageNumber(params.page)), getRecentSyncRuns(supabase), listOrgOptions(supabase)]);
   } catch {
     loadError = true;
   }
@@ -94,11 +98,11 @@ export default async function StripeSubscriptionsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-[14px] text-[var(--muted)]">
           {isStripeConfigured() ? "Stripe connected." : <span className="text-[var(--red)]">Stripe isn&apos;t connected — STRIPE_SECRET_KEY is not set.</span>} Last sync:{" "}
-          {runs[0] ? `${formatDateTime(runs[0].started_at)} (${runs[0].status}${runs[0].error ? `: ${runs[0].error}` : ""})` : "never"}.
+          {latest[0] ? `${formatDateTime(latest[0].started_at)} (${{ success: "worked", error: "failed", running: "running now" }[latest[0].status]}${latest[0].error ? `: ${latest[0].error}` : ""})` : "never"}.
         </p>
         <div className="flex items-start gap-2">
-          <LinkButton href="/dashboard" variant="secondary">
-            Dashboard
+          <LinkButton href="/subscriptions" variant="secondary">
+            Billing
           </LinkButton>
           <StripeSyncButton />
         </div>
@@ -181,12 +185,14 @@ export default async function StripeSubscriptionsPage() {
             </section>
           ) : null}
 
-          <section className="flex flex-col gap-3">
-            <p className="section-label">Recent Syncs</p>
-            {runs.length === 0 ? (
+          <section id="syncs" className="flex flex-col gap-3">
+            <p className="section-label">Every time Stripe was read</p>
+            {runs.total === 0 ? (
               <p className="text-[14px] text-[var(--muted)]">No sync has run yet.</p>
             ) : (
+              <>
               <Table
+                partial
                 columns={[
                   { key: "started", header: "Started", sort: (r) => r.started_at, render: (r) => formatDateTime(r.started_at) },
                   { key: "trigger", header: "Trigger", render: (r) => (r.trigger === "manual" ? "Button" : "Hourly") },
@@ -195,8 +201,10 @@ export default async function StripeSubscriptionsPage() {
                   { key: "matched", header: "Newly Matched", align: "right", render: (r) => r.newly_matched ?? "—" },
                   { key: "error", header: "Error", render: (r) => r.error ?? "" },
                 ]}
-                rows={runs}
+                rows={runs.rows}
               />
+              <Pager paged={runs} path="/subscriptions/stripe" hash="#syncs" />
+              </>
             )}
           </section>
         </>

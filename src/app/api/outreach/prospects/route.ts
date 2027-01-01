@@ -7,7 +7,7 @@ import { readTags } from "@/modules/outreach/rules";
 /** Stage 64 — one thing done to the prospects ticked on the list: add to a campaign, add a tag, or move to a list. */
 export const POST = (request: Request) =>
   handle(request, "staff", "prospects change", async ({ admin, body }) => {
-    const ids = Array.isArray(body.ids) ? [...new Set(body.ids.filter(isUuid))].slice(0, 200) : [];
+    const ids = Array.isArray(body.ids) ? [...new Set(body.ids.filter(isUuid))] : [];
     if (!ids.length) return problem("Tick at least one prospect.");
     if (body.action === "campaign") return isUuid(body.campaign) ? enroll(admin, body.campaign, { prospectIds: ids }) : problem("Choose a campaign.");
     if (body.action === "tag") {

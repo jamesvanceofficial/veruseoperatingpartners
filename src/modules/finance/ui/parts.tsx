@@ -47,7 +47,7 @@ export function Tabs({ label, tabs }: { label: string; tabs: { href: string; lab
   return (
     <nav aria-label={label} className="flex flex-wrap gap-1 self-start rounded-[14px] border border-[var(--hairline)] p-1">
       {tabs.map((t) => (
-        <Link key={t.href} href={t.href} aria-current={t.active ? "page" : undefined} className={cn("focus-ring flex min-h-11 items-center rounded-[10px] px-3.5 text-[14px] font-medium lg:min-h-9", t.active ? "bg-[color-mix(in_srgb,var(--mark)_16%,transparent)] text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]")}>
+        <Link key={t.href} href={t.href} aria-current={t.active ? "page" : undefined} className={cn("focus-ring flex min-h-11 items-center rounded-[10px] px-3.5 text-[14px] font-medium lg:min-h-11", t.active ? "bg-[color-mix(in_srgb,var(--mark)_16%,transparent)] text-[var(--accent-text)]" : "text-[var(--muted)] hover:text-[var(--text)]")}>
           {t.label}
         </Link>
       ))}

@@ -207,7 +207,7 @@ export function staffLeadReview(p: { company: string; why: string; facts: [strin
     body: ["A lead is waiting for your decision. They have been sent nothing."],
     facts: p.facts,
     button: { label: "Review in COMPASS", url: p.url },
-    after: [`Why: ${p.why}`, "Approve starts their follow-up like any other qualified lead. Disqualify moves them to Lost."],
+    after: [`Why: ${p.why}`, "Approve starts their follow-up like any other qualified lead. Not a fit stops all follow-up."],
   };
 }
 

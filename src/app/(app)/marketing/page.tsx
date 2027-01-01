@@ -45,7 +45,7 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
     { label: "Link clicks", value: meta ? formatNumber(t.linkClicks) : none, rate: meta ? of(t.linkClicks, t.impressions, "impressions") : null },
     { label: "Visitors", value: formatNumber(t.visitors), rate: meta ? of(a.visitors, t.linkClicks, "link clicks") : null, ads: a.visitors, outreach: o.visitors },
     { label: "Leads", value: formatNumber(t.leads), rate: of(t.leads, t.visitors, "visitors"), ads: a.leads, outreach: o.leads },
-    { label: "Disqualified", value: formatNumber(t.disqualified), rate: of(t.disqualified, t.leads, "leads"), ads: a.disqualified, outreach: o.disqualified },
+    { label: "Not a fit", value: formatNumber(t.disqualified), rate: of(t.disqualified, t.leads, "leads"), ads: a.disqualified, outreach: o.disqualified },
     { label: "Qualified leads", value: formatNumber(t.qualified), rate: of(t.qualified, t.leads, "leads"), ads: a.qualified, outreach: o.qualified },
     { label: "Assessments finished", value: formatNumber(t.finished), rate: of(t.finished, t.leads, "leads"), ads: a.finished, outreach: o.finished },
     { label: "Calls booked", value: formatNumber(t.booked), rate: of(t.booked, t.finished, "finished"), ads: a.booked, outreach: o.booked },

@@ -66,7 +66,7 @@ async function syncAll(admin: SupabaseClient): Promise<{ campaigns: number; ads:
   ]);
 
   const readStored = async () => {
-    const { data, error } = await admin.from("meta_campaigns").select("id, auto_included, included, created_time, synced_from, synced_to").eq("account_id", accountId).limit(1000);
+    const { data, error } = await admin.from("meta_campaigns").select("id, auto_included, included, created_time, synced_from, synced_to").eq("account_id", accountId);
     if (error) throw error;
     return (data ?? []) as Stored[];
   };

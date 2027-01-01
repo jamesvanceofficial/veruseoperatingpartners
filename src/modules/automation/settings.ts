@@ -16,10 +16,9 @@ export type AutomationSettings = {
   reminders_enabled: boolean;
   reminder_first_hours: number;
   reminder_second_hours: number;
-  followup_enabled: boolean;
-  followup_first_days: number;
-  followup_second_days: number;
-  followup_third_days: number;
+  /** The hours the follow-up plans may send in, where the lead lives (Stage 70). */
+  followup_from_hour: number;
+  followup_until_hour: number;
   missed_enabled: boolean;
   missed_send_time: string;
   proposal_reminders_enabled: boolean;
@@ -37,7 +36,7 @@ export type AutomationSettings = {
 };
 
 const COLUMNS =
-  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_enabled, followup_first_days, followup_second_days, followup_third_days, missed_enabled, missed_send_time, proposal_reminders_enabled, proposal_first_days, proposal_second_days, proposal_alert_days, default_payment_terms, default_deposit_percent, default_payment_count, payment_reminders_enabled, payment_reminder_days, payment_overdue_days, meta_pixel_id, google_tag_id";
+  "booking_days, booking_start, booking_end, booking_time_zone, booking_notice_hours, booking_gap_minutes, block_federal_holidays, reminders_enabled, reminder_first_hours, reminder_second_hours, followup_from_hour, followup_until_hour, missed_enabled, missed_send_time, proposal_reminders_enabled, proposal_first_days, proposal_second_days, proposal_alert_days, default_payment_terms, default_deposit_percent, default_payment_count, payment_reminders_enabled, payment_reminder_days, payment_overdue_days, meta_pixel_id, google_tag_id";
 
 export async function getAutomationSettings(supabase: SupabaseClient): Promise<AutomationSettings> {
   const { data, error } = await supabase.from("automation_settings").select(COLUMNS).eq("id", 1).single();
@@ -71,9 +70,8 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
   const second = whole("reminder_second_hours", 1, 24);
   if (first === null || second === null) return fail("Reminders must be whole hours: 2 to 168 for the first, 1 to 24 for the second.");
   if (first <= second) return fail("The first reminder must go out earlier than the second.");
-  const f = [whole("followup_first_days", 1, 90), whole("followup_second_days", 1, 90), whole("followup_third_days", 1, 90)];
-  if (f.some((d) => d === null)) return fail("Follow-up timings must be whole days from 1 to 90.");
-  if (!(f[0]! < f[1]! && f[1]! < f[2]!)) return fail("Each follow-up must come later than the one before it.");
+  const [from, until] = [whole("followup_from_hour", 8, 20), whole("followup_until_hour", 9, 21)];
+  if (from === null || until === null || from >= until) return fail("Follow-ups can go out between 8 AM and 9 PM. Choose a start that is before the end.");
   const missedTime = String(body.missed_send_time ?? "").slice(0, 5);
   if (!TIME.test(missedTime)) return fail("Enter a time for the missed-call email.");
   const p = [whole("proposal_first_days", 1, 90), whole("proposal_second_days", 1, 90), whole("proposal_alert_days", 1, 90)];
@@ -107,10 +105,8 @@ export function parseAutomationSettings(body: Record<string, unknown>): { ok: tr
       reminders_enabled: body.reminders_enabled === true,
       reminder_first_hours: first,
       reminder_second_hours: second,
-      followup_enabled: body.followup_enabled === true,
-      followup_first_days: f[0]!,
-      followup_second_days: f[1]!,
-      followup_third_days: f[2]!,
+      followup_from_hour: from,
+      followup_until_hour: until,
       missed_enabled: body.missed_enabled === true,
       missed_send_time: missedTime,
       proposal_reminders_enabled: body.proposal_reminders_enabled === true,

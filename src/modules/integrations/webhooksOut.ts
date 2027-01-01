@@ -3,6 +3,7 @@
 // and switched off when a destination keeps failing.
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readPage, type Paged } from "@/shared/paging";
 import { notifyOwner } from "@/modules/automation/email";
 import { renderEmail } from "@/modules/automation/templates";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
@@ -78,7 +79,7 @@ export async function runDeliveries(admin: SupabaseClient, send: Sender = callOu
   const out = { sent: 0, failed: 0 };
   // A server that stopped mid-send left it "sending": it counts as a try and goes again.
   await save(admin.from("webhook_deliveries").update({ status: "queued" }).eq("status", "sending").lte("attempted_at", iso(now - STUCK_MS)));
-  const { data, error } = await admin.from("webhook_deliveries").select("*").eq("status", "queued").lte("next_attempt_at", iso(now)).order("created_at", { ascending: true }).limit(100);
+  const { data, error } = await admin.from("webhook_deliveries").select("*").eq("status", "queued").lte("next_attempt_at", iso(now)).order("created_at", { ascending: true });
   if (error) throw error;
   if (!data?.length) return out;
   const { data: endpoints, error: endpointError } = await admin.from("webhook_endpoints").select("*").in("id", [...new Set(data.map((d) => d.endpoint_id as string))]);
@@ -120,11 +121,8 @@ export async function queueDuePayments(admin: SupabaseClient, today: string): Pr
 }
 
 export type DeliveryLog = { id: string; endpoint_id: string; event: string; status: string; attempts: number; response_code: number | null; error: string | null; created_at: string; attempted_at: string | null; next_attempt_at: string };
-export async function listDeliveries(admin: SupabaseClient, limit = 100): Promise<DeliveryLog[]> {
-  const { data, error } = await admin.from("webhook_deliveries").select("id, endpoint_id, event, status, attempts, response_code, error, created_at, attempted_at, next_attempt_at").order("created_at", { ascending: false }).limit(limit);
-  if (error) throw error;
-  return (data ?? []) as DeliveryLog[];
-}
+export const listDeliveries = (admin: SupabaseClient, page: number): Promise<Paged<DeliveryLog>> =>
+  readPage<DeliveryLog>(() => admin.from("webhook_deliveries").select("id, endpoint_id, event, status, attempts, response_code, error, created_at, attempted_at, next_attempt_at", { count: "exact" }).order("created_at", { ascending: false }).order("id"), page);
 
 export const deliveryResult = (d: Pick<DeliveryLog, "status" | "event" | "attempts" | "error">): string =>
   d.status === "delivered" ? "Delivered" : d.status === "failed" ? `Gave up${d.attempts > 1 ? ` after ${d.attempts} tries` : ""}. ${d.error ?? ""}`.trim() : d.attempts ? `Trying again. ${d.error ?? ""}`.trim() : `Waiting to send ${eventLabel(d.event).toLowerCase()}`;

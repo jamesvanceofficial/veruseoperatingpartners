@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { notifyOwner } from "@/modules/automation/email";
 import { getAutomationSettings } from "@/modules/automation/settings";
+import { nextPlanned } from "@/modules/followups/data";
 import { renderEmail } from "@/modules/automation/templates";
 import { dateIn } from "@/modules/automation/time";
 import { buildCatalog, tally } from "./attribution";
@@ -30,6 +31,7 @@ async function findAll(admin: SupabaseClient, now: Date): Promise<Finding[]> {
     getReport(admin, { from: addDays(today, -6), to: today }, tz),
     getReport(admin, { from: addDays(today, -13), to: addDays(today, -7) }, tz),
     listLeads(admin, { from: null, to: today }, tz),
+    // limit: only the last two runs decide whether the sync is broken.
     admin.from("meta_sync_runs").select("status, error").neq("status", "running").order("started_at", { ascending: false }).limit(2),
   ]);
   if (runs.error) throw runs.error;
@@ -41,7 +43,7 @@ async function findAll(admin: SupabaseClient, now: Date): Promise<Finding[]> {
     ...adsWithoutLeads(ads, settings.watch_spend_dollars),
     ...costlyAds(ads),
     ...funnelDrops(countSteps(thisWeek), countSteps(lastWeek)),
-    ...leadsNotBooked(leads, automation, settings.watch_booking_hours, now.getTime()),
+    ...leadsNotBooked(leads, new Set((await nextPlanned(admin, leads.map((l) => l.id), now.getTime())).keys()), settings.watch_booking_hours, now.getTime()),
     ...(settings.meta_key_saved_at ? syncFailing(runs.data as { status: string; error: string | null }[]) : []),
   ];
 }
@@ -74,7 +76,7 @@ export async function runWatchList(admin: SupabaseClient): Promise<number> {
 
 /** Emails each open flag once. The flag is claimed first, so two runs can't both send it. */
 async function emailNew(admin: SupabaseClient, now: Date): Promise<void> {
-  const { data, error } = await admin.from("marketing_flags").select("id, item_key, rule, title, detail").is("cleared_at", null).is("emailed_at", null).limit(50);
+  const { data, error } = await admin.from("marketing_flags").select("id, item_key, rule, title, detail").is("cleared_at", null).is("emailed_at", null);
   if (error) throw error;
   for (const flag of data ?? []) {
     const { data: earlier, error: earlierError } = await admin

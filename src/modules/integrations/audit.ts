@@ -1,5 +1,6 @@
 // Server-only. The list of who created, changed, tested or switched off what.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readPage, type Paged } from "@/shared/paging";
 
 export type Actor = { id: string | null; label: string };
 export type AuditRow = { id: number; at: string; actor_label: string; action: string; target: string; detail: string | null };
@@ -10,8 +11,5 @@ export async function audit(admin: SupabaseClient, actor: Actor, action: string,
   if (error) console.error("[integrations] audit entry not saved:", error.message);
 }
 
-export async function listAudit(admin: SupabaseClient, limit = 100): Promise<AuditRow[]> {
-  const { data, error } = await admin.from("integration_audit").select("id, at, actor_label, action, target, detail").order("at", { ascending: false }).limit(limit);
-  if (error) throw error;
-  return (data ?? []) as AuditRow[];
-}
+export const listAudit = (admin: SupabaseClient, page: number): Promise<Paged<AuditRow>> =>
+  readPage<AuditRow>(() => admin.from("integration_audit").select("id, at, actor_label, action, target, detail", { count: "exact" }).order("at", { ascending: false }).order("id"), page);

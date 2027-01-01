@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/shared/supabase/client";
-import { activeKey, NOT_BUILT_GROUP, type NavEntry } from "@/shared/nav";
+import { activeKey, NUMBERED_GROUPS, SETUP_GROUP, TOP_GROUP, type NavEntry } from "@/shared/nav";
 import { Badge } from "./Badge";
 import { cn } from "./cn";
 
 /** A section heading in the menu. .section-label is unlayered CSS, so what differs from it needs the "!". */
-const HEADING = "section-label px-3 text-[13px]! font-bold! text-[var(--accent-text)]!";
+const HEADING = "section-label flex items-center gap-2.5 px-3 pb-1.5 text-[13px]! font-bold!";
 
 function NavLinks({ entries, active, onGo }: { entries: NavEntry[]; active: string | null; onGo: () => void }) {
   return entries.map((entry) => (
@@ -19,7 +19,7 @@ function NavLinks({ entries, active, onGo }: { entries: NavEntry[]; active: stri
       onClick={onGo}
       aria-current={entry.key === active ? "page" : undefined}
       className={cn(
-        "focus-ring flex min-h-11 items-center rounded-[10px] px-3 text-[14px] font-medium transition-colors lg:min-h-9",
+        "focus-ring flex min-h-11 items-center rounded-[10px] px-3 text-[14px] font-medium transition-colors",
         entry.key === active ? "bg-[var(--surface-strong)] text-[var(--text)] shadow-[inset_3px_0_0_var(--mark)]" : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
       )}
     >
@@ -47,8 +47,7 @@ export function AppShell({
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
   const active = activeKey(navEntries, pathname);
-  const notBuilt = navEntries.filter((e) => e.group === NOT_BUILT_GROUP);
-  const groups = [...new Set(navEntries.map((e) => e.group))].filter((g) => g !== NOT_BUILT_GROUP);
+  const groups = [...new Set(navEntries.map((e) => e.group))];
   const close = () => setNavOpen(false);
 
   useEffect(() => {
@@ -84,7 +83,7 @@ export function AppShell({
         )}
       >
         <div className="flex h-[61px] shrink-0 items-center justify-between border-b border-[var(--hairline)] px-5">
-          <Link href="/dashboard" onClick={close} aria-label="COMPASS dashboard" className="focus-ring rounded-[8px]">
+          <Link href="/dashboard" onClick={close} aria-label="COMPASS, Today" className="focus-ring rounded-[8px]">
             {brand}
           </Link>
           <button type="button" onClick={close} aria-label="Close menu" className="focus-ring -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--text)] lg:hidden">
@@ -96,27 +95,19 @@ export function AppShell({
 
         <nav aria-label="COMPASS" className="flex flex-1 flex-col divide-y divide-[var(--hairline)] overflow-y-auto px-3 pb-4">
           {groups.map((group) => {
-            const entries = navEntries.filter((e) => e.group === group);
+            const number = (NUMBERED_GROUPS as readonly string[]).indexOf(group) + 1;
             return (
               <div key={group} className="flex flex-col gap-0.5 pb-4 pt-5">
-                <p className={cn(HEADING, "pb-1.5")}>{group}</p>
-                <NavLinks entries={entries} active={active} onGo={close} />
+                {group !== TOP_GROUP ? (
+                  <p className={cn(HEADING, group === SETUP_GROUP ? "text-[var(--muted)]!" : "text-[var(--accent-text)]!")}>
+                    {number ? <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--mark)] text-[12px] tracking-normal text-[var(--ground)]">{number}</span> : null}
+                    {group}
+                  </p>
+                ) : null}
+                <NavLinks entries={navEntries.filter((e) => e.group === group)} active={active} onGo={close} />
               </div>
             );
           })}
-          {notBuilt.length ? (
-            <details open={notBuilt.some((e) => e.key === active)} className="group pb-4 pt-3">
-              <summary className={cn(HEADING, "focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[10px] hover:text-[var(--text)]! [&::-webkit-details-marker]:hidden")}>
-                {NOT_BUILT_GROUP}
-                <span aria-hidden="true" className="transition-transform group-open:rotate-90">
-                  ›
-                </span>
-              </summary>
-              <div className="flex flex-col gap-0.5 pt-1">
-                <NavLinks entries={notBuilt} active={active} onGo={close} />
-              </div>
-            </details>
-          ) : null}
         </nav>
 
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--hairline)] px-5 py-3">

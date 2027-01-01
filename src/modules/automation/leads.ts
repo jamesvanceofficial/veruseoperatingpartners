@@ -16,8 +16,8 @@ export type Lead = {
   org_id: string;
   contact_id: string | null;
   opportunity_id: string | null;
-  /** webhook and api (Stage 64): sent by another system, or added with an API key. */
-  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api" | "chat";
+  /** webhook and api (Stage 64): sent by another system, or added with an API key. call (Stage 70): they phoned, so there is no email address. */
+  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api" | "chat" | "call";
   full_name: string;
   email: string;
   company_name: string;

@@ -13,7 +13,7 @@ export function RemoveButton({ kind, id, what }: { kind: "costs" | "outside-clie
   const { busy, message, run } = useAction();
   return (
     <span className="inline-flex flex-col">
-      <button type="button" disabled={busy !== null} onClick={() => window.confirm(`Delete ${what}? It also disappears from every past month.`) && void run("delete", "DELETE", `/api/finance/${kind}/${id}`)} className="focus-ring min-h-9 rounded-[8px] text-[14px] text-[var(--muted)] hover:text-[var(--red)] max-lg:min-h-11">
+      <button type="button" disabled={busy !== null} onClick={() => window.confirm(`Delete ${what}? It also disappears from every past month.`) && void run("delete", "DELETE", `/api/finance/${kind}/${id}`)} className="focus-ring min-h-11 rounded-[8px] text-[14px] text-[var(--muted)] hover:text-[var(--red)]">
         Delete
       </button>
       <ActionMessage message={message} />

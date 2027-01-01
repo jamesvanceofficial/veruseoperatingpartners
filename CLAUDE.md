@@ -2702,6 +2702,63 @@ Orders and the lower part of a purchase order were left out: they showed warning
 unread rows or empty panels. Its poster frame is the case study's hero and the
 proposal picture. Recording needs the owner's authenticator code each time.
 
+## COMPASS flow: path, one thread, calling, follow-up plans, no 1,000 cap (Stage 70)
+
+Supersedes older notes on the menu, the dashboard, the CRM list and kanban, the
+Organizations and Marketing > Leads lists, the business page's order, Conversations,
+the day 1, 3 and 7 emails, the Subscriptions page and 40px buttons.
+
+*NO READ STOPS AT 1,000 (standing rule)*: the database API returns at most 1,000 rows
+and says nothing. Every server client uses `wholeFetch` (`shared/supabase/wholeFetch.ts`),
+which reads on until there is nothing left. A list screen is paged by the database with
+the true total: `readPage()` (`shared/paging.ts`) + `ListScreen` / `Pager`; search and
+filters run in the database, never on the loaded page. Counts and sums are worked out in
+the database, except Finance and the assistant's figures, which read every row. A job
+loops until nothing is left. Never write `.limit(n)` above 1 or `.range()` outside
+`paging.ts`; a deliberate limit carries a `// limit:` comment saying why.
+`noCap.test.ts` fails the test run otherwise.
+
+*Path* (`opportunities/path.ts`, view `v_businesses`): New lead, Assessment done, Call
+booked, Proposal sent, Deposit paid, In build, Active client. The eight stages stay
+underneath: lead 1; assessment_finished 2; call_booked and call_held 3; proposal_sent 4;
+client 4 until a first payment, then 5, 6 (build in progress), 7 (build complete). Lost
+and Nurture keep the furthest step reached. Not a fit and Needs review are `place`, beside
+the bar. `fn_path_reconcile()` moves steps forward only, from real records (5-minute job,
+after the Stripe sync, a payment or a build change). A step chosen by hand
+(`path_by_hand_at`) stands against anything older. Screens say "Not a fit"; the stored
+reason still starts "Disqualified".
+
+*Addresses*: Today is `/dashboard`, Pipeline `/crm-pipeline`, All clients `/clients`,
+Billing `/subscriptions`, a business `/organizations/[id]`. `/organizations`,
+`/marketing/leads`, `/software-support` and `/today` redirect (`next.config.ts`).
+"Needs you today" is the view `v_needs` plus `listSetup()` (`dashboard/needs.ts`).
+
+*Thread* (`modules/thread/`): nothing is copied. `v_thread_items` reads calls, texts,
+emails, chats and notes from where they are stored; `v_threads` is one row per business.
+`ThreadView` shows the same thread on Conversations and the business page; `actions.ts`
+is the only way a reply is sent. Answering by hand takes over from the assistant.
+
+*Calls* (`modules/calls/`): the owner's phone rings first and a key must be pressed, then
+the lead's; US and Canada only. Everything comes in on `/api/hooks/twilio`, signature
+checked. Recordings stay at Twilio and are played through a staff-only route, never a
+public address. Words need recording on; the breakdown needs the AI model.
+
+*Follow-up plans* (`modules/followups/`, `/marketing/follow-ups`): two plans, paused until
+the owner turns them on. They REPLACE the day 1, 3 and 7 emails, so with the plan paused
+nobody gets those. Only leads with `consent_at`; texts only with Twilio approved; a step
+more than a day late is skipped; stops on a reply, a booking, not a fit, an opt-out or
+past Proposal sent. Ask me first is the default. `runFollowUps()` runs in the 5-minute job.
+
+*Billing* (`modules/billing/`, view `v_billing`): `organizations.payment_type` (monthly,
+one_time, plan) is the staff's choice; left empty it is worked out from the payments.
+Finance shows monthly money apart from one-time and plan money (`receivedSplit()`).
+
+*Database tests*: `large.db.test.ts` (over 1,200 fake records of each kind, seeded by
+`scripts/large-data.sql`) and `flows.db.test.ts` (an empty database) need a throwaway
+Postgres and PostgREST on 127.0.0.1 with every migration applied, given in
+`TEST_DB_URL`/`TEST_DB_KEY` and `FLOWS_DB_URL`/`FLOWS_DB_KEY`. They refuse any other host
+and are skipped without them. Never point them at the live project.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3247,5 +3304,11 @@ other table below is still staff-write-only, no exceptions.
   read, no write policy**; the `token` columns can't be read by any login, so name the
   columns), the consent columns on `leads`, `contacts` and `lead_submissions`,
   `leads.time_zone`, the lead origin `chat` and two connection kinds.
+- Stage 70, migration `0078`: `proposal_views`, `business_threads`, `call_settings` (one
+  row), `calls`, `call_lines`, `followup_plans`, `followup_steps`,
+  `followup_enrollments`, `followup_messages` (**staff-only read, no write policy**),
+  `organizations.payment_type`, the path columns on `opportunities` and its history, the
+  lead origin `call`, the follow-up hours on `automation_settings`, and the views and
+  functions named in "COMPASS flow" above.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

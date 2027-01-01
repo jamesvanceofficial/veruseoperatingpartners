@@ -1,6 +1,7 @@
 // Server-only. Webhooks in: one address, one secret, one purpose. Every call
 // is checked, limited, done once, and written down.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readPage, type Paged } from "@/shared/paging";
 import { readFields, type FieldMapping, type Purpose } from "./mapping";
 import { perMinute } from "./limit";
 import { addLead, addNote, addProspect, findCompany, RecordError } from "./records";
@@ -108,11 +109,8 @@ async function act(admin: SupabaseClient, hook: InboundWebhook, payload: unknown
 }
 
 export type InboundCall = { id: string; webhook_id: string; received_at: string; result: string; response_code: number; message: string | null; record: string | null };
-export async function listCalls(admin: SupabaseClient, limit = 100): Promise<InboundCall[]> {
-  const { data, error } = await admin.from("inbound_calls").select("id, webhook_id, received_at, result, response_code, message, record").order("received_at", { ascending: false }).limit(limit);
-  if (error) throw error;
-  return (data ?? []) as InboundCall[];
-}
+export const listCalls = (admin: SupabaseClient, page: number): Promise<Paged<InboundCall>> =>
+  readPage<InboundCall>(() => admin.from("inbound_calls").select("id, webhook_id, received_at, result, response_code, message, record", { count: "exact" }).order("received_at", { ascending: false }).order("id"), page);
 /** The last thing each address was sent, to choose fields from. */
 export async function lastPayload(admin: SupabaseClient, webhookId: string): Promise<unknown> {
   const { data, error } = await admin.from("inbound_calls").select("payload").eq("webhook_id", webhookId).not("payload", "is", null).order("received_at", { ascending: false }).limit(1).maybeSingle();

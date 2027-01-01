@@ -6,7 +6,7 @@ import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { STATUS_LABELS, STATUS_TONE } from "./labels";
 import type { ProposalListRow } from "./types";
 
-export function ProposalListTable({ rows }: { rows: ProposalListRow[] }) {
+export function ProposalListTable({ rows, partial }: { rows: ProposalListRow[]; partial?: boolean }) {
   const columns: TableColumn<ProposalListRow>[] = [
     {
       key: "org",
@@ -24,5 +24,5 @@ export function ProposalListTable({ rows }: { rows: ProposalListRow[] }) {
     { key: "sent", header: "Sent", sort: (p) => p.sentAt, render: (p) => <span className="text-[var(--muted)]">{p.sentAt ? formatDate(p.sentAt) : "—"}</span> },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

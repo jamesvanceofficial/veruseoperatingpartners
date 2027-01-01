@@ -78,6 +78,7 @@ export async function unsubscribeProspect(admin: SupabaseClient, p: Prospect): P
 
 /** Pauses a running campaign whose last sends bounce or are reported too often, and tells the owner. */
 export async function checkPause(admin: SupabaseClient, campaignId: string): Promise<string | null> {
+  // limit: the rule is about the latest sends only.
   const settings = await getOutreachSettings(admin);
   const { data, error } = await admin.from("outreach_messages").select("bounced_at, complained_at, sent_at").eq("campaign_id", campaignId).not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(PAUSE_WINDOW);
   if (error) throw error;

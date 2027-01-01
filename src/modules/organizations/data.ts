@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Organization, OrganizationListRow, OrganizationOverview, Contact, StaffOption, OrgOption } from "./types";
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { HealthStatus } from "./labels";
 import { listStatusReasons, listWaiting } from "@/modules/opportunities/data";
 import { mainRecord } from "@/modules/opportunities/status";
 import type { PipelineStage } from "@/modules/opportunities/labels";
 
-export type OrgFilters = { q?: string; type?: string; status?: string };
+export type OrgFilters = { q?: string; types?: string[]; status?: string; page?: number };
 
 // ===========================================================
 // Cross-cutting lookups. Enterprise score, client health and
@@ -83,17 +84,18 @@ async function getLatestHealthByOrg(supabase: SupabaseClient, orgIds: string[]):
 // Organizations
 // ===========================================================
 
-export async function listOrganizations(supabase: SupabaseClient, filters: OrgFilters): Promise<OrganizationListRow[]> {
-  let query = supabase.from("organizations").select("id, name, type, status, is_demo, industry, assigned_owner").order("name", { ascending: true });
-
-  if (filters.q) query = query.ilike("name", `%${filters.q}%`);
-  if (filters.type) query = query.eq("type", filters.type);
-  // Inactive companies stay out of sight unless asked for.
-  if (filters.status !== "all") query = query.eq("status", filters.status || "active");
-
-  const { data: orgs, error } = await query;
-  if (error) throw error;
-  if (!orgs || orgs.length === 0) return [];
+type RawOrg = { id: string; name: string; type: OrganizationListRow["type"]; status: OrganizationListRow["status"]; is_demo: boolean; industry: string | null; assigned_owner: string | null };
+export async function listOrganizations(supabase: SupabaseClient, filters: OrgFilters): Promise<Paged<OrganizationListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<RawOrg>(() => {
+    let query = supabase.from("organizations").select("id, name, type, status, is_demo, industry, assigned_owner", { count: "exact" }).order("name", { ascending: true }).order("id");
+    if (words) query = query.ilike("name", `%${words}%`);
+    if (filters.types?.length) query = query.in("type", filters.types);
+    // Inactive companies stay out of sight unless asked for.
+    if (filters.status !== "all") query = query.eq("status", filters.status || "active");
+    return query;
+  }, filters.page);
+  const orgs = found.rows;
 
   const orgIds = orgs.map((o) => o.id as string);
   const ownerIds = [...new Set(orgs.map((o) => o.assigned_owner as string | null).filter((v): v is string => Boolean(v)))];
@@ -111,7 +113,7 @@ export async function listOrganizations(supabase: SupabaseClient, filters: OrgFi
   const main = new Map(orgIds.map((id) => [id, mainRecord(pipeline.filter((r) => r.org_id === id))] as const));
   const reasons = await listStatusReasons(supabase, [...main.values()].filter((r) => r !== null), waiting);
 
-  return orgs.map((o) => {
+  return mapPage(found, orgs.map((o) => {
     const assessment = assessmentMap.get(o.id as string);
     return {
       id: o.id as string,
@@ -127,7 +129,7 @@ export async function listOrganizations(supabase: SupabaseClient, filters: OrgFi
       stage: main.get(o.id as string)?.stage ?? null,
       reason: reasons.get(main.get(o.id as string)?.id ?? "") ?? null,
     };
-  });
+  }));
 }
 
 export async function getOrganizationById(supabase: SupabaseClient, id: string): Promise<Organization | null> {

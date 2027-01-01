@@ -20,7 +20,7 @@ export async function listConversations(supabase: SupabaseClient, by: { status?:
   let query = supabase.from("assistant_conversations").select(WITH_LEAD).or("first_inbound_at.not.is.null,channel.neq.web");
   if (by.status) query = query.eq("status", by.status);
   if (by.channel) query = query.eq("channel", by.channel);
-  const { data, error } = await query.order("last_message_at", { ascending: false }).limit(300);
+  const { data, error } = await query.order("last_message_at", { ascending: false });
   if (error) throw error;
   return real(data);
 }
@@ -38,7 +38,7 @@ export async function getThread(supabase: SupabaseClient, id: string): Promise<T
 
 /** The business page: every conversation of one company, by channel. */
 export async function listThreads(supabase: SupabaseClient, orgId: string): Promise<Thread[]> {
-  const { data, error } = await supabase.from("assistant_conversations").select(WITH_LEAD).eq("org_id", orgId).order("channel", { ascending: false }).order("created_at", { ascending: false }).limit(20);
+  const { data, error } = await supabase.from("assistant_conversations").select(WITH_LEAD).eq("org_id", orgId).order("channel", { ascending: false }).order("created_at", { ascending: false });
   if (error) throw error;
   return Promise.all(((data ?? []) as unknown as ConversationRow[]).map((c) => threadOf(supabase, c)));
 }
@@ -107,7 +107,7 @@ export async function assistantStats(supabase: SupabaseClient, range: { from: st
   };
   const until = start(new Date(Date.parse(`${range.to}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10));
   const from = range.from ? start(range.from) : "2000-01-01T00:00:00.000Z";
-  const { data, error } = await supabase.from("assistant_conversations").select("channel, source, first_inbound_at, booked_at, organization:organizations(is_demo)").or(`first_inbound_at.gte.${from},booked_at.gte.${from}`).limit(5000);
+  const { data, error } = await supabase.from("assistant_conversations").select("channel, source, first_inbound_at, booked_at, organization:organizations(is_demo)").or(`first_inbound_at.gte.${from},booked_at.gte.${from}`);
   if (error) throw error;
   return countBySource((data ?? []) as unknown as StatRow[], from, until);
 }

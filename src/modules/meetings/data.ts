@@ -1,3 +1,4 @@
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { createTask } from "@/modules/tasks/data";
@@ -32,17 +33,18 @@ async function resolveRelatedLabel(supabase: SupabaseClient, meeting: Meeting): 
 // List
 // ===========================================================
 
-export type MeetingFilters = { orgId?: string; type?: string };
+export type MeetingFilters = { orgId?: string; type?: string; q?: string; page?: number };
 
-export async function listMeetings(supabase: SupabaseClient, filters: MeetingFilters = {}): Promise<MeetingListRow[]> {
-  let query = supabase.from("meetings").select("*").order("scheduled_at", { ascending: false, nullsFirst: false });
+export async function listMeetings(supabase: SupabaseClient, filters: MeetingFilters = {}): Promise<Paged<MeetingListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<Meeting>(() => {
+  let query = supabase.from("meetings").select("*", { count: "exact" }).order("scheduled_at", { ascending: false, nullsFirst: false }).order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
   if (filters.type) query = query.eq("meeting_type", filters.type);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = (data as Meeting[]) ?? [];
-  if (rows.length === 0) return [];
+  return query;
+  }, filters.page);
+  const rows = found.rows;
 
   const orgIds = [...new Set(rows.map((r) => r.org_id).filter((v): v is string => Boolean(v)))];
   const meetingIds = rows.map((r) => r.id);
@@ -66,7 +68,7 @@ export async function listMeetings(supabase: SupabaseClient, filters: MeetingFil
     }
   }
 
-  return rows.map((r) => ({
+  return mapPage(found, rows.map((r) => ({
     id: r.id,
     org_id: r.org_id,
     orgName: r.org_id ? (orgNameMap.get(r.org_id) ?? "Unknown organization") : null,
@@ -76,7 +78,7 @@ export async function listMeetings(supabase: SupabaseClient, filters: MeetingFil
     cancelled_at: r.cancelled_at,
     attendeeCount: attendeeCountMap.get(r.id) ?? 0,
     openActionItemCount: openActionItemCountMap.get(r.id) ?? 0,
-  }));
+  })));
 }
 
 // ===========================================================

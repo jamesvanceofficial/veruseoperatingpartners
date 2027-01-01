@@ -5,7 +5,7 @@ import { formatDate } from "@/shared/format";
 import { PRIORITIES, PROJECT_STATUS_LABELS, PROJECT_STATUS_TONE, PRIORITY_LABELS, PRIORITY_TONE } from "./labels";
 import type { ProjectListRow } from "./types";
 
-export function ProjectListTable({ rows, showOrgColumn = true }: { rows: ProjectListRow[]; showOrgColumn?: boolean }) {
+export function ProjectListTable({ rows, showOrgColumn = true, partial }: { rows: ProjectListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<ProjectListRow>[] = [
     {
       key: "name",
@@ -36,5 +36,5 @@ export function ProjectListTable({ rows, showOrgColumn = true }: { rows: Project
     { key: "completionPct", header: "Progress", sort: (row) => row.completionPct, align: "right", render: (row) => `${row.completionPct}%` },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { BUILD_TIER_INFO } from "@/modules/assessments/buildTiers";
-import { getProposalByToken } from "@/modules/proposals/data";
+import { getProposalByToken, recordView } from "@/modules/proposals/data";
 import { payButtonLabel, planLines, planOf } from "@/modules/proposals/paymentPlan";
 import { ProposalDocument } from "@/modules/proposals/ProposalDocument";
 import { AcceptBar, AcceptedNotice, DeclinedNotice, ProposalAcceptDeclineWidget } from "@/modules/proposals/ProposalAcceptDeclineWidget";
 import { listPayments } from "@/modules/proposals/schedule";
 import { formatMoney } from "@/shared/format";
+import { getSessionUser } from "@/shared/session";
 import { OwnerZone } from "@/shared/ui/OwnerZone";
 import { loadOwnerZone } from "@/shared/ownerTimeServer";
 import { PrintButton } from "@/shared/ui/PrintButton";
@@ -26,6 +28,10 @@ export default async function PublicProposalPage({ params }: { params: Promise<{
 
   const proposal = await getProposalByToken(admin, token);
   if (!proposal) notFound();
+
+  // Ours don't count: staff check the page before and after it is sent.
+  const user = proposal.status === "sent" ? await getSessionUser().catch(() => null) : null;
+  if (proposal.status === "sent" && !user) after(() => recordView(admin, proposal.id));
 
   const zone = await loadOwnerZone();
   const [preparedBy, payments] = await Promise.all([

@@ -5,7 +5,7 @@ import { formatDate } from "@/shared/format";
 import { ASSESSMENT_TYPE_LABELS, ASSESSMENT_STATUS_LABELS, ASSESSMENT_STATUS_TONE } from "./labels";
 import type { AssessmentListRow } from "./types";
 
-export function AssessmentListTable({ rows, showOrgColumn = true }: { rows: AssessmentListRow[]; showOrgColumn?: boolean }) {
+export function AssessmentListTable({ rows, showOrgColumn = true, partial }: { rows: AssessmentListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<AssessmentListRow>[] = [
     {
       key: "type",
@@ -40,5 +40,5 @@ export function AssessmentListTable({ rows, showOrgColumn = true }: { rows: Asse
     { key: "created_at", header: "Started", sort: (row) => row.created_at, render: (row) => formatDate(row.created_at) },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

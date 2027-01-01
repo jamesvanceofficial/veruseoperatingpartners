@@ -1,96 +1,33 @@
 import { ClientProjects } from "@/modules/clientPortal/screens";
-import Link from "next/link";
-import { PageShell } from "@/shared/ui/PageShell";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { Select } from "@/shared/ui/FormField";
-import { Button } from "@/shared/ui/Button";
-import { LinkButton } from "@/shared/ui/LinkButton";
-import { createClient as createServerSupabase } from "@/shared/supabase/server";
-import { getSessionUser, getMyProfile, getViewer, requireStaffPage } from "@/shared/session";
-import { isVerusStaff } from "@/shared/roles";
-import { listOrgOptions } from "@/modules/organizations/data";
 import { listProjects } from "@/modules/projects/data";
-import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/modules/projects/labels";
+import { PROJECT_STATUS_LABELS, PROJECT_STATUSES } from "@/modules/projects/labels";
 import { ProjectListTable } from "@/modules/projects/ProjectListTable";
-import type { ProjectListRow } from "@/modules/projects/types";
+import { getViewer, requireStaffPage } from "@/shared/session";
+import { createClient } from "@/shared/supabase/server";
+import { listParams, loadList, pageNumber } from "@/shared/paging";
+import { ListScreen } from "@/shared/ui/ListScreen";
+import { PageShell } from "@/shared/ui/PageShell";
+import { LinkButton } from "@/shared/ui/LinkButton";
 
-export default async function ProjectsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ org?: string; status?: string }>;
-}) {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { clientOrgId } = await getViewer();
   if (clientOrgId) return <ClientProjects orgId={clientOrgId} />;
   await requireStaffPage();
-  const params = await searchParams;
-
-  const user = await getSessionUser();
-  const profileResult = user ? await getMyProfile(user.id) : ({ status: "not_configured" } as const);
-  const canCreate = profileResult.status === "ok" && isVerusStaff(profileResult.profile.role);
-
-  let rows: ProjectListRow[] = [];
-  let orgOptions: { id: string; name: string }[] = [];
-  let loadError = false;
-  try {
-    const supabase = await createServerSupabase();
-    [rows, orgOptions] = await Promise.all([
-      listProjects(supabase, { orgId: params.org, status: params.status }),
-      listOrgOptions(supabase),
-    ]);
-  } catch {
-    loadError = true;
-  }
-
-  const hasFilters = Boolean(params.org || params.status);
-
+  const params = await listParams(searchParams);
+  const supabase = await createClient();
+  const paged = await loadList("projects", () => listProjects(supabase, { orgId: params.org, status: params.status, q: params.q, page: pageNumber(params.page) }));
   return (
-    <PageShell title="Projects" subtitle="Active delivery work in progress across every client.">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <form method="GET" className="flex flex-wrap items-center gap-3">
-          <Select name="org" defaultValue={params.org ?? ""}>
-            <option value="">All organizations</option>
-            {orgOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </Select>
-          <Select name="status" defaultValue={params.status ?? ""}>
-            <option value="">All statuses</option>
-            {PROJECT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {PROJECT_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </Select>
-          <Button type="submit" variant="secondary">
-            Filter
-          </Button>
-          {hasFilters ? (
-            <Link href="/projects" className="text-[14px] text-[var(--muted)] hover:text-[var(--text)]">
-              Clear
-            </Link>
-          ) : null}
-        </form>
-        {canCreate ? (
-          <LinkButton href="/projects/new" variant="primary">
-            New project
-          </LinkButton>
-        ) : null}
-      </div>
-
-      {loadError ? (
-        <EmptyState title="Projects aren't available yet" description="The database migrations may not have been run yet — check back once they are." />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title={hasFilters ? "No projects match your filters" : "No projects yet"}
-          description={hasFilters ? "Try a different filter or clear it." : "Generate projects from a build package, or create one directly."}
-          actionLabel={!hasFilters && canCreate ? "New project" : undefined}
-          actionHref="/projects/new"
-        />
-      ) : (
-        <ProjectListTable rows={rows} />
-      )}
+    <PageShell title="Projects" subtitle="The work in progress for every client." actions={<LinkButton href="/projects/new" variant="primary">New project</LinkButton>}>
+      <ListScreen
+        path="/projects"
+        params={params}
+        keep={["org"]}
+        filters={[{ name: "status", label: "Status", all: "Every status", options: PROJECT_STATUSES.map((v) => ({ value: v, label: PROJECT_STATUS_LABELS[v] })) }]}
+        paged={paged}
+        empty={{ title: "No projects yet", description: "Make them from a build with one click, or add one by hand.", actionLabel: "New project", actionHref: "/projects/new" }}
+      >
+        <ProjectListTable rows={paged?.rows ?? []} partial={(paged?.total ?? 0) > (paged?.rows.length ?? 0)} />
+      </ListScreen>
     </PageShell>
   );
 }

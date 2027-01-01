@@ -20,7 +20,7 @@ export function lineFor(p: { productIds: string[]; isProductPlan: boolean }, lin
 
 // ---------- entries ----------
 
-export type Entry = { kind: "in" | "cost"; day: string; amount: number; lineId: string; orgId: string | null; customerId?: string | null; subscriptionId?: string | null; category?: CostCategory };
+export type Entry = { kind: "in" | "cost"; day: string; amount: number; lineId: string; orgId: string | null; customerId?: string | null; subscriptionId?: string | null; /** Money that comes back every month: a subscription, or a client who pays monthly another way. Everything else is one-time or plan money. */ monthly?: boolean; category?: CostCategory };
 
 export const COST_CATEGORIES = ["software_hosting", "advertising", "contractors", "data_lists", "payment_fees", "other"] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number];
@@ -55,7 +55,7 @@ export type StripeRow = {
 /** What came in or went back out, and what Stripe kept, as two separate entries. */
 export function stripeEntries(rows: StripeRow[]): Entry[] {
   return rows.flatMap((r) => {
-    const common = { day: easternDay(r.occurred_at), lineId: r.line_id, orgId: r.org_id, customerId: r.customer_id, subscriptionId: r.subscription_id };
+    const common = { day: easternDay(r.occurred_at), lineId: r.line_id, orgId: r.org_id, customerId: r.customer_id, subscriptionId: r.subscription_id, monthly: Boolean(r.subscription_id) };
     return [...(r.amount ? [{ ...common, kind: "in" as const, amount: r.amount }] : []), ...(r.fee ? [{ ...common, kind: "cost" as const, amount: r.fee, category: "payment_fees" as const }] : [])];
   });
 }
@@ -136,7 +136,7 @@ export const nextOutsideDay = (c: OutsideClient, today: string): string | null =
 export const outsideEntries = (clients: OutsideClient[], marks: OutsideMonth[]): Entry[] =>
   marks.flatMap((m) => {
     const c = clients.find((x) => x.id === m.outside_client_id);
-    return c && m.status === "received" && m.received_on ? [{ kind: "in" as const, day: m.received_on, amount: m.amount, lineId: c.line_id, orgId: c.org_id }] : [];
+    return c && m.status === "received" && m.received_on ? [{ kind: "in" as const, day: m.received_on, amount: m.amount, lineId: c.line_id, orgId: c.org_id, monthly: true }] : [];
   });
 
 /** Ended, or a month was marked missed and not received since, or paying. */
@@ -180,6 +180,12 @@ export function totalsOf(entries: Entry[]): Totals {
   const costs = sum("cost");
   const profit = round2(received - costs);
   return { received, costs, profit, margin: received > 0 ? Math.round((profit / received) * 1000) / 10 : null };
+}
+/** What came in during a month, monthly money apart from one-time and plan money (Stage 70). Refunds count against the kind they gave back. */
+export function receivedSplit(entries: Entry[], month: string, lineId: string | null = null): { monthly: number; other: number } {
+  const mine = entries.filter((e) => e.kind === "in" && monthOf(e.day) === month && (!lineId || e.lineId === lineId));
+  const sum = (monthly: boolean) => round2(mine.filter((e) => Boolean(e.monthly) === monthly).reduce((n, e) => n + e.amount, 0));
+  return { monthly: sum(true), other: sum(false) };
 }
 export const monthTotals = (entries: Entry[], month: string, lineId: string | null = null): Totals => totalsOf(entries.filter((e) => monthOf(e.day) === month && (!lineId || e.lineId === lineId)));
 

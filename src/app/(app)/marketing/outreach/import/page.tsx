@@ -39,7 +39,7 @@ export default async function ImportPage() {
         )
       ) : null}
       {imports.length ? (
-        <Panel title="Latest imports">
+        <Panel title="Imports">
           <Table
             label="Imports"
             rows={imports}

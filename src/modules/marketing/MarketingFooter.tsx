@@ -1,3 +1,4 @@
+import { CurrentYear } from "./CurrentYear";
 import Link from "next/link";
 import { CompassMark } from "@/shared/ui/CompassMark";
 import { CASE_STUDIES } from "./caseStudies";
@@ -84,7 +85,7 @@ export function MarketingFooter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-[var(--muted)]">
-          <p>&copy; 2026 VERUS OPERATING PARTNERS LLC</p>
+          <p>&copy; <CurrentYear /> VERUS OPERATING PARTNERS LLC</p>
           <LegalLinks />
         </div>
       </div>

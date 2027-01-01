@@ -2,13 +2,13 @@
 import { isDisqualified } from "./moves";
 
 export type LastMove = { reason: string | null; /** true = a rule, false = a person, null = before this was recorded. */ automatic: boolean | null; by: string | null; at: string };
-export type StatusReason = { label: "Disqualified" | "Lost" | "Nurture" | "Needs review"; tone: "red" | "yellow"; /** The whole sentence. */ text: string; who: string; at: string | null; automatic: boolean };
+export type StatusReason = { label: "Not a fit" | "Lost" | "Nurture" | "Needs review"; tone: "red" | "yellow"; /** The whole sentence. */ text: string; who: string; at: string | null; automatic: boolean };
 
 const plain = (reason: string | null | undefined) => (reason ?? "").replace(/^disqualified:?\s*/i, "").replace(/[\s.]+$/, "").trim();
 
 export function statusReason(deal: { stage: string | null; lost_reason: string | null }, move: LastMove | null, review?: { reason: string; at: string } | null): StatusReason | null {
   if (review) return { label: "Needs review", tone: "yellow", text: `Needs review: ${plain(review.reason)}.`, who: "Set automatically", at: review.at, automatic: true };
-  const label = isDisqualified(deal) ? "Disqualified" : deal.stage === "lost" ? "Lost" : deal.stage === "nurture" ? "Nurture" : null;
+  const label = isDisqualified(deal) ? "Not a fit" : deal.stage === "lost" ? "Lost" : deal.stage === "nurture" ? "Nurture" : null;
   if (!label) return null;
   const automatic = move?.automatic === true;
   // The reason on the record is the one staff can correct; the history has the one for Nurture.

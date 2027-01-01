@@ -6,7 +6,7 @@ import { SUPPORT_TIER_INFO } from "@/modules/assessments/buildTiers";
 import { STATUS_LABELS, STATUS_TONE } from "./labels";
 import type { SubscriptionListRow } from "./types";
 
-export function SubscriptionListTable({ rows, showOrgColumn = true }: { rows: SubscriptionListRow[]; showOrgColumn?: boolean }) {
+export function SubscriptionListTable({ rows, showOrgColumn = true, partial }: { rows: SubscriptionListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<SubscriptionListRow>[] = [
     {
       key: "plan",
@@ -25,5 +25,5 @@ export function SubscriptionListTable({ rows, showOrgColumn = true }: { rows: Su
     { key: "mrr", header: "MRR", sort: (s) => s.mrr, align: "right", render: (s) => <span className="font-tabular font-semibold text-[var(--accent-text)]">{formatCurrency(s.mrr)}</span> },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

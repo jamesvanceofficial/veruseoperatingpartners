@@ -63,7 +63,7 @@ async function pass(admin: SupabaseClient, provider: OutreachProvider | null, no
   if (!mine?.length) return { sent: 0, note: "Another run has this turn." };
 
   // Later emails of a sequence first: someone already written to is not left waiting behind new names.
-  const { data: due, error: dueError } = await admin.from("outreach_enrollments").select("*").in("campaign_id", running.map((c) => c.id as string)).eq("status", "active").lte("next_at", now.toISOString()).order("next_step", { ascending: false }).order("next_at", { ascending: true }).limit(100);
+  const { data: due, error: dueError } = await admin.from("outreach_enrollments").select("*").in("campaign_id", running.map((c) => c.id as string)).eq("status", "active").lte("next_at", now.toISOString()).order("next_step", { ascending: false }).order("next_at", { ascending: true });
   if (dueError) throw dueError;
   for (const e of (due ?? []) as Enrollment[]) if (await sendStep(admin, provider, e, now)) return { sent: 1, note: `Sent ${sentToday + 1} of ${limit} today.` };
   // Nobody was due: give the turn back, and don't start the weekly rise before anything was sent.

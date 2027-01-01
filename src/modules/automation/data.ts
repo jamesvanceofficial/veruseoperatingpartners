@@ -34,8 +34,7 @@ export async function listTimeline(supabase: SupabaseClient, orgId: string): Pro
     .from("communication_log")
     .select("id, type, direction, subject, body, recipient, result, occurred_at")
     .eq("org_id", orgId)
-    .order("occurred_at", { ascending: false })
-    .limit(100);
+    .order("occurred_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as TimelineEntry[];
 }

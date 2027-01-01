@@ -96,6 +96,6 @@ async function refuseTurnedAway(admin: SupabaseClient, opportunityId: string | n
   ]);
   if (deal.error) throw deal.error;
   if (leads.error) throw leads.error;
-  if (deal.data && isDisqualified(deal.data as { stage: string; lost_reason: string | null })) throw new ProposalError("This business is disqualified, so nothing was sent. Bring it back on its page first.");
+  if (deal.data && isDisqualified(deal.data as { stage: string; lost_reason: string | null })) throw new ProposalError("This business is marked as not a fit, so nothing was sent. Bring it back on its page first.");
   if ((leads.data ?? []).some((l) => needsReview(l as Pick<Lead, "review_reason" | "reviewed_at">))) throw new ProposalError("This lead still needs your review, so nothing was sent. Approve it on the business page first.");
 }

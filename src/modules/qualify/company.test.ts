@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { testDb, type Row } from "@/shared/testDb";
 import { captureLead, isStillWaiting, needsReview, type Lead } from "../automation/leads";
-import { nextAction, nextFollowUp, passesFilter } from "../marketingOps/leadStatus";
+import { nextAction, passesFilter } from "../marketingOps/leadStatus";
 import type { MarketingLead } from "../marketingOps/types";
 import { disqualify, DisqualifyError, isTurnedAway, sortLead } from "../opportunities/disqualify";
 import { approveLead, queueReviewAlert } from "../opportunities/review";
@@ -187,7 +187,6 @@ test("Marketing: a lead in review is neither qualified nor disqualified, and not
   const lead = { opportunityId: "d", stage: "lead", disqualified: false, reviewReason: "x", hasNewer: false, stopped: false, bookings: [], emails: [], steps: {}, createdAt: "2026-12-20T00:00:00Z", requalifiedAt: null } as unknown as MarketingLead;
   const now = Date.parse("2026-12-20T01:00:00Z");
   assert.deepEqual(["", "qualified", "disqualified", "review"].map((f) => passesFilter(lead, f)), [true, false, false, true]);
-  assert.equal(nextFollowUp(lead, s, now), null);
   assert.equal(nextAction(lead, s, now).label, "None. They need your review.");
 });
 

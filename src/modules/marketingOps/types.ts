@@ -57,7 +57,7 @@ export type MarketingLead = {
   id: string;
   orgId: string;
   opportunityId: string | null;
-  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api" | "chat";
+  origin: "contact_form" | "quick_scan" | "booking" | "webhook" | "api" | "chat" | "call";
   name: string;
   company: string;
   email: string;

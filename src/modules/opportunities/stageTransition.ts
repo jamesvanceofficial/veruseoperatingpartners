@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PipelineStage } from "./labels";
+import { STAGE_STEP, stageOfStep, type PathStep } from "./path";
 import { isDisqualified, isDisqualifiedReason, stageAfter, type DealEvent } from "./moves";
 
 /** Why a stage changed, kept with the change. `automatic` is worked out from changedBy when left out. */
-export type Why = { reason?: string | null; automatic?: boolean };
+export type Why = { reason?: string | null; automatic?: boolean; /** Chosen by a person: the path step goes there, backwards too. */ step?: number };
 
 /**
  * The one place a stage actually changes. Used by both the kanban
@@ -28,7 +29,7 @@ export async function transitionStage(
   const nowIso = new Date().toISOString();
   const { error: updateError } = await admin
     .from("opportunities")
-    .update({ stage: toStage, stage_changed_at: nowIso })
+    .update({ stage: toStage, stage_changed_at: nowIso, ...(why.step ? { path_step: why.step, path_by_hand_at: nowIso } : {}) })
     .eq("id", opportunityId);
   if (updateError) throw updateError;
 
@@ -50,10 +51,10 @@ export class MoveError extends Error {
 /** What has to be true for a stage chosen by a person or an API key. Returns the problem, or null. */
 export function handMoveProblem(current: { stage: string; lost_reason: string | null }, to: string, reason: string | null): string | null {
   if (current.stage === to) return null;
-  if (isDisqualified(current)) return "This business was disqualified. Bring it back with the button on its page first: that also turns its emails back on.";
+  if (isDisqualified(current)) return "This business is marked as not a fit. Bring it back with the button on its page first: that also turns its emails back on.";
   if (to !== "lost" && to !== "nurture") return null;
   if (!reason) return `Say in a few words why it goes to ${to === "lost" ? "Lost" : "Nurture"}.`;
-  if (isDisqualifiedReason(reason)) return "Use Disqualify on the business page instead: it also stops their emails.";
+  if (isDisqualifiedReason(reason)) return "Use Mark as not a fit on the business page instead: it also stops their emails.";
   return null;
 }
 
@@ -70,7 +71,37 @@ export async function moveByHand(admin: SupabaseClient, opportunityId: string, t
     const { error: reasonError } = await admin.from("opportunities").update({ lost_reason: reason }).eq("id", opportunityId);
     if (reasonError) throw reasonError;
   }
-  await transitionStage(admin, opportunityId, current.stage, to, changedBy, { reason, automatic });
+  await transitionStage(admin, opportunityId, current.stage, to, changedBy, { reason, automatic, step: to === "lost" || to === "nurture" ? undefined : STAGE_STEP[to] });
+}
+
+/** One click on the path bar. Goes either way, is logged with who did it, and counts from then on: nothing older moves the business again. */
+export async function moveToStep(admin: SupabaseClient, opportunityId: string, step: PathStep, changedBy: string): Promise<void> {
+  const { data, error } = await admin.from("opportunities").select("org_id, stage, lost_reason, path_step").eq("id", opportunityId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new MoveError("That business is no longer in the pipeline. Reload the page.", 404);
+  const now = data as { org_id: string; stage: PipelineStage; lost_reason: string | null; path_step: number };
+  const parked = now.stage === "lost" || now.stage === "nurture";
+  if (isDisqualified(now)) throw new MoveError(handMoveProblem(now, "lead", null)!, 409);
+  if (now.path_step === step && !parked) return;
+  const accepted = step === 4 ? await admin.from("proposals").select("id", { count: "exact", head: true }).eq("org_id", now.org_id).eq("status", "accepted") : null;
+  if (accepted?.error) throw accepted.error;
+  const stage = accepted?.count ? "client" : step === 3 && now.stage === "call_held" ? "call_held" : stageOfStep(step);
+  const at = new Date().toISOString();
+  const saved = await admin.from("opportunities").update({ path_step: step, path_by_hand_at: at, stage, ...(stage === now.stage ? {} : { stage_changed_at: at }) }).eq("id", opportunityId);
+  if (saved.error) throw saved.error;
+  const logged = await admin.from("opportunity_stage_history").insert({ opportunity_id: opportunityId, from_stage: now.stage, to_stage: stage, changed_by: changedBy, automatic: false, from_step: now.path_step, to_step: step });
+  if (logged.error) throw logged.error;
+  if (step >= 5) {
+    const client = await admin.from("organizations").update({ type: "active_client", status: "active" }).eq("id", now.org_id).eq("type", "prospect").eq("is_demo", false);
+    if (client.error) throw client.error;
+  }
+}
+
+/** Payments and builds move a business along the path. Safe to run at any time; a failure is only logged, the next run catches up. */
+export async function reconcilePath(admin: SupabaseClient): Promise<number> {
+  const { data, error } = await admin.rpc("fn_path_reconcile");
+  if (error) console.error("[path] not worked out:", error.message);
+  return Number(data ?? 0);
 }
 
 const EVENT_REASON: Record<DealEvent, string> = {

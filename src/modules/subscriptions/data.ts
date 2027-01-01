@@ -3,6 +3,7 @@ import { SUPPORT_TIER_INFO, DEFAULT_SUPPORT_TIER_FOR_BUILD, computeFirstBillingD
 import { getAddOnCatalog, VA_ASSIGNMENT_FEE, VA_ROLES } from "./addOnCatalog";
 import { computeMRR, computeMRRByCategory, computeNewMRRThisMonth } from "./mrr";
 import type { Subscription, SubscriptionLineItem, SubscriptionListRow, SubscriptionDetail, SubscriptionStatus, LineItemType, RevenueCategory } from "./types";
+import { mapPage, readPage, type Paged } from "@/shared/paging";
 import { ownerToday } from "@/shared/ownerTime";
 
 async function resolveEffectiveSupportTierForBuildPackage(
@@ -96,16 +97,16 @@ async function attachOrgNames(supabase: SupabaseClient, orgIds: string[]): Promi
 
 export async function listSubscriptions(
   supabase: SupabaseClient,
-  filters: { status?: SubscriptionStatus; tier?: SupportTier } = {}
-): Promise<SubscriptionListRow[]> {
-  let query = supabase.from("subscriptions").select("id, org_id, plan_name, status, support_tier, seats, renewal_date");
-  if (filters.status) query = query.eq("status", filters.status);
-  if (filters.tier) query = query.eq("support_tier", filters.tier);
-
-  const { data: subs, error } = await query;
-  if (error) throw error;
-  const rows = subs ?? [];
-  if (rows.length === 0) return [];
+  filters: { status?: SubscriptionStatus; tier?: SupportTier; page?: number } = {}
+): Promise<Paged<SubscriptionListRow>> {
+  const paged = await readPage<Record<string, unknown>>(() => {
+    let query = supabase.from("subscriptions").select("id, org_id, plan_name, status, support_tier, seats, renewal_date", { count: "exact" });
+    if (filters.status) query = query.eq("status", filters.status);
+    if (filters.tier) query = query.eq("support_tier", filters.tier);
+    return query.order("created_at", { ascending: false }).order("id");
+  }, filters.page);
+  const rows = paged.rows;
+  if (rows.length === 0) return mapPage(paged, []);
 
   const [orgNameMap, lineItemsResult] = await Promise.all([
     attachOrgNames(supabase, rows.map((r) => r.org_id as string)),
@@ -126,7 +127,7 @@ export async function listSubscriptions(
     lineItemsBySub.set(li.subscription_id as string, list);
   }
 
-  return rows.map((r) => ({
+  return mapPage(paged, rows.map((r) => ({
     id: r.id as string,
     orgId: r.org_id as string,
     orgName: orgNameMap.get(r.org_id as string) ?? "Unknown organization",
@@ -136,7 +137,7 @@ export async function listSubscriptions(
     seats: r.seats as number | null,
     renewalDate: r.renewal_date as string | null,
     mrr: computeMRR(lineItemsBySub.get(r.id as string) ?? []),
-  }));
+  })));
 }
 
 export async function getSubscriptionDetail(supabase: SupabaseClient, id: string): Promise<SubscriptionDetail | null> {

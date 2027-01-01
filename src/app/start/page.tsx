@@ -1,3 +1,4 @@
+import { CurrentYear } from "@/modules/marketing/CurrentYear";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { Band, BandHeading, CheckList, FaqBand, MethodSteps, OperatingPartnerBand, HomeHero, PlatformBand, SixLinesBand, Split } from "@/modules/marketing/blocks";
 import { CASE_STUDIES } from "@/modules/marketing/caseStudies";
@@ -128,7 +129,7 @@ export default function StartPage() {
       {/* Deliberately no site navigation: only the two legal pages (Stage 67). */}
       <footer className="page-container flex flex-wrap items-center gap-x-6 gap-y-1 py-8 text-[14px] text-[var(--muted)]">
         <p>
-          &copy; {new Date().getFullYear()} {IDENTITY.name}. {IDENTITY.delivery}
+          &copy; <CurrentYear /> {IDENTITY.name}. {IDENTITY.delivery}
         </p>
         <LegalLinks />
       </footer>

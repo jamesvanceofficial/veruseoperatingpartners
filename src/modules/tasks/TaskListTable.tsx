@@ -12,7 +12,7 @@ function isOverdue(row: TaskListRow): boolean {
   return row.due_date < ownerToday();
 }
 
-export function TaskListTable({ rows, showOrgColumn = true }: { rows: TaskListRow[]; showOrgColumn?: boolean }) {
+export function TaskListTable({ rows, showOrgColumn = true, partial }: { rows: TaskListRow[]; showOrgColumn?: boolean; partial?: boolean }) {
   const columns: TableColumn<TaskListRow>[] = [
     {
       key: "title",
@@ -57,5 +57,5 @@ export function TaskListTable({ rows, showOrgColumn = true }: { rows: TaskListRo
     },
   ];
 
-  return <Table columns={columns} rows={rows} />;
+  return <Table columns={columns} rows={rows} partial={partial} />;
 }

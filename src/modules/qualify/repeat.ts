@@ -32,7 +32,7 @@ export type Repeat =
 /** Compares a form with the leads already here: by email, or by phone when that email is new to us. */
 export async function findRepeat(admin: SupabaseClient, form: { email: string; phone: string; role: BusinessRole | null }): Promise<Repeat> {
   const find = async (column: "email" | "phone_key", value: string): Promise<Match[]> => {
-    const { data, error } = await admin.from("leads").select("*").eq(column, value).order("created_at", { ascending: false }).limit(50);
+    const { data, error } = await admin.from("leads").select("*").eq(column, value).order("created_at", { ascending: false });
     if (error) throw error;
     return withStates(admin, (data ?? []) as Lead[]);
   };

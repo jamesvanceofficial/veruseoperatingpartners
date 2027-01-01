@@ -1,6 +1,6 @@
 // Pure, no DB access. Stage 67: what the assistant may say, when it may write,
 // and when it steps aside. The model is asked to follow these; this file makes sure.
-import { dateIn, zonedParts } from "@/modules/automation/time";
+import { zonedParts } from "@/modules/automation/time";
 
 export type Channel = "web" | "email" | "text";
 export type Status = "active" | "booked" | "needs_you" | "stopped";
@@ -116,27 +116,3 @@ const inHours = (at: Date, zone: string) => {
 };
 /** Without a known time zone it must be fine from coast to coast. */
 export const mayTextNow = (zone: string | null | undefined, at: Date = new Date()): boolean => (zone ? [zone] : ["America/New_York", "America/Los_Angeles"]).every((z) => inHours(at, z));
-
-export type Sequence = { start: string; days: number[]; on: boolean };
-
-/** The days the existing follow-up emails own, in the owner's time zone. One not sent yet may still go out the day after. */
-export function sequenceDays({ start, days, on }: Sequence, sent: number[], zone: string): Set<string> {
-  const at = (n: number) => dateIn(new Date(Date.parse(start) + n * 86_400_000), zone);
-  return new Set(on ? days.flatMap((d, i) => (sent.includes(i + 1) ? [at(d)] : [at(d), at(d + 1)])) : []);
-}
-
-/**
- * Which follow-up email is due today (1, 2, 3...), or null. One that falls on a
- * day of the existing sequence waits for the next free day.
- */
-export function followUpDue(p: { start: string; days: number[]; max: number; sentCount: number; lastSentAt: string | null; taken: Set<string>; zone: string; now: Date }): number | null {
-  const n = p.sentCount;
-  if (n >= Math.min(p.max, p.days.length)) return null;
-  const today = dateIn(p.now, p.zone);
-  const due = Date.parse(p.start) + p.days[n] * 86_400_000;
-  // More than five days late means the assistant was off: it starts from now on, never with a backlog.
-  if (p.now.getTime() < due || p.now.getTime() > due + 5 * 86_400_000) return null;
-  if (p.taken.has(today) || (p.lastSentAt && dateIn(new Date(p.lastSentAt), p.zone) === today)) return null;
-  const { hour } = zonedParts(p.now, p.zone);
-  return hour >= 9 && hour < 18 ? n + 1 : null;
-}

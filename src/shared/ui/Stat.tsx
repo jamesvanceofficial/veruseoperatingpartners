@@ -32,7 +32,7 @@ export function Stat({ label, value, hint, tone = "neutral", href, info }: { lab
       )}
       {info ? (
         <details className="group mt-auto pt-2">
-          <summary className="focus-ring flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-[8px] text-[13px] text-[var(--muted)] hover:text-[var(--text)] max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
+          <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[8px] text-[13px] text-[var(--muted)] hover:text-[var(--text)] [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-current text-[12px] font-bold">
               i
             </span>

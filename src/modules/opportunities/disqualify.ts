@@ -96,7 +96,7 @@ export async function sortLead(admin: SupabaseClient, lead: Pick<Lead, "id" | "e
 
 /** The background job's safety net: finishes any not-qualified lead whose form request was cut short. */
 export async function sortLeftovers(admin: SupabaseClient, now: number): Promise<void> {
-  const { data, error } = await admin.from("leads").select("*").is("sorted_at", null).in("business_role", [...NOT_QUALIFIED_ROLES]).lte("created_at", new Date(now - 2 * 60_000).toISOString()).limit(100);
+  const { data, error } = await admin.from("leads").select("*").is("sorted_at", null).in("business_role", [...NOT_QUALIFIED_ROLES]).lte("created_at", new Date(now - 2 * 60_000).toISOString());
   if (error) throw error;
   for (const lead of (data ?? []) as Lead[]) await sortLead(admin, lead);
 }

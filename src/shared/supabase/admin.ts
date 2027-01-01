@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { supabaseSecretKey, supabaseUrl } from "./env";
+import { wholeFetch } from "./wholeFetch";
 
 /**
  * Full-access client using the secret key — server-only, never imported
@@ -11,5 +12,6 @@ import { supabaseSecretKey, supabaseUrl } from "./env";
 export function createAdminClient() {
   return createSupabaseClient(supabaseUrl(), supabaseSecretKey(), {
     auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: wholeFetch },
   });
 }

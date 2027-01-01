@@ -2,11 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { testDb, type Row } from "@/shared/testDb";
-import { isStillWaiting, isUnsorted, liftStops, stopAddresses, type Lead } from "../automation/leads";
+import { followUpStart, isStillWaiting, isUnsorted, liftStops, stopAddresses, type Lead } from "../automation/leads";
 import { buildCatalog, matcher, tally } from "../marketingOps/attribution";
-import { nextFollowUp } from "../marketingOps/leadStatus";
 import { toRows, withLeads } from "../marketingOps/rows";
-import type { MarketingLead, MarketingReport, ReportPerson } from "../marketingOps/types";
+import type { MarketingReport, ReportPerson } from "../marketingOps/types";
 import { DisqualifyError, disqualify, isTurnedAway, requalify, sortLead, sortLeftovers } from "../opportunities/disqualify";
 import { answerProblems, companyProblem, contactRoleFor, isQualified, nameProblem, NO_ANSWERS, readAnswers, ROLES } from "./rules";
 
@@ -164,11 +163,9 @@ test("requalify: undoes the button too, back to the stage it was at, and keeps a
 });
 
 test("requalify: follow-ups count their days from then", () => {
-  const s = { reminders_enabled: true, reminder_first_hours: 24, reminder_second_hours: 1, followup_enabled: true, followup_first_days: 1, followup_second_days: 3, followup_third_days: 7 };
-  const lead = { opportunityId: "d", stage: "lead", hasNewer: false, stopped: false, bookings: [], emails: [], createdAt: LONG_AGO, requalifiedAt: null } as unknown as MarketingLead;
-  const now = Date.parse("2026-12-20T00:00:00Z");
-  assert.equal(nextFollowUp(lead, s, now), null);
-  assert.deepEqual(nextFollowUp({ ...lead, requalifiedAt: "2026-12-20T00:00:00Z" }, s, now), { step: 1, at: Date.parse("2026-12-21T00:00:00Z") });
+  const lead = { created_at: LONG_AGO, requalified_at: null } as unknown as Lead;
+  assert.equal(followUpStart(lead), LONG_AGO);
+  assert.equal(followUpStart({ ...lead, requalified_at: "2026-12-20T00:00:00Z" }), "2026-12-20T00:00:00Z");
 });
 
 test("marketing: qualified and disqualified land on the campaign, the ad set and the ad", () => {

@@ -103,7 +103,7 @@ export async function queuePaymentReminders(admin: SupabaseClient, s: Automation
   if (!s.payment_reminders_enabled || nextSendTime(new Date(now), s).getTime() > now) return;
   const today = dateIn(new Date(now), s.booking_time_zone);
   const until = new Date(Date.parse(today) + s.payment_reminder_days * DAY).toISOString().slice(0, 10);
-  const { data, error } = await admin.from("client_payments").select(OPEN).is("paid_on", null).not("due_date", "is", null).lte("due_date", until).limit(500);
+  const { data, error } = await admin.from("client_payments").select(OPEN).is("paid_on", null).not("due_date", "is", null).lte("due_date", until);
   if (error) throw error;
   for (const row of (data ?? []) as OpenPayment[]) {
     if (!stillOwed(row)) continue;

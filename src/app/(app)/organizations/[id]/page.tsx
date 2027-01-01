@@ -1,10 +1,27 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAutomationSettings } from "@/modules/automation/settings";
-import { CommunicationTimeline } from "@/modules/automation/CommunicationTimeline";
-import { getLeadSource, listTimeline } from "@/modules/automation/data";
 import { isUuid } from "@/modules/automation/leads";
 import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
+import { getLeadSource } from "@/modules/automation/data";
+import { listCallsOf } from "@/modules/calls/calls";
+import { CallDetails } from "@/modules/calls/ui/CallDetails";
+import { getLeadPlans, listSteps } from "@/modules/followups/data";
+import { KIND_LABELS } from "@/modules/followups/rules";
+import { LeadPlan } from "@/modules/followups/ui/LeadPlan";
+import { revenueRange } from "@/modules/marketingOps/leadStatus";
+import { getOpportunityDeletePreview, listRecordsOf, listStatusReasons } from "@/modules/opportunities/data";
+import { getBusiness } from "@/modules/opportunities/pipeline";
+import { PLACE_LABELS, PLACE_TONE } from "@/modules/opportunities/path";
+import { CloseMeter } from "@/modules/opportunities/PathParts";
+import { StepBar } from "@/modules/opportunities/StepBar";
+import { getOrganizationDeletePreview, getOrganizationOverview, listContacts } from "@/modules/organizations/data";
+import { businessUrl, type SectionId } from "@/modules/organizations/tabs";
+import { listEvents } from "@/modules/organizations/timeline";
+import { BookForThem } from "@/modules/organizations/ui/BookForThem";
+import { Timeline } from "@/modules/organizations/ui/Timeline";
+import { readKey } from "@/modules/thread/actions";
+import { getThreadRow } from "@/modules/thread/data";
+import { callsIn, ThreadView } from "@/modules/thread/ui/ThreadView";
 import { AssessmentListTable } from "@/modules/assessments/AssessmentListTable";
 import { listAssessments } from "@/modules/assessments/data";
 import { BuildPackageListTable } from "@/modules/buildPackages/BuildPackageListTable";
@@ -15,25 +32,18 @@ import { LoginsPanel } from "@/modules/clientPortal/LoginsPanel";
 import { loadFinance, receivedFrom } from "@/modules/finance/data";
 import { totalsOf } from "@/modules/finance/rules";
 import { getLead } from "@/modules/marketingOps/data";
-import { nextAction, revenueRange } from "@/modules/marketingOps/leadStatus";
 import { CallPrepCard, RepeatForms } from "@/modules/marketingOps/ui/CallPrepCard";
 import { Website } from "@/modules/marketingOps/ui/Website";
 import { listMeetings } from "@/modules/meetings/data";
 import { MeetingListTable } from "@/modules/meetings/MeetingListTable";
 import { DisqualifyButton } from "@/modules/opportunities/DisqualifyButton";
-import { getOpportunityDeletePreview, listRecordsOf, listStageHistory, listStatusReasons } from "@/modules/opportunities/data";
-import { STAGE_LABELS, STAGE_TONE } from "@/modules/opportunities/labels";
-import { isDisqualified } from "@/modules/opportunities/moves";
 import { RequalifyButton } from "@/modules/opportunities/RequalifyButton";
 import { ReviewPanel } from "@/modules/opportunities/ReviewPanel";
 import { mainRecord } from "@/modules/opportunities/status";
 import { StatusNote } from "@/modules/opportunities/StatusNote";
 import { ContactsPanel } from "@/modules/organizations/ContactsPanel";
-import { getOrganizationOverview, getOrganizationDeletePreview, listContacts } from "@/modules/organizations/data";
 import { HEALTH_LABELS, ORG_TYPE_LABELS } from "@/modules/organizations/labels";
 import { nextStep } from "@/modules/organizations/nextStep";
-import { OrganizationTabs } from "@/modules/organizations/OrganizationTabs";
-import type { SectionId } from "@/modules/organizations/tabs";
 import { listProjects } from "@/modules/projects/data";
 import { ProjectListTable } from "@/modules/projects/ProjectListTable";
 import { getDealProposalState, listProposals } from "@/modules/proposals/data";
@@ -41,9 +51,6 @@ import { GenerateProposalButton } from "@/modules/proposals/GenerateProposalButt
 import { PaymentSchedule } from "@/modules/proposals/PaymentSchedule";
 import { ProposalListTable } from "@/modules/proposals/ProposalListTable";
 import { listPayments } from "@/modules/proposals/schedule";
-import { getAssistantSettings } from "@/modules/assistant/settings";
-import { listThreads } from "@/modules/assistant/staff";
-import { Thread } from "@/modules/assistant/ui/Thread";
 import { businessTypeLabel, roleLabel, teamSizeLabel } from "@/modules/qualify/rules";
 import { listStripeSubscriptionsForOrg } from "@/modules/stripe/data";
 import { BusinessSubscriptions } from "@/modules/subscriptions/BusinessSubscriptions";
@@ -52,16 +59,17 @@ import { listTickets } from "@/modules/support/data";
 import { TicketListTable } from "@/modules/support/TicketListTable";
 import { listTasks } from "@/modules/tasks/data";
 import { TaskListTable } from "@/modules/tasks/TaskListTable";
+import { ownerToday } from "@/shared/ownerTime";
 import { formatCurrency, formatDate, formatMoney, formatNumber } from "@/shared/format";
 import { getViewer, requireStaffPage } from "@/shared/session";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { createClient } from "@/shared/supabase/server";
+import { LocalTime } from "@/shared/ui/LocalTime";
+import { listParams, pageNumber } from "@/shared/paging";
 import { Badge } from "@/shared/ui/Badge";
-import { buttonClassName } from "@/shared/ui/buttonStyles";
 import { Card } from "@/shared/ui/Card";
 import { DangerZone } from "@/shared/ui/DangerZone";
 import { LinkButton } from "@/shared/ui/LinkButton";
-import { LocalTime } from "@/shared/ui/LocalTime";
 
 const Quiet = ({ children }: { children: React.ReactNode }) => <p className="text-[14px] text-[var(--muted)]">{children}</p>;
 
@@ -100,67 +108,92 @@ async function received(orgId: string) {
   }
 }
 
-/** The one page for a business: who they are, what to do next, and everything on file. */
-export default async function BusinessPage({ params }: { params: Promise<{ id: string }> }) {
+/** Notes written by hand, newest first. */
+async function notesOf(db: Awaited<ReturnType<typeof createClient>>, orgId: string) {
+  const { data, error } = await db.from("communication_log").select("id, body, occurred_at").eq("org_id", orgId).eq("type", "note").order("occurred_at", { ascending: false });
+  if (error) throw error;
+  return data as { id: string; body: string; occurred_at: string }[];
+}
+async function wasOpened(db: Awaited<ReturnType<typeof createClient>>, proposalId: string | undefined): Promise<boolean> {
+  if (!proposalId) return false;
+  const { data, error } = await db.from("proposal_views").select("id").eq("proposal_id", proposalId).limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
+const REPLIES = ["call", "text", "email", "note"] as const;
+
+/** The one page for a business: where they stand, what to do next, everything said and everything on file (Stage 70). */
+export default async function BusinessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaffPage();
   const { id } = await params;
+  const words = await listParams(searchParams);
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
+  const admin = createAdminClient();
   const overview = await getOrganizationOverview(supabase, id);
   if (!overview) notFound();
   const { org } = overview;
   const owner = (await getViewer()).profile?.role === "verus_admin";
 
-  const [records, contacts, logins, source, newestLead, assessments, meetings, proposals, schedule, packages, projects, tasks, tickets, subscriptions, stripeSubs, timeline, settings, orgPreview, money] = await Promise.all([
+  const [business, records, contacts, logins, source, assessments, meetings, proposals, schedule, packages, projects, tasks, tickets, subscriptions, stripeSubs, orgPreview, money, calls, notes, events, thread] = await Promise.all([
+    getBusiness(supabase, id),
     listRecordsOf(supabase, id),
     listContacts(supabase, id),
-    listLogins(createAdminClient(), id),
+    listLogins(admin, id),
     getLeadSource(supabase, { orgId: id }),
-    supabase.from("leads").select("id").eq("org_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    listAssessments(supabase, { orgId: id }),
-    listMeetings(supabase, { orgId: id }),
-    listProposals(supabase, { orgId: id }),
+    listAssessments(supabase, { orgId: id }).then((p) => p.rows),
+    listMeetings(supabase, { orgId: id }).then((p) => p.rows),
+    listProposals(supabase, { orgId: id }).then((p) => p.rows),
     listPayments(supabase, { orgId: id }),
-    listBuildPackages(supabase, { orgId: id }),
-    listProjects(supabase, { orgId: id }),
-    listTasks(supabase, { orgId: id }),
-    listTickets(supabase, { orgId: id }),
+    listBuildPackages(supabase, { orgId: id }).then((p) => p.rows),
+    listProjects(supabase, { orgId: id }).then((p) => p.rows),
+    listTasks(supabase, { orgId: id }).then((p) => p.rows),
+    listTickets(supabase, { orgId: id }).then((p) => p.rows),
     listSubscriptionsForOrg(supabase, id),
     listStripeSubscriptionsForOrg(supabase, id),
-    listTimeline(supabase, id),
-    getAutomationSettings(supabase),
-    getOrganizationDeletePreview(createAdminClient(), id),
+    getOrganizationDeletePreview(admin, id),
     owner ? received(id) : null,
+    listCallsOf(supabase, id),
+    notesOf(supabase, id),
+    listEvents(admin, id, owner, pageNumber(words.events)),
+    getThreadRow(supabase, id),
   ]);
-  if (newestLead.error) throw newestLead.error;
 
-  const [threads, assistantName] = await Promise.all([listThreads(supabase, id).catch(() => null), getAssistantSettings(createAdminClient()).then((s) => s.name, () => "Assistant")]);
   const record = mainRecord(records);
-  const [lead, proposalState, history, recordPreview] = await Promise.all([
-    newestLead.data ? getLead(supabase, newestLead.data.id as string) : null,
+  const [lead, plans, proposalState, recordPreview, shownCalls] = await Promise.all([
+    business?.lead_id ? getLead(supabase, business.lead_id) : null,
+    business?.lead_id ? getLeadPlans(supabase, business.lead_id) : [],
     record ? getDealProposalState(supabase, record.id) : null,
-    Promise.all(records.map((r) => listStageHistory(supabase, r.id))).then((all) => all.flat().sort((a, b) => b.changed_at.localeCompare(a.changed_at))),
     record ? getOpportunityDeletePreview(supabase, record.id) : null,
+    callsIn(supabase, events.rows),
   ]);
+  const [opened, firstSteps] = await Promise.all([wasOpened(supabase, proposalState?.latest?.id), plans[0] && !plans.some((p) => p.enrollment) ? listSteps(supabase, [plans[0].plan.id]) : []]);
 
   const review = lead?.reviewReason ? { reason: lead.reviewReason, at: lead.createdAt } : null;
   const status = record ? ((await listStatusReasons(supabase, [record], new Map(review ? [[record.id, review]] : []))).get(record.id) ?? null) : null;
-  const disqualified = record ? isDisqualified(record) : false;
-  const lost = record?.stage === "lost";
-  /** Nothing new is started for a business that is Lost, Disqualified or not reviewed yet. */
-  const open = !lost && !review;
+  const place = business?.place ?? "open";
+  /** Nothing new is started for a business that is Lost, not a fit or not reviewed yet. */
+  const open = place !== "lost" && place !== "not_a_fit" && !review;
   const contact = contacts.find((c) => c.is_primary) ?? contacts[0] ?? null;
+  const contactName = lead?.name ?? contact?.full_name ?? null;
   const phone = lead?.phone ?? contact?.phone ?? org.phone;
-  const email = lead?.email ?? contact?.email ?? null;
+  const email = lead?.email || contact?.email || null;
   const website = lead?.website ?? org.website;
-  const call = lead?.bookings.find((b) => b.status === "booked") ?? null;
+  const now = new Date().toISOString();
+  const today = ownerToday();
+  const upcoming = meetings.flatMap((m) => (!m.cancelled_at && m.scheduled_at && m.scheduled_at > now ? [{ id: m.id, scheduled_at: m.scheduled_at }] : [])).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))[0] ?? null;
   const step = nextStep({
-    orgId: id, stage: record?.stage ?? null, opportunityId: record?.id ?? null, disqualified, automatic: status?.automatic ?? false, needsReview: Boolean(review), activeClient: org.type === "active_client",
-    phone, email, meetingId: call?.meetingId ?? meetings.find((m) => m.meeting_type === "discovery_call" && !m.cancelled_at)?.id ?? null, proposal: proposalState?.latest ?? null, assessmentReady: proposalState?.ready ?? false, packageId: packages[0]?.id ?? null,
+    orgId: id, step: business?.step ?? null, place, automatic: status?.automatic ?? false, call: upcoming ? { meetingId: upcoming.id, at: upcoming.scheduled_at } : null, callHeld: record?.stage === "call_held",
+    waiting: thread?.needs_reply ?? false, proposal: proposalState?.latest ? { ...proposalState.latest, viewed: opened } : null, assessmentReady: proposalState?.ready ?? false, paymentLate: schedule.some((p) => !p.paid_on && p.due_date !== null && p.due_date < today), packageId: packages[0]?.id ?? null,
   });
-  const automatic = lead ? nextAction(lead, settings, new Date().getTime()) : null;
-  const canDisqualify = open && record?.stage !== "client" && org.type === "prospect" && !org.is_demo;
+  const canDisqualify = open && business?.step !== null && (business?.step ?? 0) < 5 && org.type === "prospect" && !org.is_demo;
   const canPropose = open && record && proposalState?.ready && (!proposalState.latest || proposalState.latest.status === "declined");
+  const role = roleLabel(lead?.role ?? org.business_role);
+  const team = teamSizeLabel(lead?.teamSize ?? org.team_size);
+  const kind = (lead ? businessTypeLabel(lead.businessType, lead.businessTypeOther) : null) ?? org.industry;
+  const start = REPLIES.find((r) => r === words.reply);
+  const path = businessUrl(id);
 
   const free = assessments.find((a) => a.assessment_type === "quick_scan" && a.status === "completed") ?? null;
   const full = assessments.filter((a) => a.assessment_type === "full");
@@ -179,13 +212,13 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
       <header className="flex flex-col gap-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <Link href="/organizations" className="back-link">
-              ← Organizations
+            <Link href={org.type === "active_client" ? "/clients" : "/crm-pipeline"} className="back-link">
+              {org.type === "active_client" ? "← All clients" : "← Pipeline"}
             </Link>
             <h1 className="page-title break-words">{org.name}</h1>
+            <p className="mt-1 text-[15px] text-[var(--muted)]">{[contactName, role, team && /^(Just|More)/.test(team) ? team : team && `${team} people`, kind].filter(Boolean).join(", ") || "No contact on file yet"}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              {record ? <Badge tone={STAGE_TONE[record.stage]}>{STAGE_LABELS[record.stage]}</Badge> : <Badge tone={org.type === "active_client" ? "green" : "neutral"}>{org.type === "active_client" ? "Client" : ORG_TYPE_LABELS[org.type]}</Badge>}
-              {status && (!record || status.label !== STAGE_LABELS[record.stage]) ? <Badge tone={status.tone}>{status.label}</Badge> : null}
+              {org.type === "active_client" && place === "open" ? <Badge tone="green">Client</Badge> : business?.step ? <Badge tone={PLACE_TONE[place]}>{PLACE_LABELS[place]}</Badge> : <Badge>{ORG_TYPE_LABELS[org.type]}</Badge>}
               {org.status === "inactive" ? <Badge>Inactive</Badge> : null}
               {org.is_demo ? <Badge tone="yellow">Demo</Badge> : null}
             </div>
@@ -193,85 +226,133 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <LinkButton href={`/organizations/${id}/edit`}>Edit business</LinkButton>
-            {record ? <LinkButton href={`/crm-pipeline/${record.id}/edit`}>Change stage or details</LinkButton> : null}
+            {record ? <LinkButton href={`/crm-pipeline/${record.id}/edit`}>Edit pipeline details</LinkButton> : null}
           </div>
         </div>
-        <Card>
-          <Facts
-            wide
-            items={[
-              ["Source", lead?.source ?? record?.source ?? org.source],
-              ["Role", roleLabel(lead?.role ?? org.business_role) ?? "Not asked"],
-              ["Team size", teamSizeLabel(lead?.teamSize ?? org.team_size) ?? (lead?.role === "none" ? "No business" : "Not asked")],
-              ["Business type", (lead ? businessTypeLabel(lead.businessType, lead.businessTypeOther) : null) ?? org.industry ?? (lead?.role === "none" ? "No business" : "Not asked")],
-              ["Website", website ? <Website key="w" value={website} /> : "Not given"],
-              ["Phone", phone ? <a key="p" href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-link">{phone}</a> : "Not given"],
-              ["Email", email ? <a key="e" href={`mailto:${email}`} className="text-link break-all">{email}</a> : "Not given"],
-              ["Contact", lead?.name ?? contact?.full_name],
-            ]}
-          />
-        </Card>
-        <OrganizationTabs />
+        <StepBar step={business?.step ?? 0} opportunityId={place === "not_a_fit" || review ? null : (record?.id ?? null)} />
+        <CloseMeter step={business?.step ?? 0} />
       </header>
 
-      <Section id="next" title="What to do next">
+      <Section id="next" title="Next step">
         {review && lead ? <ReviewPanel leadId={lead.id} reason={review.reason} /> : null}
         <Card className="flex flex-col gap-4 border-[color-mix(in_srgb,var(--mark)_45%,transparent)]!">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="max-w-[60ch] text-[17px] leading-snug text-[var(--text)]">{step.line}</p>
-            <div className="flex flex-wrap items-start gap-2">
-              {step.button.kind === "link" ? (
-                step.button.href.startsWith("/") ? <LinkButton href={step.button.href} variant="primary">{step.button.label}</LinkButton> : <a href={step.button.href} className={buttonClassName({ variant: "primary" })}>{step.button.label}</a>
-              ) : null}
-              {step.button.kind === "restore" && record ? <RequalifyButton opportunityId={record.id} automatic={status?.automatic ?? false} /> : null}
-              {step.button.kind === "proposal" && record ? <GenerateProposalButton opportunityId={record.id} label="Create proposal" /> : null}
-              {canDisqualify ? <DisqualifyButton target={{ orgId: id }} /> : null}
-            </div>
+          <p className="max-w-[70ch] text-[17px] leading-snug text-[var(--text)]">{step.line}</p>
+          <div className="flex flex-wrap items-start gap-2">
+            {step.button?.kind === "link" ? <LinkButton href={step.button.href} variant="primary">{step.button.label}</LinkButton> : null}
+            {step.button?.kind === "restore" && record ? <RequalifyButton opportunityId={record.id} automatic={status?.automatic ?? false} /> : null}
+            {step.button?.kind === "proposal" && record ? <GenerateProposalButton opportunityId={record.id} label="Create proposal" /> : null}
+            {open ? (
+              <>
+                <LinkButton href={`${path}?reply=call#reply`}>Call</LinkButton>
+                <LinkButton href={`${path}?reply=text#reply`}>Text</LinkButton>
+                <LinkButton href={`${path}?reply=email#reply`}>Email</LinkButton>
+                {upcoming ? null : lead && email ? <BookForThem leadId={lead.id} email={email} /> : <LinkButton href={`/meetings/new?org_id=${id}`}>Book the call for them</LinkButton>}
+              </>
+            ) : null}
           </div>
+          {upcoming ? <Quiet>Their next call: <LocalTime value={upcoming.scheduled_at} /></Quiet> : null}
           {record?.next_action ? <p className="text-[14px] text-[var(--text)]">Your reminder: {record.next_action}{record.next_action_date ? `, ${formatDate(record.next_action_date)}` : ""}</p> : null}
-          {automatic && open ? <Quiet>COMPASS does next on its own: {automatic.label}{automatic.at ? <>, <LocalTime value={automatic.at} /></> : null}</Quiet> : null}
+          {canDisqualify ? <DisqualifyButton target={{ orgId: id }} asLink /> : null}
         </Card>
       </Section>
 
-      <Section id="contacts" title="Contact people">
+      <Section id="follow-up" title="Follow-up plan for this lead" actions={<LinkButton href="/marketing/follow-ups">All plans</LinkButton>}>
+        <Card className="flex flex-col gap-6">
+          {!lead ? (
+            <Quiet>They didn&apos;t come in through a form, so no plan runs for them. Call, text or email them yourself with the buttons above.</Quiet>
+          ) : !business?.consent_at ? (
+            <p className="text-[14.5px] text-[var(--text)]">No automatic contact. They came in without ticking the agreement to hear from us, so COMPASS sends them nothing by itself. Use the Call, Text and Email buttons above.</p>
+          ) : plans.some((p) => p.enrollment) ? (
+            plans.map((p) => <LeadPlan key={p.plan.id} p={p} />)
+          ) : !open || (business?.step ?? 0) >= 5 ? (
+            <Quiet>No plan is running for them.</Quiet>
+          ) : (
+            <>
+              <p className="text-[14.5px] text-[var(--text)]">{plans[0]?.plan.on_at ? "They aren't on a plan. A plan is for leads who haven't replied or booked yet." : `"${plans[0]?.plan.name}" is paused, so nothing goes out. Once you turn it on, these are the steps.`}</p>
+              <ol className="flex flex-col divide-y divide-[var(--hairline)]">
+                {firstSteps.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[14.5px]">
+                    <span className="min-w-0 flex-1 basis-64 text-[var(--text)]"><span className="font-semibold">Day {s.day}, {KIND_LABELS[s.kind].toLowerCase()}.</span> {s.brief}</span>
+                    <Badge>{plans[0]?.plan.on_at ? "Not for them" : "Plan is off"}</Badge>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </Card>
+      </Section>
+
+      <Section id="conversation" title="Conversation" actions={<LinkButton href={`/conversations?view=all&open=${id}`}>Open in Conversations</LinkButton>}>
+        <Card>
+          <ThreadView db={supabase} thread={readKey(id)!} them={contactName ?? org.name} page={pageNumber(words.older)} path={path} params={{ events: words.events }} pageWord="older" hash="#conversation" start={start} />
+        </Card>
+      </Section>
+
+      <Section id="timeline" title="What has happened">
+        <Card>
+          <Timeline paged={events} calls={shownCalls} them={contactName ?? org.name} path={path} params={{ older: words.older }} />
+        </Card>
+      </Section>
+
+      <Section id="about" title="About this business">
+        <Card>
+          <Facts
+            items={[
+              ["Contact", contactName],
+              ["Role", role ?? "Not asked"],
+              ["Phone", phone ? <a key="p" href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-link">{phone}</a> : "Not given"],
+              ["Email", email ? <a key="e" href={`mailto:${email}`} className="text-link break-all">{email}</a> : "Not given"],
+              ["Website", website ? <Website key="w" value={website} /> : "Not given"],
+              ["Business type", kind ?? (lead?.role === "none" ? "No business" : "Not asked")],
+              ["Team size", team ?? (lead?.role === "none" ? "No business" : "Not asked")],
+              ["Where they came from", business?.source],
+              ["Kind of record", ORG_TYPE_LABELS[org.type]],
+              ["Looked after by", overview.ownerName],
+              ["Referred by", overview.referredByName],
+              ["Address", org.primary_address],
+              ["Locations", formatNumber(org.location_count)],
+              ["Employees", formatNumber(org.employee_count_estimate)],
+              ["Yearly revenue", revenueRange(org.notes) ?? formatCurrency(org.annual_revenue_estimate)],
+              ["Expected value", formatCurrency(record?.expected_value ?? null)],
+              ["Client health", overview.healthStatus ? HEALTH_LABELS[overview.healthStatus] : "Not scored yet"],
+              ["Added", formatDate(org.created_at)],
+            ]}
+          />
+        </Card>
+        {source ? <LeadSourceCard lead={source} /> : null}
+        {lead ? <RepeatForms lead={lead} /> : null}
         <ContactsPanel orgId={id} contacts={contacts} canEdit />
         <details open={logins.length > 0}>
-          <summary className="focus-ring min-h-11 cursor-pointer rounded-[8px] py-2.5 text-[14px] font-semibold text-[var(--text)]">Client logins ({logins.length})</summary>
+          <summary className="focus-ring flex min-h-11 cursor-pointer items-center rounded-[8px] text-[14px] font-semibold text-[var(--text)]">Client logins ({logins.length})</summary>
           <div className="pt-3"><LoginsPanel orgId={id} logins={logins} /></div>
         </details>
       </Section>
 
-      <Section id="assessment" title="Free assessment">
-        {free ? <CallPrepCard supabase={supabase} assessmentId={free.id} /> : <Quiet>Not finished.</Quiet>}
+      <Section id="assessment" title="Assessment" actions={open ? <LinkButton href={`/business-assessments/new?org_id=${id}`}>Start a full assessment</LinkButton> : null}>
+        {free ? <CallPrepCard supabase={supabase} assessmentId={free.id} /> : null}
+        {full.length ? <AssessmentListTable rows={full} showOrgColumn={false} /> : null}
+        {!free && !full.length ? <Quiet>Their score, weakest areas and answers will appear here once they finish the free assessment.</Quiet> : null}
       </Section>
 
-      <Section id="full-assessment" title="Full Business Assessment" actions={open ? <LinkButton href={`/business-assessments/new?org_id=${id}`}>Start an assessment</LinkButton> : null}>
-        {full.length ? <AssessmentListTable rows={full} showOrgColumn={false} /> : <Quiet>None yet.</Quiet>}
-      </Section>
-
-      <Section id="calls" title="Calls and meetings" actions={open ? <LinkButton href={`/meetings/new?org_id=${id}`}>Schedule a meeting</LinkButton> : null}>
-        {call ? <p className="text-[14px] text-[var(--text)]">Booked call: <LocalTime value={call.startsAt} />{call.missedAt ? " (no-show)" : call.heldAt ? " (held)" : ""}</p> : null}
-        {meetings.length ? <MeetingListTable rows={meetings} showOrgColumn={false} /> : <Quiet>None yet.</Quiet>}
-      </Section>
-
-      <Section id="conversations" title="Conversations">
-        {threads === null ? <Quiet>These couldn&apos;t be loaded. Reload the page.</Quiet> : null}
-        {threads?.map((t) => (
-          <Card key={t.conversation.id}>
-            <Thread thread={t} assistant={assistantName} />
+      <Section id="calls" title="Calls" actions={open ? <LinkButton href={`/meetings/new?org_id=${id}`}>Schedule a call</LinkButton> : null}>
+        {calls.map((c) => (
+          <Card key={c.id} className="flex flex-col gap-2">
+            <p className="text-[13px] text-[var(--muted)]"><LocalTime value={c.started_at} /></p>
+            <CallDetails call={c} />
           </Card>
         ))}
-        {threads?.length === 0 ? <Quiet>None yet.</Quiet> : null}
+        {meetings.length ? <MeetingListTable rows={meetings} showOrgColumn={false} /> : null}
+        {!calls.length && !meetings.length ? <Quiet>Booked calls, phone calls and their recordings will appear here.</Quiet> : null}
       </Section>
 
-      <Section id="proposals" title="Proposals" actions={canPropose && step.button.kind !== "proposal" ? <GenerateProposalButton opportunityId={record.id} label="Create proposal" variant="secondary" /> : null}>
-        {proposals.length ? <ProposalListTable rows={proposals} /> : <Quiet>None yet.{open && record && !proposalState?.ready ? " One can be written once they finish an assessment." : ""}</Quiet>}
+      <Section id="proposal" title="Proposal" actions={canPropose && step.button?.kind !== "proposal" ? <GenerateProposalButton opportunityId={record.id} label="Create proposal" variant="secondary" /> : null}>
+        {proposals.length ? <ProposalListTable rows={proposals} /> : <Quiet>Their proposal will appear here. It can be written once they finish an assessment.</Quiet>}
       </Section>
 
-      <Section id="payments" title="Payment schedule and payments" actions={owner ? <LinkButton href="/finance/clients">Open Finance</LinkButton> : null}>
+      <Section id="payments" title="Payments" actions={owner ? <LinkButton href="/finance/clients">Open Finance</LinkButton> : null}>
         <Card className="flex flex-col gap-2">
           <h3 className="text-[15px] font-semibold text-[var(--text)]">Build payment schedule</h3>
-          {schedule.length ? <PaymentSchedule payments={schedule} staff /> : <Quiet>No schedule. It is made when they accept a proposal.</Quiet>}
+          {schedule.length ? <PaymentSchedule payments={schedule} staff /> : <Quiet>Their payments will appear here once they accept a proposal.</Quiet>}
         </Card>
         {owner ? (
           <Card className="flex flex-col gap-2">
@@ -297,7 +378,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
 
       <Section
         id="build"
-        title="Build and projects"
+        title="Build"
         actions={
           open ? (
             <>
@@ -316,12 +397,12 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
         ) : null}
         {projects.length ? <ProjectListTable rows={projects} showOrgColumn={false} /> : null}
         {tasks.length ? <TaskListTable rows={tasks} showOrgColumn={false} /> : null}
-        {!packages.length && !projects.length && !tasks.length ? <Quiet>No build, projects or tasks yet.</Quiet> : null}
+        {!packages.length && !projects.length && !tasks.length ? <Quiet>Their build, projects and tasks will appear here once they sign.</Quiet> : null}
       </Section>
 
       <Section
         id="support"
-        title="Support and subscription"
+        title="Support"
         actions={
           open ? (
             <>
@@ -333,65 +414,26 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
       >
         <BusinessSubscriptions stripeSubs={stripeSubs} subscriptions={subscriptions} />
         {tickets.length ? <TicketListTable rows={tickets} showOrgColumn={false} /> : null}
-        {!stripeSubs.length && !subscriptions.length ? <Quiet>No subscription.</Quiet> : null}
+        {!stripeSubs.length && !subscriptions.length ? <Quiet>Their subscription will appear here once it starts.</Quiet> : null}
         {!tickets.length ? <Quiet>No support tickets.</Quiet> : null}
       </Section>
 
-      <Section id="history" title="Notes and full history">
+      <Section id="notes" title="Notes" actions={<LinkButton href={`${path}?reply=note#reply`}>Add a note</LinkButton>}>
         <Card className="flex flex-col gap-5">
-          {([["Notes", org.notes], ["Pain points", record?.pain_points], ["Business goals", record?.business_goals], ["Pipeline notes", record?.notes]] as const).filter(([label, text]) => text || label === "Notes").map(([label, text]) => (
+          {([["About the business", org.notes], ["What hurts", record?.pain_points], ["What they want", record?.business_goals], ["Pipeline notes", record?.notes]] as const).filter(([, text]) => text).map(([label, text]) => (
             <div key={label}>
               <h3 className="section-label">{label}</h3>
-              <p className="mt-1 max-w-[90ch] whitespace-pre-wrap break-words text-[14px] text-[var(--text)]">{text || "No notes yet."}</p>
+              <p className="mt-1 max-w-[90ch] whitespace-pre-wrap break-words text-[14px] text-[var(--text)]">{text}</p>
             </div>
           ))}
+          {[...notes.map((n) => ({ id: n.id, at: n.occurred_at, label: "Note", text: n.body })), ...calls.flatMap((c) => (c.breakdown || c.notes ? [{ id: c.id, at: c.started_at, label: "Phone call", text: [c.breakdown, c.notes].filter(Boolean).join("\n\n") }] : []))].sort((a, b) => b.at.localeCompare(a.at)).map((n) => (
+            <div key={n.id}>
+              <h3 className="section-label">{n.label}, <LocalTime value={n.at} /></h3>
+              <p className="mt-1 max-w-[90ch] whitespace-pre-wrap break-words text-[14px] text-[var(--text)]">{n.text}</p>
+            </div>
+          ))}
+          {!org.notes && !record?.pain_points && !record?.business_goals && !record?.notes && !notes.length && !calls.some((c) => c.breakdown || c.notes) ? <Quiet>Your notes and what was said on calls will appear here.</Quiet> : null}
         </Card>
-        <Card>
-          <Facts
-            items={[
-              ["Type", ORG_TYPE_LABELS[org.type]],
-              ["Looked after by", overview.ownerName],
-              ["Referred by", overview.referredByName],
-              ["Address", org.primary_address],
-              ["Locations", formatNumber(org.location_count)],
-              ["Employees", formatNumber(org.employee_count_estimate)],
-              ["Yearly revenue", revenueRange(org.notes) ?? formatCurrency(org.annual_revenue_estimate)],
-              ["Expected value", formatCurrency(record?.expected_value ?? null)],
-              ["Probability", record && record.probability !== null ? `${record.probability}%` : null],
-              ["Client health", overview.healthStatus ? HEALTH_LABELS[overview.healthStatus] : "Not scored yet"],
-              ["Added", formatDate(org.created_at)],
-              ["Last changed", formatDate(org.updated_at)],
-            ]}
-          />
-        </Card>
-        {source ? <LeadSourceCard lead={source} /> : null}
-        {lead ? <RepeatForms lead={lead} /> : null}
-        <Card className="flex flex-col gap-2">
-          <h3 className="section-label">Stage history</h3>
-          {history.length ? (
-            <ul className="flex flex-col divide-y divide-[var(--hairline)]">
-              {history.map((h) => (
-                <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-2">
-                      {h.from_stage ? <Badge tone={STAGE_TONE[h.from_stage]}>{STAGE_LABELS[h.from_stage]}</Badge> : <Badge>Added</Badge>}
-                      <span className="text-[var(--muted)]">→</span>
-                      <Badge tone={STAGE_TONE[h.to_stage]}>{STAGE_LABELS[h.to_stage]}</Badge>
-                    </span>
-                    {h.reason ? <span className="mt-1 block text-[13px] text-[var(--muted)]">{h.reason}</span> : null}
-                  </span>
-                  <span className="text-right text-[14px] text-[var(--text)]">
-                    <LocalTime value={h.changed_at} />
-                    <span className="block text-[13px] text-[var(--muted)]">{h.changedByName ?? (h.automatic === false ? "By hand" : "Automatic")}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Quiet>No stage changes yet.</Quiet>
-          )}
-        </Card>
-        <CommunicationTimeline entries={timeline} />
       </Section>
 
       <div>
@@ -403,7 +445,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
             redirectUrl="/crm-pipeline"
           />
         ) : null}
-        <DangerZone itemLabel="this business" confirmMessage={deleteMessage} deleteUrl={`/api/organizations/${id}`} redirectUrl="/organizations" />
+        <DangerZone itemLabel="this business" confirmMessage={deleteMessage} deleteUrl={`/api/organizations/${id}`} redirectUrl="/clients" />
       </div>
     </>
   );

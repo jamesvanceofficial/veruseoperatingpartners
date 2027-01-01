@@ -79,11 +79,11 @@ export async function findCompany(admin: SupabaseClient, f: Fields): Promise<str
   const exact = (v: string) => v.trim().replace(/[\\%_]/g, "\\$&");
   let ids: string[];
   if (f.email) {
-    const { data, error } = await admin.from("contacts").select("org_id").ilike("email", exact(f.email)).limit(50);
+    const { data, error } = await admin.from("contacts").select("org_id").ilike("email", exact(f.email));
     if (error) throw error;
     ids = (data ?? []).map((r) => r.org_id as string);
   } else if (f.company) {
-    const { data, error } = await admin.from("organizations").select("id").ilike("name", exact(f.company)).limit(50);
+    const { data, error } = await admin.from("organizations").select("id").ilike("name", exact(f.company));
     if (error) throw error;
     ids = (data ?? []).map((r) => r.id as string);
   } else throw new RecordError("Send the company's ID, a contact's email, or the company's name.");

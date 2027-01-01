@@ -1,3 +1,4 @@
+import { mapPage, readPage, searchWords, type Paged } from "@/shared/paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { ownerToday, ownerZone } from "@/shared/ownerTime";
@@ -207,18 +208,19 @@ async function attachOrgNames(supabase: SupabaseClient, orgIds: string[]): Promi
   return new Map((data ?? []).map((o) => [o.id as string, o.name as string]));
 }
 
-export async function listProposals(supabase: SupabaseClient, filters: { orgId?: string; status?: ProposalStatus } = {}): Promise<ProposalListRow[]> {
-  let query = supabase.from("proposals").select("id, org_id, status, build_tier, build_price, proposal_date, sent_at").order("created_at", { ascending: false });
+export async function listProposals(supabase: SupabaseClient, filters: { orgId?: string; status?: string; q?: string; page?: number } = {}): Promise<Paged<ProposalListRow>> {
+  const words = searchWords(filters.q);
+  const found = await readPage<Record<string, unknown> & { build_tier: ProposalListRow["buildTier"] }>(() => {
+  let query = supabase.from("proposals").select("id, org_id, status, build_tier, build_price, proposal_date, sent_at", { count: "exact" }).order("created_at", { ascending: false }).order("id");
+  if (words) query = query.ilike("list_search", `%${words}%`);
   if (filters.orgId) query = query.eq("org_id", filters.orgId);
   if (filters.status) query = query.eq("status", filters.status);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = data ?? [];
-  if (rows.length === 0) return [];
+  return query;
+  }, filters.page);
+  const rows = found.rows;
 
   const orgNameMap = await attachOrgNames(supabase, rows.map((r) => r.org_id as string));
-  return rows.map((r) => ({
+  return mapPage(found, rows.map((r) => ({
     id: r.id as string,
     orgId: r.org_id as string,
     orgName: orgNameMap.get(r.org_id as string) ?? "Unknown organization",
@@ -227,7 +229,7 @@ export async function listProposals(supabase: SupabaseClient, filters: { orgId?:
     buildPrice: r.build_price as number | null,
     proposalDate: r.proposal_date as string,
     sentAt: r.sent_at as string | null,
-  }));
+  })));
 }
 
 export async function getProposalDetail(supabase: SupabaseClient, id: string): Promise<ProposalDetail | null> {
@@ -512,4 +514,12 @@ export async function getProposalDeletePreview(supabase: SupabaseClient, id: str
 export async function deleteProposal(admin: SupabaseClient, id: string): Promise<void> {
   const { error } = await admin.from("proposals").delete().eq("id", id);
   if (error) throw error;
+}
+
+/** They opened it (Stage 70). One row an hour is enough to see that they came back. */
+export async function recordView(admin: SupabaseClient, proposalId: string): Promise<void> {
+  const hour = new Date(Date.now() - 60 * 60_000).toISOString();
+  const { data, error } = await admin.from("proposal_views").select("id").eq("proposal_id", proposalId).gte("viewed_at", hour).limit(1);
+  const saved = error || data.length ? { error } : await admin.from("proposal_views").insert({ proposal_id: proposalId });
+  if (saved.error) console.error("[proposals] view not recorded:", saved.error.message);
 }

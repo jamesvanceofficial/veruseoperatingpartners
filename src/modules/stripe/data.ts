@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readPage, type Paged } from "@/shared/paging";
 import { MRR_STATUSES } from "./config";
 import { monthStartOf, splitMonthly, type SyncedItem } from "./compute";
 import { computeServicesBreakdown, type CompassServiceLine, type ServicesBreakdown, type StripeServiceLine, type SuspectedDuplicate } from "./services";
@@ -70,11 +71,15 @@ export async function listStripeSubscriptionsForOrg(supabase: SupabaseClient, or
   return (data ?? []).map(normalize);
 }
 
-export async function getRecentSyncRuns(supabase: SupabaseClient, limit = 10): Promise<StripeSyncRun[]> {
-  const { data, error } = await supabase.from("stripe_sync_runs").select("*").order("started_at", { ascending: false }).limit(limit);
+/** The last run. Every run, a page at a time: listSyncRuns. */
+export async function getRecentSyncRuns(supabase: SupabaseClient): Promise<StripeSyncRun[]> {
+  const { data, error } = await supabase.from("stripe_sync_runs").select("*").order("started_at", { ascending: false }).limit(1);
   if (error) throw error;
   return (data ?? []) as StripeSyncRun[];
 }
+
+export const listSyncRuns = (supabase: SupabaseClient, page: number): Promise<Paged<StripeSyncRun>> =>
+  readPage<StripeSyncRun>(() => supabase.from("stripe_sync_runs").select("*", { count: "exact" }).order("started_at", { ascending: false }).order("id"), page);
 
 export function isCountedForMrr(row: Pick<StripeSubscriptionRow, "status">): boolean {
   return MRR_STATUSES.has(row.status);
@@ -200,7 +205,7 @@ export type StripeDashboardMetrics = {
 export async function getStripeDashboardMetrics(supabase: SupabaseClient, now = new Date()): Promise<StripeDashboardMetrics> {
   const [rows, runs, lastOk] = await Promise.all([
     listStripeSubscriptions(supabase),
-    getRecentSyncRuns(supabase, 1),
+    getRecentSyncRuns(supabase),
     supabase.from("stripe_sync_runs").select("finished_at").eq("status", "success").order("finished_at", { ascending: false }).limit(1),
   ]);
   if (lastOk.error) throw lastOk.error;

@@ -72,7 +72,7 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
 
       {lost && (proposal.status === "draft" || proposal.status === "sent") ? (
         <Card className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[14px] text-[var(--text)]">This business is Lost or disqualified, so the proposal can&apos;t be sent. Bring it back on its page first.</p>
+          <p className="text-[14px] text-[var(--text)]">This business is Lost or not a fit, so the proposal can&apos;t be sent. Bring it back on its page first.</p>
           <LinkButton href={`/organizations/${proposal.org_id}`}>Open the business</LinkButton>
         </Card>
       ) : null}

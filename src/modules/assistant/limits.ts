@@ -10,7 +10,7 @@ export type Today = { cost: number; messages: number };
 
 export async function spentToday(admin: SupabaseClient, now = new Date()): Promise<Today> {
   const { from } = dayBounds(ownerToday(now), ownerZone());
-  const [usage, messages] = await Promise.all([admin.from("assistant_usage").select("cost").gte("created_at", from).limit(10_000), admin.from("assistant_messages").select("id", { count: "exact", head: true }).eq("sender", "assistant").gte("created_at", from)]);
+  const [usage, messages] = await Promise.all([admin.from("assistant_usage").select("cost").gte("created_at", from), admin.from("assistant_messages").select("id", { count: "exact", head: true }).eq("sender", "assistant").gte("created_at", from)]);
   if (usage.error) throw usage.error;
   if (messages.error) throw messages.error;
   return { cost: (usage.data ?? []).reduce((n, u) => n + Number(u.cost), 0), messages: messages.count ?? 0 };
@@ -25,7 +25,7 @@ export async function capReached(admin: SupabaseClient, s: Pick<AssistantSetting
   return true;
 }
 
-export async function recordUse(admin: SupabaseClient, conversationId: string, model: string, u: Parameters<typeof costOf>[1]): Promise<void> {
+export async function recordUse(admin: SupabaseClient, conversationId: string | null, model: string, u: Parameters<typeof costOf>[1]): Promise<void> {
   const { error } = await admin.from("assistant_usage").insert({ conversation_id: conversationId, model, input_tokens: u.input_tokens, output_tokens: u.output_tokens, cache_write_tokens: u.cache_creation_input_tokens ?? 0, cache_read_tokens: u.cache_read_input_tokens ?? 0, cost: costOf(model, u) });
   if (error) throw error;
 }

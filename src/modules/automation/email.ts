@@ -163,7 +163,7 @@ export async function deliverEmail(admin: SupabaseClient, id: string): Promise<v
     if (!apiKey || !from) return await finish(admin, row, { status: "failed", error: "Email is not set up on the server", result: "Failed: email is not set up on the server" });
 
     const { payload } = row;
-    const replyTo = (/^(assistant|pickup)_/.test(row.kind) ? await replyAddress(admin) : null) ?? (await adminContact(admin)).email;
+    const replyTo = (/^(assistant|pickup|followup)_/.test(row.kind) ? await replyAddress(admin) : null) ?? (await adminContact(admin)).email;
     let failure: string | null = null;
     let providerId: string | null = null;
     try {
@@ -281,8 +281,7 @@ export async function listOpenEmails(admin: SupabaseClient): Promise<OpenEmail[]
     .in("status", ["queued", "sending", "failed"])
     .lt("attempts", MAX_ATTEMPTS)
     .or(`not_before.is.null,not_before.lte."${new Date().toISOString()}"`)
-    .order("created_at", { ascending: true })
-    .limit(200);
+    .order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []) as OpenEmail[];
 }

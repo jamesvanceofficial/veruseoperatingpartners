@@ -697,8 +697,8 @@ summary:focus-visible,
 }
 
 /* ===========================================================
-   COMPASS (.app): the signed-in screens. Buttons drop to 40px where
-   there is a mouse; on phones everything stays 44px.
+   COMPASS (.app): the signed-in screens. Every button and field is at
+   least 44px tall, with a mouse and on a phone (Stage 70).
    =========================================================== */
 .app {
   --page-max: 2200px;
@@ -719,7 +719,6 @@ summary:focus-visible,
 }
 @media (min-width: 1024px) {
   .app .btn {
-    min-height: 40px;
     padding: 0 18px;
   }
 }
@@ -741,7 +740,7 @@ summary:focus-visible,
 }
 .app .field-control,
 .auth .field-control {
-  min-height: 42px;
+  min-height: 44px;
 }
 @media (max-width: 1023px) {
   .app .field-control,
@@ -752,7 +751,7 @@ summary:focus-visible,
 }
 .back-link {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 44px;
   align-items: center;
   font-size: 14px;
   color: var(--muted);
@@ -818,6 +817,8 @@ summary:focus-visible,
 }
 .data-table-sort {
   display: inline-flex;
+  min-height: 44px;
+  margin-block: -12px;
   align-items: center;
   gap: 6px;
   font: inherit;

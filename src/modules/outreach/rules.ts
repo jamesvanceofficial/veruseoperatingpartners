@@ -66,7 +66,7 @@ export const REMOVED_LABELS = {
   duplicate: "Twice in this file",
   prospect: "Already a prospect",
   stopped: "On the stop list",
-  disqualified: "Disqualified before",
+  disqualified: "Marked as not a fit before",
   client: "Already a client",
   lead: "Already a lead",
   contact: "Already a contact",

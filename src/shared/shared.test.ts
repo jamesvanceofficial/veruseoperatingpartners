@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatDate, formatDateTime, fromDatetimeLocalValue, toDatetimeLocalValue } from "./format";
-import { activeKey, NAV_REGISTRY, navFor, NOT_BUILT_GROUP } from "./nav";
+import { activeKey, NAV_REGISTRY, navFor, NUMBERED_GROUPS } from "./nav";
 import { ownerToday, setOwnerZone, zoneName } from "./ownerTime";
 import { isBrokenRecordPath, isPublicPath } from "./publicPaths";
 import { sortRows } from "./ui/tableSort";
@@ -69,19 +69,30 @@ test("access: an impossible record id is not found", () => {
   for (const p of ["/projects", "/projects/new", "/subscriptions/stripe", "/projects/00000000-0000-4000-8000-000000000000"]) assert.ok(!isBrokenRecordPath(p), p);
 });
 
-test("menu: a client gets four entries, a login with no access gets none; empty sections sit last in one group", () => {
+test("menu: a client gets four entries, a login with no access gets none; staff get the five steps in order", () => {
   for (const role of ["client_owner", "client_user"]) assert.deepEqual(navFor(role).map((e) => e.label), ["Home", "Projects", "Meetings", "Support"]);
   assert.deepEqual(navFor(null), []);
   assert.deepEqual(navFor("verus_admin"), NAV_REGISTRY);
   assert.deepEqual(NAV_REGISTRY.filter((e) => !navFor("verus_staff").includes(e)).map((e) => e.key), ["finance", "finance-clients", "finance-costs", "assistant", "integrations"]);
-  const groups = NAV_REGISTRY.map((e) => e.group);
-  assert.ok(groups.slice(groups.indexOf(NOT_BUILT_GROUP)).every((g) => g === NOT_BUILT_GROUP));
+  const groups = new Map<string, string[]>();
+  for (const e of NAV_REGISTRY) groups.set(e.group, [...(groups.get(e.group) ?? []), e.label]);
+  assert.deepEqual([...groups], [
+    ["", ["Today"]],
+    ["Marketing", ["Overview", "Ads", "Outreach", "Follow-ups", "Funnels", "Traffic"]],
+    ["Acquisitions", ["Pipeline", "Conversations", "Assessments", "Proposals", "Calls"]],
+    ["Delivery", ["Builds", "Projects", "Tasks"]],
+    ["Clients", ["All clients", "Billing", "Support"]],
+    ["Finance", ["Overview", "Income by client", "Costs"]],
+    ["Setup", ["Settings", "Assistant", "Integrations"]],
+  ]);
+  assert.deepEqual([...groups.keys()].slice(1, 6), [...NUMBERED_GROUPS]);
 });
 
 test("menu: the longest match is the one marked", () => {
-  assert.equal(activeKey(NAV_REGISTRY, "/marketing/leads/1"), "marketing-leads");
+  assert.equal(activeKey(NAV_REGISTRY, "/marketing/outreach/1"), "marketing-outreach");
   assert.equal(activeKey(NAV_REGISTRY, "/marketing"), "marketing");
   assert.equal(activeKey(NAV_REGISTRY, "/projects/1/edit"), "projects");
+  assert.equal(activeKey(NAV_REGISTRY, "/organizations/1"), "pipeline", "a business page belongs to the pipeline");
   assert.equal(activeKey(NAV_REGISTRY, "/nowhere"), null);
 });
 
