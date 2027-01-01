@@ -1,8 +1,14 @@
+import { formatPhone } from "@/shared/phone";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isUuid } from "@/modules/automation/leads";
 import { LeadSourceCard } from "@/modules/automation/LeadSourceCard";
 import { getLeadSource } from "@/modules/automation/data";
+import { getSheet } from "@/modules/callScript/data";
+import { SHEET_FIELDS } from "@/modules/callScript/script";
+import { ScriptSection } from "@/modules/callScript/ui/ScriptSection";
+import { getNameFinder } from "@/modules/marketingOps/nameStore";
 import { listCallsOf } from "@/modules/calls/calls";
 import { CallDetails } from "@/modules/calls/ui/CallDetails";
 import { getLeadPlans, listSteps } from "@/modules/followups/data";
@@ -136,7 +142,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   const { org } = overview;
   const owner = (await getViewer()).profile?.role === "verus_admin";
 
-  const [business, records, contacts, logins, source, assessments, meetings, proposals, schedule, packages, projects, tasks, tickets, subscriptions, stripeSubs, orgPreview, money, calls, notes, events, thread] = await Promise.all([
+  const [business, records, contacts, logins, source, assessments, meetings, proposals, schedule, packages, projects, tasks, tickets, subscriptions, stripeSubs, orgPreview, money, calls, notes, events, thread, findName, sheet] = await Promise.all([
     getBusiness(supabase, id),
     listRecordsOf(supabase, id),
     listContacts(supabase, id),
@@ -158,6 +164,8 @@ export default async function BusinessPage({ params, searchParams }: { params: P
     notesOf(supabase, id),
     listEvents(admin, id, owner, pageNumber(words.events)),
     getThreadRow(supabase, id),
+    getNameFinder(supabase),
+    getSheet(supabase, id),
   ]);
 
   const record = mainRecord(records);
@@ -188,6 +196,8 @@ export default async function BusinessPage({ params, searchParams }: { params: P
     waiting: thread?.needs_reply ?? false, proposal: proposalState?.latest ? { ...proposalState.latest, viewed: opened } : null, assessmentReady: proposalState?.ready ?? false, paymentLate: schedule.some((p) => !p.paid_on && p.due_date !== null && p.due_date < today), packageId: packages[0]?.id ?? null,
   });
   const canDisqualify = open && business?.step !== null && (business?.step ?? 0) < 5 && org.type === "prospect" && !org.is_demo;
+  /** A script is for winning them; a client has signed already. */
+  const scripted = open && place === "open" && business?.step !== null && (business?.step ?? 0) < 5 && org.type !== "active_client";
   const canPropose = open && record && proposalState?.ready && (!proposalState.latest || proposalState.latest.status === "declined");
   const role = roleLabel(lead?.role ?? org.business_role);
   const team = teamSizeLabel(lead?.teamSize ?? org.team_size);
@@ -243,7 +253,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
             {step.button?.kind === "proposal" && record ? <GenerateProposalButton opportunityId={record.id} label="Create proposal" /> : null}
             {open ? (
               <>
-                <LinkButton href={`${path}?reply=call#reply`}>Call</LinkButton>
+                <LinkButton href={scripted ? "#script" : `${path}?reply=call#reply`}>Call</LinkButton>
                 <LinkButton href={`${path}?reply=text#reply`}>Text</LinkButton>
                 <LinkButton href={`${path}?reply=email#reply`}>Email</LinkButton>
                 {upcoming ? null : lead && email ? <BookForThem leadId={lead.id} email={email} /> : <LinkButton href={`/meetings/new?org_id=${id}`}>Book the call for them</LinkButton>}
@@ -255,6 +265,16 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           {canDisqualify ? <DisqualifyButton target={{ orgId: id }} asLink /> : null}
         </Card>
       </Section>
+
+      {scripted ? (
+        <Section id="script" title="Call script">
+          <Card>
+            <Suspense fallback={<Quiet>Getting their script ready.</Quiet>}>
+              <ScriptSection orgId={id} leadId={lead && email ? lead.id : null} upcoming={upcoming?.scheduled_at ?? null} />
+            </Suspense>
+          </Card>
+        </Section>
+      ) : null}
 
       <Section id="follow-up" title="Follow-up plan for this lead" actions={<LinkButton href="/marketing/follow-ups">All plans</LinkButton>}>
         <Card className="flex flex-col gap-6">
@@ -300,7 +320,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
             items={[
               ["Contact", contactName],
               ["Role", role ?? "Not asked"],
-              ["Phone", phone ? <a key="p" href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-link">{phone}</a> : "Not given"],
+              ["Phone", phone ? <a key="p" href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-link">{formatPhone(phone)}</a> : "Not given"],
               ["Email", email ? <a key="e" href={`mailto:${email}`} className="text-link break-all">{email}</a> : "Not given"],
               ["Website", website ? <Website key="w" value={website} /> : "Not given"],
               ["Business type", kind ?? (lead?.role === "none" ? "No business" : "Not asked")],
@@ -319,7 +339,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
             ]}
           />
         </Card>
-        {source ? <LeadSourceCard lead={source} /> : null}
+        {source ? <LeadSourceCard lead={source} find={findName} /> : null}
         {lead ? <RepeatForms lead={lead} /> : null}
         <ContactsPanel orgId={id} contacts={contacts} canEdit />
         <details open={logins.length > 0}>
@@ -426,13 +446,19 @@ export default async function BusinessPage({ params, searchParams }: { params: P
               <p className="mt-1 max-w-[90ch] whitespace-pre-wrap break-words text-[14px] text-[var(--text)]">{text}</p>
             </div>
           ))}
+          {SHEET_FIELDS.some((f) => sheet.sheet[f.key]) ? (
+            <div>
+              <h3 className="section-label">Written down during the call, <LocalTime value={sheet.savedAt} /></h3>
+              {SHEET_FIELDS.filter((f) => sheet.sheet[f.key]).map((f) => <p key={f.key} className="mt-1 max-w-[90ch] whitespace-pre-wrap break-words text-[14px] text-[var(--text)]">{f.label}: {sheet.sheet[f.key]}</p>)}
+            </div>
+          ) : null}
           {[...notes.map((n) => ({ id: n.id, at: n.occurred_at, label: "Note", text: n.body })), ...calls.flatMap((c) => (c.breakdown || c.notes ? [{ id: c.id, at: c.started_at, label: "Phone call", text: [c.breakdown, c.notes].filter(Boolean).join("\n\n") }] : []))].sort((a, b) => b.at.localeCompare(a.at)).map((n) => (
             <div key={n.id}>
               <h3 className="section-label">{n.label}, <LocalTime value={n.at} /></h3>
               <p className="mt-1 max-w-[90ch] whitespace-pre-wrap break-words text-[14px] text-[var(--text)]">{n.text}</p>
             </div>
           ))}
-          {!org.notes && !record?.pain_points && !record?.business_goals && !record?.notes && !notes.length && !calls.some((c) => c.breakdown || c.notes) ? <Quiet>Your notes and what was said on calls will appear here.</Quiet> : null}
+          {!org.notes && !record?.pain_points && !record?.business_goals && !record?.notes && !sheet.savedAt && !notes.length && !calls.some((c) => c.breakdown || c.notes) ? <Quiet>Your notes and what was said on calls will appear here.</Quiet> : null}
         </Card>
       </Section>
 

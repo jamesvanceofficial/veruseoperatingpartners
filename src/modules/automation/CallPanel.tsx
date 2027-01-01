@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/shared/phone";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/Button";
@@ -38,7 +39,7 @@ export function CallPanel({ meetingId, booking, outcome, cancelled, started }: {
     <Card className="flex flex-col gap-3">
       <p className="section-label">Booked Online</p>
       <p className="text-[14px] text-[var(--text)]">
-        {booking.visitor_name} · {booking.visitor_phone ?? "no phone given"} · {booking.visitor_email}
+        {booking.visitor_name} · {booking.visitor_phone ? formatPhone(booking.visitor_phone) : "no phone given"} · {booking.visitor_email}
       </p>
       <p className="text-[14px] text-[var(--muted)]">
         Their time: {formatCallTime(booking.starts_at, booking.visitor_time_zone)}. {status}

@@ -1,3 +1,4 @@
+import { formatPhone } from "@/shared/phone";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Badge } from "@/shared/ui/Badge";
 import { Card } from "@/shared/ui/Card";
@@ -10,7 +11,7 @@ import { listAnswers } from "../data";
 import type { MarketingLead, RepeatForm } from "../types";
 
 /** What a repeat form said, in one line. */
-const said = (f: RepeatForm) => [f.name, f.company, roleLabel(f.role), teamSizeLabel(f.teamSize), businessTypeLabel(f.businessType, f.businessTypeOther), f.website, f.email, f.phone].filter(Boolean).join(", ");
+const said = (f: RepeatForm) => [f.name, f.company, roleLabel(f.role), teamSizeLabel(f.teamSize), businessTypeLabel(f.businessType, f.businessTypeOther), f.website, f.email, f.phone && formatPhone(f.phone)].filter(Boolean).join(", ");
 
 /** The free assessment to read before the call: score, band, the three weakest areas, and every answer folded away. Staff only. */
 export async function CallPrepCard({ supabase, assessmentId }: { supabase: SupabaseClient; assessmentId: string }) {

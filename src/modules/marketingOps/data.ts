@@ -3,14 +3,15 @@
 import { listStatusReasons } from "@/modules/opportunities/data";
 import type { StatusReason } from "@/modules/opportunities/status";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { listAdNames } from "./nameStore";
 import type { MarketingLead, MarketingReport } from "./types";
 
 export type Range = { from: string | null; to: string };
 
 export async function getReport(supabase: SupabaseClient, range: Range, timeZone: string): Promise<MarketingReport> {
-  const { data, error } = await supabase.rpc("fn_marketing_report", { p_from: range.from, p_to: range.to, p_time_zone: timeZone });
+  const [{ data, error }, names] = await Promise.all([supabase.rpc("fn_marketing_report", { p_from: range.from, p_to: range.to, p_time_zone: timeZone }), listAdNames(supabase)]);
   if (error) throw error;
-  return data as MarketingReport;
+  return { ...(data as MarketingReport), names };
 }
 
 export async function listLeads(supabase: SupabaseClient, range: Range, timeZone: string): Promise<MarketingLead[]> {
@@ -25,7 +26,7 @@ export async function getLead(supabase: SupabaseClient, id: string): Promise<Mar
   return (data as MarketingLead[])[0] ?? null;
 }
 
-export type Answer = { number: number; question: string; answer: string };
+export type Answer = { number: number; question: string; answer: string; /** 0 to 3, or null when it doesn't apply. */ value: number | null };
 
 /** The free assessment's questions in the order they were asked, with the answer chosen. */
 export async function listAnswers(supabase: SupabaseClient, assessmentId: string): Promise<Answer[]> {
@@ -48,6 +49,7 @@ export async function listAnswers(supabase: SupabaseClient, assessmentId: string
       number: i + 1,
       question: r.question_text_snapshot,
       answer: r.is_not_applicable ? "Doesn't apply to their business" : (r.answer_options_snapshot?.find((o) => String(o.value) === String(r.answer_value))?.label ?? "Not recorded"),
+      value: r.is_not_applicable || r.answer_value === null ? null : Number(r.answer_value),
     }));
 }
 

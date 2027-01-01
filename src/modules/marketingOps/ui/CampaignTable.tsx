@@ -4,8 +4,11 @@ import Link from "next/link";
 import { Fragment, useState } from "react";
 import type { Counts } from "../attribution";
 import { money, per, percent, statusText } from "../format";
+import type { AdNameKind } from "../names";
+import { RenameAd } from "./RenameAd";
 
-export type Row = { key: string; name: string; status: string | null; thumbnail?: string | null; href?: string; counts: Counts; children?: Row[] };
+/** `code`: the number or tag behind the name, which renames it. `only`: the one ad of an ad set, named beside it. */
+export type Row = { key: string; kind?: AdNameKind; name: string; code?: string; unnamed?: boolean; only?: Row; status: string | null; thumbnail?: string | null; href?: string; counts: Counts; children?: Row[] };
 
 type Column = { key: string; label: string; meta?: boolean; value: (c: Counts) => number | null; show: (n: number | null, currency: string | null) => string };
 const count = (n: number | null) => (n === null ? "—" : new Intl.NumberFormat("en-US").format(n));
@@ -29,7 +32,7 @@ const COLUMNS: Column[] = [
 ];
 
 /** Campaigns, opening to ad sets and ads. Every column sorts, within each level. `unattributed` always closes the table, so the columns add up to the total. */
-export function CampaignTable({ rows, unattributed, total, currency, fromMeta, only }: { rows: Row[]; unattributed: Counts; total: Counts; currency: string | null; fromMeta: boolean; /** Just these columns, in this order. */ only?: string[] }) {
+export function CampaignTable({ rows, unattributed, total, currency, fromMeta, only, rename }: { rows: Row[]; unattributed: Counts; total: Counts; currency: string | null; fromMeta: boolean; /** Just these columns, in this order. */ only?: string[]; /** A Rename button on every row, not just where a name is missing. */ rename?: boolean }) {
   const columns = only ? only.flatMap((k) => COLUMNS.filter((c) => c.key === k)) : COLUMNS.filter((c) => fromMeta || !c.meta);
   const [open, setOpen] = useState<Set<string>>(() => new Set(rows.length === 1 ? [rows[0].key, ...(rows[0].children ?? []).map((r) => r.key)] : []));
   const [sort, setSort] = useState<{ key: string; down: boolean }>({ key: only ? only[0] : fromMeta ? "spend" : "visitors", down: true });
@@ -60,6 +63,10 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta, o
       </td>
     ));
 
+  const nameOf = (row: Row) => (row.href ? <Link href={row.href} className="line-clamp-2 break-words underline decoration-[var(--hairline-strong)] underline-offset-4 hover:decoration-[var(--mark)]">{row.name}</Link> : <span className="line-clamp-2 break-words">{row.name}</span>);
+  const change = (row: Row) => (row.kind && row.code && (rename || row.unnamed) ? <RenameAd kind={row.kind} code={row.code} name={row.unnamed ? null : row.name} /> : null);
+  const code = (row: Row) => (row.unnamed && row.code ? <span className="text-[12px] font-normal text-[var(--muted)]">{row.code}</span> : null);
+
   const render = (list: Row[], level: number): React.ReactNode =>
     sorted(list).map((row) => {
       const expanded = open.has(row.key);
@@ -81,13 +88,11 @@ export function CampaignTable({ rows, unattributed, total, currency, fromMeta, o
                 ) : null}
                 {/* eslint-disable-next-line @next/next/no-img-element -- Meta's own short-lived address, refreshed every hour */}
                 {row.thumbnail ? <img src={row.thumbnail} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" className="h-10 w-10 shrink-0 rounded-[8px] object-cover" /> : null}
-                {row.href ? (
-                  <Link href={row.href} className="line-clamp-2 break-words underline decoration-[var(--hairline-strong)] underline-offset-4 hover:decoration-[var(--mark)]">
-                    {row.name}
-                  </Link>
-                ) : (
-                  <span className="line-clamp-2 break-words">{row.name}</span>
-                )}
+                <div className="flex min-w-0 flex-col">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2">{nameOf(row)}{change(row)}</div>
+                  {code(row)}
+                  {row.only ? <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-[13px] font-normal text-[var(--muted)]">{nameOf(row.only)}{change(row.only)}{code(row.only)}</div> : null}
+                </div>
               </div>
             </th>
             {fromMeta ? <td className="whitespace-nowrap px-3 py-3 text-[13px] text-[var(--muted)]">{statusText(row.status)}</td> : null}

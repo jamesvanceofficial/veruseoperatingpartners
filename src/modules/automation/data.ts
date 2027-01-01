@@ -5,10 +5,10 @@ import type { Lead } from "./leads";
 
 export type LeadSource = Pick<
   Lead,
-  "id" | "origin" | "first_source" | "first_referrer" | "utm_source" | "utm_medium" | "utm_campaign" | "landing_page" | "conversion_page" | "created_at" | "visit_id" | "review_reason" | "reviewed_at"
+  "id" | "origin" | "first_source" | "first_referrer" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_term" | "utm_content" | "landing_page" | "conversion_page" | "created_at" | "visit_id" | "review_reason" | "reviewed_at"
 >;
 
-const SOURCE_COLUMNS = "id, origin, first_source, first_referrer, utm_source, utm_medium, utm_campaign, landing_page, conversion_page, created_at, visit_id, review_reason, reviewed_at";
+const SOURCE_COLUMNS = "id, origin, first_source, first_referrer, utm_source, utm_medium, utm_campaign, utm_term, utm_content, landing_page, conversion_page, created_at, visit_id, review_reason, reviewed_at";
 
 /** The first website lead behind a company or an opportunity, or null if it didn't come from the website. */
 export async function getLeadSource(supabase: SupabaseClient, by: { orgId: string } | { opportunityId: string }): Promise<LeadSource | null> {

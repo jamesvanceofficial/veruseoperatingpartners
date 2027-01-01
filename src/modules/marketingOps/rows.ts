@@ -1,19 +1,21 @@
 // Pure. The campaign > ad set > ad tree the Marketing tables show.
-import { noCounts, type Catalog, type Tally } from "./attribution";
+import { noCounts, NO_CAMPAIGN, type Catalog, type Tally } from "./attribution";
+import { NO_CAMPAIGN_NAME, NOT_LOADED, type AdNameKind } from "./names";
 import { withQuery } from "./query";
+import type { MetaCampaign } from "./types";
 import type { Row } from "./ui/CampaignTable";
 
+/** An ad set with one ad is one row, with the ad named beside it: its numbers would only be the same ones again. */
+const fold = (r: Row): Row => (r.kind === "ad_set" && r.children?.length === 1 ? { ...r, children: undefined, thumbnail: r.children[0].thumbnail, only: r.children[0] } : r);
+
 export function toRows(catalog: Catalog, counts: Tally, days: string): Row[] {
-  const of = (key: string) => counts.by.get(key) ?? noCounts();
+  const row = (kind: AdNameKind, key: string, x: MetaCampaign) => ({ key, kind, name: x.name, code: x.code, unnamed: x.unnamed, status: x.status, counts: counts.by.get(key) ?? noCounts() });
   const adRows = (campaignId: string, adSetId: string): Row[] =>
-    catalog.ads.filter((a) => a.campaignId === campaignId && a.adSetId === adSetId).map((a) => ({ key: `ad:${a.id}`, name: a.name, status: a.status, thumbnail: a.thumbnail, href: withQuery("/marketing/campaigns/ad", { id: a.id, days }), counts: of(`ad:${a.id}`) }));
+    catalog.ads.filter((a) => a.campaignId === campaignId && a.adSetId === adSetId).map((a) => ({ ...row("ad", `ad:${a.id}`, a), thumbnail: a.thumbnail, href: withQuery("/marketing/campaigns/ad", { id: a.id, days }) }));
   return catalog.campaigns.map((c) => ({
-    key: `campaign:${c.id}`,
-    name: c.name,
-    status: c.status,
-    counts: of(`campaign:${c.id}`),
+    ...row("campaign", `campaign:${c.id}`, c),
     children: [
-      ...catalog.adSets.filter((s) => s.campaignId === c.id).map((s) => ({ key: `adset:${s.id}`, name: s.name, status: s.status, counts: of(`adset:${s.id}`), children: adRows(c.id, s.id) })),
+      ...catalog.adSets.filter((s) => s.campaignId === c.id).map((s) => fold({ ...row("ad_set", `adset:${s.id}`, s), children: adRows(c.id, s.id) })),
       // Ads whose links never named their ad set.
       ...adRows(c.id, ""),
     ],
@@ -21,11 +23,12 @@ export function toRows(catalog: Catalog, counts: Tally, days: string): Row[] {
 }
 
 /** Outreach as a row of its own beside the ad campaigns, opened up by its campaigns. None until someone came from it. */
-export function outreachRows(counts: Tally): Row[] {
+export function outreachRows(counts: Tally, catalog: Pick<Catalog, "find">): Row[] {
   if (!counts.outreach.visitors && !counts.outreach.leads) return [];
-  const children = [...counts.by].filter(([key]) => key.startsWith("outreach:")).map(([key, c]) => ({ key, name: key.slice("outreach:".length), status: null, counts: c }));
+  const name = (tag: string) => (tag === NO_CAMPAIGN ? NO_CAMPAIGN_NAME : (catalog.find?.("outreach", tag) ?? NOT_LOADED));
+  const children = [...counts.by].filter(([key]) => key.startsWith("outreach:")).map(([key, c]) => ({ key, name: name(key.slice("outreach:".length)), status: null, counts: c }));
   return [{ key: "outreach", name: "Outreach", status: null, counts: counts.outreach, children }];
 }
 
 /** Only the branches that brought in a lead. */
-export const withLeads = (rows: Row[]): Row[] => rows.filter((r) => r.counts.leads > 0).map((r) => (r.children ? { ...r, children: withLeads(r.children) } : r));
+export const withLeads = (rows: Row[]): Row[] => rows.filter((r) => r.counts.leads > 0).map((r) => (r.children ? fold({ ...r, children: withLeads(r.children) }) : r));

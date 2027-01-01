@@ -195,8 +195,8 @@ test("alerts open with the company block, in order, and name the ad", () => {
   assert.deepEqual(leadFacts(p, "x").map(([k]) => k), ["Name", "Company", "Role", "Team size", "Business type", "Website", "Phone", "Email", "Came from"]);
   assert.equal(leadFacts({ ...p, answers: { ...NO_ANSWERS, role: "none" } }, "x")[4][1], "No business");
   const tags = { first_source: "Facebook", utm_source: "facebook", utm_campaign: "vop", utm_term: "12", utm_content: "34" };
-  assert.equal(adLine(tags), "Facebook: vop / Ad set 12 / Ad 34");
-  assert.equal(adLine(tags, { campaign: "VOP Leads", ad: "Owner video" }), "Facebook: VOP Leads / Ad set 12 / Owner video");
+  assert.equal(adLine(tags), "Facebook. Campaign: Name not loaded yet. Ad: Name not loaded yet");
+  assert.equal(adLine(tags, [{ key: "9", tag: "vop", kind: "campaign", name: "VOP Leads" }, { key: "12", tag: null, kind: "ad_set", name: "Jobs getting lost" }]), "Facebook. Campaign: VOP Leads. Ad: Jobs getting lost");
   assert.equal(adLine({ first_source: "Google", utm_source: null, utm_campaign: null, utm_term: null, utm_content: null }), "Not from an ad (Google)");
   assert.equal(adLine(null), "Not recorded");
 });

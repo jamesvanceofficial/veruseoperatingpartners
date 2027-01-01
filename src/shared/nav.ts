@@ -11,7 +11,7 @@ export type NavEntry = {
   also?: string[];
 };
 
-/** The five steps of the business, numbered in the menu and on Today. Any other group has no number. */
+/** The five steps of the business, numbered in the menu and on the Dashboard. Any other group has no number. */
 export const NUMBERED_GROUPS = ["Marketing", "Acquisitions", "Delivery", "Clients", "Finance"] as const;
 /** The entry at the top, under no heading. */
 export const TOP_GROUP = "";
@@ -26,7 +26,7 @@ export const SETUP_GROUP = "Setup";
  * /client-health, /sop-library, /documents, /kpis.
  */
 export const NAV_REGISTRY: NavEntry[] = [
-  { key: "today", label: "Today", href: "/dashboard", group: TOP_GROUP },
+  { key: "dashboard", label: "Dashboard", href: "/dashboard", group: TOP_GROUP },
   { key: "marketing", label: "Overview", href: "/marketing", group: "Marketing" },
   { key: "marketing-ads", label: "Ads", href: "/marketing/campaigns", group: "Marketing" },
   { key: "marketing-outreach", label: "Outreach", href: "/marketing/outreach", group: "Marketing" },

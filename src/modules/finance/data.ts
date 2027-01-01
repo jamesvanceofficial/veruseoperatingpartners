@@ -1,6 +1,8 @@
 // Server-only. Loads everything Finance shows with the admin client: no login
 // can read these tables. Every caller checks the person first: the owner for
 // Finance itself, VERUS staff for the dashboard's totals.
+import { NOT_LOADED } from "@/modules/marketingOps/names";
+import { getNameFinder } from "@/modules/marketingOps/nameStore";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getMarketingSettings } from "@/modules/marketingOps/settings";
 import { normalizeEmail } from "@/modules/automation/email";
@@ -37,7 +39,7 @@ export type Finance = {
 const num = <T extends object>(rows: T[], ...keys: (keyof T)[]): T[] => rows.map((r) => ({ ...r, ...Object.fromEntries(keys.map((k) => [k, Number(r[k])])) }));
 
 export async function loadFinance(admin: SupabaseClient, now = new Date()): Promise<Finance> {
-  const [lines, stripeRaw, subs, scheduleRaw, costsRaw, outsideRaw, monthsRaw, revenueRaw, orgs, contacts, campaigns, ads, daily, dismissed, marketing, lastSync] = await Promise.all([
+  const [lines, stripeRaw, subs, scheduleRaw, costsRaw, outsideRaw, monthsRaw, revenueRaw, orgs, contacts, campaigns, ads, daily, dismissed, marketing, lastSync, findName] = await Promise.all([
     allRows<Line>(admin, "business_lines", "*", "created_at,id"),
     allRows<StripeRow>(admin, "stripe_payments", "*", "id"),
     allRows<Sub>(admin, "stripe_subscriptions", "id, stripe_subscription_id, stripe_customer_id, customer_name, customer_email, product_name, items, mrr, status, is_product_plan, org_id, stripe_created_at, canceled_at, ended_at, next_invoice_date", "id"),
@@ -54,6 +56,7 @@ export async function loadFinance(admin: SupabaseClient, now = new Date()): Prom
     allRows<{ key: string }>(admin, "finance_dismissed_bills", "key", "key"),
     getMarketingSettings(admin),
     admin.from("stripe_sync_runs").select("finished_at").eq("status", "success").order("finished_at", { ascending: false }).limit(1).maybeSingle(),
+    getNameFinder(admin),
   ]);
   if (lastSync.error) throw lastSync.error;
   const today = easternDay(now);
@@ -112,11 +115,11 @@ export async function loadFinance(admin: SupabaseClient, now = new Date()): Prom
 
   const customers = new Map<string, string>();
   for (const r of stripe) if (r.customer_id) customers.set(r.customer_id, r.customer_name ?? r.customer_email ?? customers.get(r.customer_id) ?? r.customer_id);
-  for (const s of subs) customers.set(s.stripe_customer_id, s.customer_name ?? s.customer_email ?? customers.get(s.stripe_customer_id) ?? s.stripe_customer_id);
+  for (const s of subs) customers.set(s.stripe_customer_id, s.customer_name ?? s.customer_email ?? customers.get(s.stripe_customer_id) ?? "A Stripe customer with no email");
 
   return {
     today, lines, clientsLine, entries, recurring, stripe, schedule, costs, outside, months, revenue,
-    campaigns: campaigns.filter((c) => c.included || spendOf.has(c.id)).map((c) => ({ ...c, spend: spendOf.get(c.id) ?? 0 })),
+    campaigns: campaigns.filter((c) => c.included || spendOf.has(c.id)).map((c) => ({ ...c, name: findName("campaign", c.id) ?? (c.name === c.id ? NOT_LOADED : c.name), spend: spendOf.get(c.id) ?? 0 })),
     metaConnected: Boolean(marketing.meta_key_saved_at),
     names: { orgs: new Map(orgs.map((o) => [o.id, o.name])), customers },
     lastSyncAt: (lastSync.data?.finished_at as string | undefined) ?? null,

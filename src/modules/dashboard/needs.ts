@@ -1,4 +1,4 @@
-// Server-only. "Needs you today" (Stage 70): v_needs for what concerns a business, and the setup that is off.
+// Server-only. "Do next" on the Dashboard (Stage 72): v_needs for what concerns a business, and the setup that is off.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getModel } from "@/modules/assistant/model";
 import { getAssistantSettings } from "@/modules/assistant/settings";
@@ -10,60 +10,90 @@ import { getSyncState } from "@/modules/marketingOps/data";
 import { getMarketingSettings } from "@/modules/marketingOps/settings";
 import { businessUrl } from "@/modules/organizations/tabs";
 import { getDataQualityIssues, getRecentSyncRuns } from "@/modules/stripe/data";
-import { mapPage, readPage, type Paged } from "@/shared/paging";
+import { formatMoney } from "@/shared/format";
+import { formatPhone } from "@/shared/phone";
+import { countOf, mapPage, readPage, type Paged } from "@/shared/paging";
 
-export type NeedKind = "call" | "reply" | "payment" | "ticket" | "followup" | "review" | "lead" | "proposal" | "task" | "unbilled" | "flag";
-export type NeedRow = { id: string; kind: NeedKind; org_id: string | null; name: string; ref: string | null; at: string | null; extra: string | null };
-export type Need = { id: string; step: string; line: string; /** Shown after the line, as a date and time. */ at?: string | null; button: string; href: string };
+export type NeedKind = "call" | "callback" | "reply" | "payment" | "ticket" | "followup" | "review" | "lead" | "proposal" | "task" | "unbilled" | "flag";
+export type NeedRow = { id: string; rank: number; kind: NeedKind; org_id: string | null; name: string; ref: string | null; at: string | null; extra: string | null; /** Leads and call backs only. */ phone?: string | null; score?: number | null };
+/** `line`: one sentence. `why`: the reason, in muted text, followed by `at` as a date and time. */
+export type Need = { id: string; /** Where it stands in the order: what moves money soonest comes first. */ rank: number; line: string; why: string; at?: string | null; button: string; href: string };
 
-/** Pure. One thing that waits, as a sentence and a button that opens the exact place. */
+/** Pure. One thing that waits, as a sentence, a reason, and a button that opens the exact place. */
 export function needWords(n: NeedRow): Need {
   const page = (section?: Parameters<typeof businessUrl>[1]) => (n.org_id ? businessUrl(n.org_id, section) : "/crm-pipeline");
-  const make = (step: string, line: string, button: string, href: string, at?: string | null): Need => ({ id: n.id, step, line, button, href, at });
+  const make = (line: string, why: string, button: string, href: string, at?: string | null): Need => ({ id: n.id, rank: n.rank, line, why, button, href, at });
+  const call = n.phone ? `Call ${formatPhone(n.phone)}` : "Open the call script";
   switch (n.kind) {
-    case "call": return make("Acquisitions", `You have a call with ${n.name} today.`, "Open the call", `/meetings/${n.ref}`, n.at);
-    case "reply": return make("Acquisitions", `${n.name} is waiting for a reply.`, "Reply", `/conversations?open=${encodeURIComponent(n.ref ?? "")}`, n.at);
-    case "payment": return make("Clients", `${n.name} has a late payment.`, "See the payments", page("payments"));
-    case "ticket": return make("Clients", `${n.name}'s support request is late for a reply: ${n.extra}`, "Open the request", `/support-tickets/${n.ref}`, n.at);
-    case "followup": return make("Marketing", `A follow-up ${n.extra} to ${n.name} is waiting for your approval.`, "Read and approve", page("follow-up"));
-    case "review": return make("Acquisitions", `${n.name} needs your review before anything is sent to them.`, "Review", page("next"));
-    case "lead": return make("Acquisitions", n.extra === "2" ? `${n.name} finished the assessment and has no call booked.` : `${n.name} is a new lead with no call booked.`, "Open the lead", page("next"));
-    case "proposal": return make("Acquisitions", `${n.name} opened the proposal and hasn't answered.`, "Follow up", page("next"), n.at);
-    case "task": return make("Delivery", `Task ${n.extra === "late" ? "overdue" : "due today"}: ${n.name}`, "Open the task", `/tasks/${n.ref}/edit`);
-    case "unbilled": return make("Clients", `${n.name} is a client, and no payment is set up for them.`, "Open Billing", `/subscriptions?q=${encodeURIComponent(n.name)}`);
-    case "flag": return make("Marketing", [n.name, n.extra].filter(Boolean).join(". "), "Open Marketing", "/marketing");
+    case "call": return make(`You have a call with ${n.name} today.`, "Booked for", n.org_id ? "Open the call script" : "Open the call", n.org_id ? page("script") : `/meetings/${n.ref}`, n.at);
+    case "callback": return make(`Call ${n.name} back.`, "You agreed on", call, page("script"), n.at);
+    case "reply": return make(`${n.name} is waiting for a reply.`, "They wrote", "Reply", `/conversations?open=${encodeURIComponent(n.ref ?? "")}`, n.at);
+    case "payment": return make(`${n.name} has a late payment${n.extra ? ` of ${n.extra.replace(/\.00$/, "")}` : ""}.`, "It was due", "See the payments", page("payments"), n.at);
+    case "ticket": return make(`${n.name}'s support request is late for a reply.`, `${n.extra}. An answer was due`, "Open the request", `/support-tickets/${n.ref}`, n.at);
+    case "followup": return make(`A follow-up ${n.extra} to ${n.name} is waiting for your approval.`, "It was due", "Read and approve", page("follow-up"), n.at);
+    case "review": return make(`${n.name} needs your review.`, "Nothing is sent to them until you decide. They came in", "Review", page("next"), n.at);
+    case "lead": return make(`Call ${n.name}.`, n.extra === "2" ? `They finished the assessment${n.score === null || n.score === undefined ? "" : ` with ${n.score} of 100`} and have no call booked. They came in` : "A new lead with no call booked. They came in", call, page("script"), n.at);
+    case "proposal": return make(`${n.name} opened the proposal and hasn't answered.`, "They last opened it", "Follow up", page("script"), n.at);
+    case "task": return make(`Finish the task: ${n.name}`, n.extra === "late" ? "It is overdue." : "It is due today.", "Open the task", `/tasks/${n.ref}/edit`);
+    case "unbilled": return make(`Set up billing for ${n.name}.`, "They are a client with no payment set up.", "Open Billing", `/subscriptions?q=${encodeURIComponent(n.name)}`);
+    case "flag": return make(`${n.name}.`, n.extra || "Marketing noticed this by itself.", "Open Marketing", "/marketing");
   }
 }
 
+/** The order is the database's: a call or reply today, leads to call, approvals, opened proposals, late money, then the rest. */
 export async function listNeeds(admin: SupabaseClient, page: number): Promise<Paged<Need>> {
-  const paged = await readPage<NeedRow>(() => admin.from("v_needs").select("id, kind, org_id, name, ref, at, extra", { count: "exact" }).order("rank").order("at", { nullsFirst: false }).order("id"), page);
-  return mapPage(paged, paged.rows.map(needWords));
+  const paged = await readPage<NeedRow>(() => admin.from("v_needs").select("id, rank, kind, org_id, name, ref, at, extra", { count: "exact" }).order("rank").order("sort", { nullsFirst: false }).order("id"), page);
+  const callable = paged.rows.filter((r) => (r.kind === "lead" || r.kind === "callback") && r.org_id).map((r) => r.org_id!);
+  const { data, error } = callable.length ? await admin.from("v_businesses").select("org_id, phone, score").in("org_id", callable).order("org_id") : { data: [], error: null };
+  if (error) throw error;
+  const of = new Map((data ?? []).map((b) => [b.org_id as string, b]));
+  return mapPage(paged, paged.rows.map((r) => needWords({ ...r, phone: of.get(r.org_id ?? "")?.phone ?? null, score: of.get(r.org_id ?? "")?.score ?? null })));
 }
 
+export const NEXT_MAX = 7;
+/** Late money from subscriptions belongs with the late payments of the same rank. */
+export const LATE_RANK = 6;
+/** Pure. At most seven things, best first. `setup` comes after everything a person is waiting for. */
+export function doNext(needs: Pick<Paged<Need>, "rows" | "total">, late: Need | null, setup: Need[]): { shown: Need[]; more: number } {
+  const all = [...needs.rows.filter((n) => n.rank <= LATE_RANK), ...(late ? [late] : []), ...needs.rows.filter((n) => n.rank > LATE_RANK), ...setup];
+  const shown = all.slice(0, NEXT_MAX);
+  return { shown, more: needs.total + (late ? 1 : 0) + setup.length - shown.length };
+}
+
+/** Pure. Subscriptions whose last payment failed, as one thing to do with the total. */
+export const lateSubscriptions = (late: { count: number; monthly: number }, lineId?: string): Need | null =>
+  late.count ? { id: "past-due", rank: LATE_RANK, line: `${late.count === 1 ? "One subscription is" : `${late.count} subscriptions are`} past due, ${formatMoney(late.monthly)} a month in total.`, why: "Their last payment didn't go through.", button: "See who", href: lineId ? `/finance/clients?tab=${lineId}` : "/finance/clients" } : null;
+
 /** Setup that is off or broken. Integrations open for the owner alone, so staff aren't sent there. */
-export async function listSetup(admin: SupabaseClient, owner: boolean): Promise<Need[]> {
+/** `noCosts`: the owner has entered no bills. */
+export async function listSetup(admin: SupabaseClient, owner: boolean, noCosts = false): Promise<Need[]> {
   const settings = await getAssistantSettings(admin);
-  const [model, twilio, textOff, callsOff, marketing, plans, campaigns, meta, stripe, issues] = await Promise.all([
+  const [model, twilio, textOff, callsOff, marketing, plans, campaigns, meta, stripe, issues, prospects] = await Promise.all([
     getModel(admin), readTwilio(admin), textNotReady(admin, settings), callsNotReady(admin), getMarketingSettings(admin), listPlans(admin),
     admin.from("outreach_campaigns").select("id, name, outreach_steps(id), outreach_enrollments(id)").limit(1, { referencedTable: "outreach_steps" }).limit(1, { referencedTable: "outreach_enrollments" }),
     getSyncState(admin), getRecentSyncRuns(admin), getDataQualityIssues(admin),
+    countOf(admin.from("outreach_prospects").select("id", { count: "exact", head: true })),
   ]);
   if (campaigns.error) throw campaigns.error;
   const written = (campaigns.data as unknown as { id: string; name: string; outreach_steps: unknown[]; outreach_enrollments: unknown[] }[]).filter((c) => c.outreach_steps.length && !c.outreach_enrollments.length);
   const off = plans.filter((p) => !p.on_at);
   const connect = "/settings/integrations";
+  const item = (id: string, line: string, why: string, button: string, href: string): Need => ({ id, rank: 20, line, why, button, href });
   const list: (Need | false)[] = [
-    owner && !model && { id: "model", step: "Setup", line: "The AI key is missing, so the assistant can't answer, draft or write follow-ups.", button: "Add the key", href: connect },
-    owner && !twilio && { id: "twilio", step: "Setup", line: "Twilio isn't connected, so calls and texts are off.", button: "Connect Twilio", href: connect },
-    owner && Boolean(twilio) && Boolean(textOff) && { id: "texts", step: "Setup", line: `Texts are off. ${textOff}`, button: "Open Integrations", href: connect },
-    owner && Boolean(twilio) && Boolean(callsOff) && { id: "calls", step: "Setup", line: callsOff!, button: "Finish phone calls", href: connect },
-    owner && !marketing.meta_key_saved_at && { id: "meta", step: "Setup", line: "The Facebook ads key is missing, so ad spend and results don't show.", button: "Add the key", href: connect },
-    off.length > 0 && { id: "plans", step: "Marketing", line: off.length === plans.length ? "Your follow-up plans are paused, so nobody is followed up by itself." : `The follow-up plan "${off[0].name}" is paused.`, button: "Open Follow-ups", href: "/marketing/follow-ups" },
-    written.length > 0 && { id: "outreach", step: "Marketing", line: written.length === 1 ? `The outreach campaign "${written[0].name}" is written and has nobody to send to.` : `${written.length} outreach campaigns are written and have nobody to send to.`, button: "Add prospects", href: "/marketing/outreach" },
-    stripe[0]?.status === "error" && { id: "stripe-sync", step: "Setup", line: "The last reading of Stripe failed, so payments may be out of date.", button: "Open Stripe", href: "/subscriptions/stripe" },
-    Boolean(meta.lastError) && { id: "meta-sync", step: "Setup", line: "The last reading of Facebook ads failed.", button: "Open Ads", href: "/marketing/campaigns" },
-    issues.unmatchedSubscriptions.length > 0 && { id: "unmatched", step: "Clients", line: `${issues.unmatchedSubscriptions.length === 1 ? "One Stripe subscription isn't" : `${issues.unmatchedSubscriptions.length} Stripe subscriptions aren't`} linked to a client yet.`, button: "Link them", href: "/subscriptions/stripe" },
-    issues.suspectedDuplicates.length > 0 && { id: "duplicates", step: "Clients", line: "A service may be counted twice, once from Stripe and once by hand.", button: "Open Billing", href: "/subscriptions" },
+    off.length > 0 && (off.length === plans.length ? item("plans", "Turn on your follow-up plans.", "They are paused, so nobody is followed up by itself.", "Open Follow-ups", "/marketing/follow-ups") : item("plans", `Turn on the follow-up plan "${off[0].name}".`, "It is paused.", "Open Follow-ups", "/marketing/follow-ups")),
+    stripe[0]?.status === "error" && item("stripe-sync", "The last reading of Stripe failed.", "Payments may be out of date.", "Open Stripe", "/subscriptions/stripe"),
+    Boolean(meta.lastError) && item("meta-sync", "The last reading of Facebook ads failed.", "Ad spend may be out of date.", "Open Ads", "/marketing/campaigns"),
+    issues.unmatchedSubscriptions.length > 0 && item("unmatched", issues.unmatchedSubscriptions.length === 1 ? "Link one Stripe subscription to its client." : `Link ${issues.unmatchedSubscriptions.length} Stripe subscriptions to their clients.`, "Until then they count for no client.", "Link them", "/subscriptions/stripe"),
+    issues.suspectedDuplicates.length > 0 && item("duplicates", "A service may be counted twice.", "Once from Stripe and once by hand.", "Open Billing", "/subscriptions"),
+    owner && !model && item("model", "Add the AI key.", "Without it the assistant can't answer, draft or write follow-ups.", "Add the key", connect),
+    owner && !twilio && item("twilio", "Connect Twilio.", "Without it calls and texts from COMPASS are off.", "Connect Twilio", connect),
+    owner && Boolean(twilio) && Boolean(textOff) && item("texts", "Get texts working.", textOff ?? "", "Open Integrations", connect),
+    owner && Boolean(twilio) && Boolean(callsOff) && item("calls", "Finish setting up phone calls.", callsOff ?? "", "Finish phone calls", connect),
+    owner && !marketing.meta_key_saved_at && item("meta", "Add the Facebook ads key.", "Without it ad spend and results don't show.", "Add the key", connect),
+    noCosts && item("costs", "Enter your regular bills.", "Without them COMPASS can't work out your profit.", "Enter them", "/finance/costs"),
+    written.length > 0
+      ? item("outreach", written.length === 1 ? `Add prospects to the outreach campaign "${written[0].name}".` : `Add prospects to ${written.length} outreach campaigns.`, "The emails are written and there is nobody to send them to.", "Add prospects", "/marketing/outreach")
+      : !prospects && item("outreach", "Add prospects to Outreach.", "There is nobody to write to yet.", "Add prospects", "/marketing/outreach"),
   ];
   return list.filter((n): n is Need => Boolean(n));
 }

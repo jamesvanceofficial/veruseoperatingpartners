@@ -1,4 +1,5 @@
 // Pure. What Twilio is told to do on a call (Stage 70), and who said which line.
+import { formatPhone } from "@/shared/phone";
 
 export type Step = "owner" | "connect" | "answered" | "take" | "taken" | "dialed" | "status" | "recorded" | "words";
 export const NOTICE = "Hello. This call may be recorded.";
@@ -41,4 +42,4 @@ export const STATUS_WORDS: Record<CallStatus, string> = { starting: "Starting", 
 export const lengthWords = (seconds: number | null): string | null => (seconds === null ? null : seconds < 60 ? `${seconds} sec` : `${Math.floor(seconds / 60)} min ${seconds % 60} sec`);
 
 /** "(305) 555-0148" from ten digits. */
-export const showPhone = (key: string): string => (key.length === 10 ? `(${key.slice(0, 3)}) ${key.slice(3, 6)}-${key.slice(6)}` : key);
+export const showPhone = formatPhone;

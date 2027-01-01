@@ -4,6 +4,7 @@ import { LocalTime } from "@/shared/ui/LocalTime";
 import { Table } from "@/shared/ui/Table";
 import { isOutreach, type Catalog, type Match } from "../attribution";
 import { currentStep, type NextAction } from "../leadStatus";
+import { NOT_LOADED, shortAd } from "../names";
 import type { MarketingLead } from "../types";
 import { businessTypeLabel, roleLabel, TEAM_SIZES, teamSizeLabel } from "@/modules/qualify/rules";
 import { Website } from "./Website";
@@ -14,10 +15,11 @@ const Under = ({ children }: { children: React.ReactNode }) => <span className="
 
 export function LeadList({ leads, catalog, match, next, reasons }: { leads: MarketingLead[]; catalog: Catalog; match: (l: MarketingLead) => Match | null; next: (l: MarketingLead) => NextAction; /** Why someone is Lost, disqualified, in Nurture or waiting, by pipeline record. */ reasons: Map<string, StatusReason> }) {
   const campaigns = new Map(catalog.campaigns.map((c) => [c.id, c.name]));
-  const ads = new Map(catalog.ads.map((a) => [a.id, a.name]));
+  const adSets = new Map(catalog.adSets.map((s) => [s.id, s.name]));
+  const ads = new Map(catalog.ads.map((a) => [a.id, shortAd(a.name)]));
   const adOf = (l: MarketingLead) => {
     const m = match(l);
-    return m ? [campaigns.get(m.campaignId), m.adId ? ads.get(m.adId) : null].filter(Boolean).join(" / ") : isOutreach(l) ? ["Outreach", l.utmCampaign].filter(Boolean).join(" / ") : "Unattributed";
+    return m ? [campaigns.get(m.campaignId), m.adSetId ? adSets.get(m.adSetId) : m.adId ? ads.get(m.adId) : null].filter(Boolean).join(" / ") : isOutreach(l) ? ["Outreach", l.utmCampaign ? (catalog.find?.("outreach", l.utmCampaign) ?? NOT_LOADED) : null].filter(Boolean).join(" / ") : "Unattributed";
   };
   return (
     <Table

@@ -5,6 +5,7 @@ import { dateIn } from "@/modules/automation/time";
 import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
 import { daysBetween, inPeriod } from "@/modules/marketingOps/period";
 import { LoadFailed, Screen } from "@/modules/marketingOps/ui/Screen";
+import { pageName } from "@/modules/tracking/pageName";
 import { Card } from "@/shared/ui/Card";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { Stat } from "@/shared/ui/Stat";
@@ -80,7 +81,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Sear
             <Section title="Top Pages" empty="No visits yet." rows={report.pages.length}>
               <Table
                 columns={[
-                  { key: "path", header: "Page", render: (r) => (r.path === "/" ? "Home" : r.path) },
+                  { key: "path", header: "Page", sort: (r) => pageName(r.path), render: (r) => pageName(r.path) },
                   { key: "visitors", header: "Visitors", align: "right" },
                   { key: "views", header: "Views", align: "right" },
                 ]}

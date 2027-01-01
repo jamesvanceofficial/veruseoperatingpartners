@@ -7,6 +7,7 @@ import { captureLead, type Lead } from "@/modules/automation/leads";
 import { submitContactInquiry } from "@/modules/marketing/data";
 import { queueReviewAlert } from "@/modules/opportunities/review";
 import { deliverEmail } from "@/modules/automation/email";
+import type { Outcome } from "@/modules/callScript/script";
 import { phoneKey } from "@/modules/qualify/rules";
 import { askOwner, askToTake, connectLead, endStatus, noticeToLead, respond, ringOwner, showPhone, sorry, type CallOptions, type CallStatus, type Step } from "./twiml";
 
@@ -17,9 +18,11 @@ export type Call = {
   words_status: "off" | "waiting" | "done" | "failed"; words_problem: string | null; transcript: string | null;
   breakdown: string | null; breakdown_status: "none" | "waiting" | "done" | "failed"; breakdown_problem: string | null; notes: string | null;
   started_at: string; answered_at: string | null; ended_at: string | null; seconds: number | null;
+  /** What came of it, pressed after the call (Stage 72). */
+  own_phone: boolean; outcome: Outcome | null; outcome_at: string | null; call_back_at: string | null; handed_over: boolean;
 };
 /** What the screens get: everything but the transcript's raw lines. */
-export const CALL_COLUMNS = "id, org_id, lead_id, direction, phone, status, error, recorded, recording_sid, recording_seconds, words_status, words_problem, transcript, breakdown, breakdown_status, breakdown_problem, notes, started_at, answered_at, ended_at, seconds";
+export const CALL_COLUMNS = "id, org_id, lead_id, direction, phone, status, error, recorded, recording_sid, recording_seconds, words_status, words_problem, transcript, breakdown, breakdown_status, breakdown_problem, notes, started_at, answered_at, ended_at, seconds, own_phone, outcome, outcome_at, call_back_at, handed_over";
 
 const need = <T,>({ data, error }: { data: unknown; error: unknown }): T => {
   if (error) throw error;

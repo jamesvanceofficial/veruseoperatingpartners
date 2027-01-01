@@ -1,5 +1,5 @@
 import { getBands, getQuestionsForType } from "@/modules/assessments/data";
-import { buildCatalog, bySource, filterReport } from "@/modules/marketingOps/attribution";
+import { buildCatalog, bySource, choices, filterReport } from "@/modules/marketingOps/attribution";
 import { getReport } from "@/modules/marketingOps/data";
 import { percent } from "@/modules/marketingOps/format";
 import { countSteps, funnelRows, questionRows, resultStats } from "@/modules/marketingOps/funnel";
@@ -48,8 +48,8 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
         clears={{ campaign: "ad" }}
         filters={[
           { name: "source", label: "Source", all: "Every source", value: source ?? "", options: [{ value: "ads", label: "Facebook and other ads" }, { value: "outreach", label: "Outreach" }] },
-          { name: "campaign", label: "Campaign", all: "Everyone, from ads or not", value: campaign, options: catalog.campaigns.map((c) => ({ value: c.id, label: c.name })) },
-          { name: "ad", label: "Ad", all: "All ads", value: ad, options: catalog.ads.filter((a) => !campaign || a.campaignId === campaign).map((a) => ({ value: a.id, label: a.name })) },
+          { name: "campaign", label: "Campaign", all: "Everyone, from ads or not", value: campaign, options: choices(catalog.campaigns) },
+          { name: "ad", label: "Ad", all: "All ads", value: ad, options: choices(catalog.ads.filter((a) => !campaign || a.campaignId === campaign)) },
         ]}
       />
 

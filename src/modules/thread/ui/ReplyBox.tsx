@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/shared/phone";
 import Link from "next/link";
 import { useState } from "react";
 import { ActionMessage } from "@/shared/ui/ActionMessage";
@@ -58,7 +59,7 @@ export function ReplyBox({ threadKey, orgId, ways, calls, subject, start }: { th
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-[var(--muted)]">
           <p>{problem}</p>
           {canConnect ? <Link href="/settings/integrations" className="text-link inline-flex min-h-11 items-center">Open Settings &gt; Integrations</Link> : null}
-          {way === "call" && ways.phone ? <a href={`tel:${ways.phone.replace(/[^\d+]/g, "")}`} className="text-link inline-flex min-h-11 items-center">Call {ways.phone} from your own phone</a> : null}
+          {way === "call" && ways.phone ? <a href={`tel:${ways.phone.replace(/[^\d+]/g, "")}`} className="text-link inline-flex min-h-11 items-center">Call {formatPhone(ways.phone)} from your own phone</a> : null}
         </div>
       ) : null}
       {way === "call" ? (

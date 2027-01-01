@@ -1,4 +1,5 @@
 // Server-only. Booking, moving and cancelling a call.
+import { formatPhone } from "@/shared/phone";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { submitContactInquiry } from "@/modules/marketing/data";
 import { phoneKey } from "@/modules/qualify/rules";
@@ -180,7 +181,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
       title: `Discovery Call: ${lead.company_name}`,
       meetingType: "discovery_call",
       scheduledAt: input.startsAt,
-      agenda: `Booked online by ${lead.full_name}.\nPhone: ${phone ?? "not given"}\nEmail: ${lead.email}`,
+      agenda: `Booked online by ${lead.full_name}.\nPhone: ${phone ? formatPhone(phone) : "not given"}\nEmail: ${lead.email}`,
       notes: null,
       decisions: null,
       followUpDate: null,

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/shared/phone";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/shared/ui/Card";
@@ -149,7 +150,7 @@ export function ContactsPanel({ orgId, contacts, canEdit }: { orgId: string; con
                   {c.is_primary ? <Badge tone="accent">Primary</Badge> : null}
                   {c.contact_role ? <Badge>{CONTACT_ROLE_LABELS[c.contact_role as ContactRole] ?? c.contact_role}</Badge> : null}
                 </div>
-                <p className="break-words text-[14px] text-[var(--muted)]">{[c.title, c.email, c.phone].filter(Boolean).join(" · ") || "No contact details on file."}</p>
+                <p className="break-words text-[14px] text-[var(--muted)]">{[c.title, c.email, c.phone && formatPhone(c.phone)].filter(Boolean).join(" · ") || "No contact details on file."}</p>
               </div>
               {canEdit ? (
                 <div className="flex items-center gap-2">

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { NOT_LOADED } from "./names";
+import { getNameFinder } from "./nameStore";
 
 export type MarketingSettings = {
   meta_ad_account_id: string;
@@ -24,9 +26,9 @@ export async function getMarketingSettings(supabase: SupabaseClient): Promise<Ma
 export type CampaignChoice = { id: string; name: string; status: string | null; included: boolean };
 
 export async function listCampaignChoices(supabase: SupabaseClient, accountId: string): Promise<CampaignChoice[]> {
-  const { data, error } = await supabase.from("meta_campaigns").select("id, name, status, included").eq("account_id", accountId).order("name");
+  const [{ data, error }, find] = await Promise.all([supabase.from("meta_campaigns").select("id, name, status, included").eq("account_id", accountId).order("name"), getNameFinder(supabase)]);
   if (error) throw error;
-  return (data ?? []) as CampaignChoice[];
+  return ((data ?? []) as CampaignChoice[]).map((c) => ({ ...c, name: find("campaign", c.id) ?? (c.name === c.id ? NOT_LOADED : c.name) }));
 }
 
 export type SettingsInput = { accountId: string; spend: number; hours: number; ticked: string[] | null };

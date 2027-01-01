@@ -89,6 +89,8 @@ async function syncAll(admin: SupabaseClient): Promise<{ campaigns: number; ads:
 
   const today = dateIn(now, isTimeZone(account.timezone_name) ? account.timezone_name : "UTC");
   for (const c of included) await syncDaily(admin, key, c, today);
+  const { error: nameError } = await admin.rpc("fn_ad_names_from_meta");
+  if (nameError) throw nameError;
   return { campaigns: included.length, ads: kept.length };
 }
 

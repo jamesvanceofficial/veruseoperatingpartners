@@ -46,15 +46,15 @@ test("recordings: staff only, and never kept by a browser or a proxy", () => {
   assert.ok(hook.indexOf("isFromTwilio(") < hook.indexOf("callStep(admin") && hook.indexOf("isFromTwilio(") < hook.indexOf("await incomingCall("), "the signature comes first");
 });
 
-test("Today: every kind of waiting thing is one plain sentence and a button to the place", () => {
-  const kinds: NeedKind[] = ["call", "reply", "payment", "ticket", "followup", "review", "lead", "proposal", "task", "unbilled", "flag"];
-  const sql = readFileSync("supabase/migrations/0078_path_conversations_calls_followups_stage70.sql", "utf8");
+test("Do next: every kind of waiting thing is one plain sentence and a button to the place", () => {
+  const kinds: NeedKind[] = ["call", "callback", "reply", "payment", "ticket", "followup", "review", "lead", "proposal", "task", "unbilled", "flag"];
+  const sql = readFileSync("supabase/migrations/0079_dashboard_call_script_ad_names_stage72.sql", "utf8");
   for (const kind of kinds) {
     assert.ok(sql.includes(`'${kind}'`), kind);
-    const w = needWords({ id: "1", kind, org_id: "o", name: "Acme", ref: "r", at: null, extra: kind === "followup" ? "email" : null });
-    assert.ok(w.step && w.button && w.href.startsWith("/"), kind);
+    const w = needWords({ id: "1", rank: 1, kind, org_id: "o", name: "Acme", ref: "r", at: null, extra: kind === "followup" ? "email" : null });
+    assert.ok(w.why && w.button && w.href.startsWith("/"), kind);
     assert.match(w.line, /Acme/);
-    assert.doesNotMatch(w.line.replace("Acme", ""), kind === "ticket" ? /undefined/ : /null|undefined/, kind);
+    assert.doesNotMatch(`${w.line} ${w.why}`, kind === "ticket" ? /undefined/ : /null|undefined/, kind);
   }
 });
 

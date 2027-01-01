@@ -6,6 +6,7 @@ import { isDisqualified } from "@/modules/opportunities/moves";
 import { formatLongDate } from "@/shared/format";
 import { isTimeZone } from "@/modules/automation/time";
 import { consentColumns, type Consent } from "./consent";
+import { listAdNames } from "@/modules/marketingOps/nameStore";
 import { adLine, type LeadTags } from "./leadFacts";
 import { industryFrom, isQualified, phoneKey, repeatRule, ROLE_LABELS, type Answers, type BusinessRole, type LeadState } from "./rules";
 
@@ -160,10 +161,5 @@ export async function getSubmission(admin: SupabaseClient, token: string): Promi
   return lead ? { submission: submission as Submission, lead: lead as Lead } : null;
 }
 
-/** The ad line for an alert, with the names Meta gave us when we have them. Never fails the form over it. */
-export async function adLineFor(admin: SupabaseClient, lead: LeadTags | null): Promise<string> {
-  const name = async (table: string, id: string | null) => (id ? (((await admin.from(table).select("name").eq("id", id).maybeSingle()).data?.name as string) ?? null) : null);
-  if (!lead) return adLine(null);
-  const [campaign, adSet, ad] = await Promise.all([name("meta_campaigns", lead.utm_campaign), name("meta_ad_sets", lead.utm_term), name("meta_ads", lead.utm_content)]).catch(() => [null, null, null]);
-  return adLine(lead, { campaign, adSet, ad });
-}
+/** The ad line for an alert, by name. Never fails the form over it. */
+export const adLineFor = async (admin: SupabaseClient, lead: LeadTags | null): Promise<string> => adLine(lead, lead ? await listAdNames(admin).catch(() => []) : []);

@@ -75,6 +75,7 @@ const ASKS_IDENTITY = /\b(are (?:you|u) (?:an? )?(?:real|human|person|bot|robot|
 export const asksIdentity = (body: string): boolean => ASKS_IDENTITY.test(body);
 
 const PRICE = /[$€£]\s?\d|\b\d[\d,.]*\s?(?:k|grand|dollars?|usd|bucks)\b|\b(?:hundred|thousand|million)\s+(?:dollars?|bucks)\b|\b\d[\d,.]*\s?(?:\/|per|a)\s?(?:mo|month|hour|hr|seat|user|year)\b/i;
+export const hasPrice = (s: string): boolean => PRICE.test(s);
 const CLAIMS_JAMES = /\b(?:i am|i'm|this is|it's|my name is)\s+james\b(?!['’]s)/i;
 const CLAIMS_HUMAN = /\b(?:i am|i'm)\s+(?:not (?:an? )?(?:ai|bot|robot|machine)|(?:an? )?(?:real |actual )?(?:human|person)\b)/i;
 const TIMELINE = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a few|couple of|several)(?:\s?(?:-|to|or)\s?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve))?[\s-](?:business )?(?:weeks?|months?)\b/gi;

@@ -218,3 +218,17 @@ export async function runFollowUps(admin: SupabaseClient, deps: Deps, now = Date
     }
   }
 }
+
+/** Three days without an answer: the first plan takes over. Returns why it can't, or null once it has. */
+export async function handToPlan(admin: SupabaseClient, lead: Lead, now = new Date()): Promise<string | null> {
+  const [plan] = rows<Plan>(await admin.from("followup_plans").select("*").eq("key", "new_lead"));
+  if (!plan?.on_at) return "Your follow-up plans are paused";
+  const [there] = rows<Enrollment>(await admin.from("followup_enrollments").select("*").eq("plan_id", plan.id).eq("lead_id", lead.id));
+  if (there?.status === "active" || there?.status === "finished") return null;
+  if (there?.status === "stopped") return `Their plan already ended: ${(there.stop_reason ?? "it was stopped").replace(/\.$/, "")}`;
+  const over = await whyOver(admin, lead, now.toISOString());
+  if (over) return over.reason;
+  if (there) rows(await admin.from("followup_enrollments").update({ status: "active" }).eq("id", there.id).eq("status", "paused"));
+  else rows(await admin.from("followup_enrollments").upsert({ plan_id: plan.id, lead_id: lead.id, org_id: lead.org_id, starts_at: now.toISOString() }, { onConflict: "plan_id,lead_id", ignoreDuplicates: true }));
+  return null;
+}

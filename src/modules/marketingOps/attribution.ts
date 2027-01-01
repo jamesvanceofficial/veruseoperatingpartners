@@ -4,6 +4,7 @@
 // failing that, to an ad set when their utm_term is its ID, and to a campaign when their utm_campaign is its ID or name.
 // Anyone else is unattributed. Until Meta is connected, the utm values
 // themselves stand in for the campaigns and ads.
+import { nameFinder, NO_CAMPAIGN_NAME, NOT_LOADED, shortAd, type AdNameKind, type FindName } from "./names";
 import type { AdFigures, MarketingReport, MetaAd, MetaAdSet, MetaCampaign, ReportPerson, Tags } from "./types";
 
 export type Match = { campaignId: string; adSetId: string | null; adId: string | null };
@@ -13,6 +14,10 @@ export type Catalog = {
   campaigns: MetaCampaign[];
   adSets: MetaAdSet[];
   ads: MetaAd[];
+  /** What our links call a campaign, to its id, for a campaign whose name reads differently. */
+  tags?: Map<string, string>;
+  /** Names of outreach campaigns, by the tag on their links. */
+  find?: FindName;
 };
 
 /** Stage 64: they came through an outreach email, which is a source of its own and never an ad. */
@@ -21,13 +26,28 @@ export const isOutreach = (t: Tags): boolean => t.utmSource?.toLowerCase() === "
 /** "VOP | Leads | Start" and "vop-leads-start" are the same campaign. */
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-const NO_CAMPAIGN = "(no campaign tag)";
+export const NO_CAMPAIGN = "(no campaign tag)";
 const tagAdSetId = (t: Tags) => `${t.utmCampaign ?? NO_CAMPAIGN}|set|${t.utmTerm}`;
 const tagAdId = (t: Tags) => `${t.utmCampaign ?? NO_CAMPAIGN}|${t.utmContent}`;
 const ZERO: AdFigures = { spend: 0, impressions: 0, clicks: 0, linkClicks: 0, metaLeads: 0 };
 
-export function buildCatalog(report: Pick<MarketingReport, "campaigns" | "adSets" | "ads" | "people" | "visitors">, extra: Tags[] = []): Catalog {
-  if (report.campaigns.length > 0) return { fromMeta: true, campaigns: report.campaigns, adSets: report.adSets, ads: report.ads };
+export function buildCatalog(report: Pick<MarketingReport, "campaigns" | "adSets" | "ads" | "people" | "visitors" | "names">, extra: Tags[] = []): Catalog {
+  const find = nameFinder(report.names);
+  /** The saved name wins. Facebook's own stands in for it, unless it is only the number again. */
+  const called = (kind: AdNameKind, code: string, given: string | null = null) => {
+    const name = find(kind, code) ?? (given && given !== code ? given : null);
+    return { name: name ?? NOT_LOADED, code, ...(name ? {} : { unnamed: true }) };
+  };
+  if (report.campaigns.length > 0) {
+    const ids = new Set(report.campaigns.map((c) => c.id));
+    return {
+      fromMeta: true, find,
+      campaigns: report.campaigns.map((c) => ({ ...c, ...called("campaign", c.id, c.name) })),
+      adSets: report.adSets.map((s) => ({ ...s, ...called("ad_set", s.id, s.name) })),
+      ads: report.ads.map((a) => ({ ...a, ...called("ad", a.id, a.name) })),
+      tags: new Map((report.names ?? []).flatMap((n) => (n.kind === "campaign" && n.tag && ids.has(n.key) ? [[n.tag, n.key] as const] : []))),
+    };
+  }
   const campaigns = new Map<string, MetaCampaign>();
   const adSets = new Map<string, MetaAdSet>();
   const ads = new Map<string, MetaAd>();
@@ -38,12 +58,12 @@ export function buildCatalog(report: Pick<MarketingReport, "campaigns" | "adSets
     if (isOutreach(t)) continue;
     if (!t.utmCampaign && !t.utmContent) continue;
     const campaignId = t.utmCampaign ?? NO_CAMPAIGN;
-    campaigns.set(campaignId, { id: campaignId, name: campaignId, status: null });
-    if (t.utmTerm) adSets.set(tagAdSetId(t), { id: tagAdSetId(t), name: `Ad set ${t.utmTerm}`, status: null, campaignId });
-    if (t.utmContent) ads.set(tagAdId(t), { id: tagAdId(t), name: t.utmContent, status: null, campaignId, adSetId: setOf.get(tagAdId(t)) ?? "", thumbnail: null, ...ZERO });
+    campaigns.set(campaignId, { id: campaignId, status: null, ...(t.utmCampaign ? called("campaign", t.utmCampaign) : { name: NO_CAMPAIGN_NAME }) });
+    if (t.utmTerm) adSets.set(tagAdSetId(t), { id: tagAdSetId(t), ...called("ad_set", t.utmTerm), status: null, campaignId });
+    if (t.utmContent) ads.set(tagAdId(t), { id: tagAdId(t), ...called("ad", t.utmContent), status: null, campaignId, adSetId: setOf.get(tagAdId(t)) ?? "", thumbnail: null, ...ZERO });
   }
-  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-  return { fromMeta: false, campaigns: [...campaigns.values()].sort(byName), adSets: [...adSets.values()].sort(byName), ads: [...ads.values()].sort(byName) };
+  const byName = (a: MetaCampaign, b: MetaCampaign) => Number(a.unnamed ?? false) - Number(b.unnamed ?? false) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  return { fromMeta: false, find, campaigns: [...campaigns.values()].sort(byName), adSets: [...adSets.values()].sort(byName), ads: [...ads.values()].sort(byName) };
 }
 
 export function matcher(catalog: Catalog): (t: Tags) => Match | null {
@@ -61,7 +81,7 @@ export function matcher(catalog: Catalog): (t: Tags) => Match | null {
     const set = t.utmTerm ? adSets.get(catalog.fromMeta ? t.utmTerm : tagAdSetId(t)) : undefined;
     if (set) return { campaignId: set.campaignId, adSetId: set.id, adId: null };
     if (!t.utmCampaign) return null;
-    const campaignId = ids.has(t.utmCampaign) ? t.utmCampaign : slug(t.utmCampaign) ? campaigns.get(slug(t.utmCampaign)) : undefined;
+    const campaignId = ids.has(t.utmCampaign) ? t.utmCampaign : (catalog.tags?.get(t.utmCampaign) ?? (slug(t.utmCampaign) ? campaigns.get(slug(t.utmCampaign)) : undefined));
     return campaignId ? { campaignId, adSetId: null, adId: null } : null;
   };
 }
@@ -147,4 +167,29 @@ export function filterReport(report: MarketingReport, catalog: Catalog, by: { ca
     return m !== null && (!by.campaign || m.campaignId === by.campaign) && (!by.ad || m.adId === by.ad);
   };
   return { ...report, visitors: report.visitors.filter(keep), people: report.people.filter(keep) };
+}
+
+/** Names for a list to choose from: two that aren't loaded yet are told apart by a number. */
+export function choices(list: { id: string; name: string; unnamed?: boolean }[]): { value: string; label: string }[] {
+  let n = 0;
+  return list.map((x) => ({ value: x.id, label: x.unnamed ? `${x.name} (${++n})` : x.name }));
+}
+
+/** The ad behind a match, as a person would say it: its ad set's name, else the ad's own. Without an ad, the campaign. */
+export function adLabel(catalog: Catalog, m: Match): string {
+  const ad = m.adId ? catalog.ads.find((a) => a.id === m.adId) : undefined;
+  return (m.adSetId ? catalog.adSets.find((s) => s.id === m.adSetId)?.name : undefined) ?? (ad ? shortAd(ad.name) : (catalog.campaigns.find((c) => c.id === m.campaignId)?.name ?? NOT_LOADED));
+}
+
+/** Where the qualified leads of a period came from, by name, most first. Adds up to the qualified total. */
+export function qualifiedFrom(report: MarketingReport, catalog: Catalog, range: { from: string | null; to: string }): { name: string; n: number }[] {
+  const match = matcher(catalog);
+  const people = [...new Map(report.people.map((p) => [p.id, p])).values()].filter((p) => !p.disqualified && isLeadIn(p, range.from, range.to));
+  const counts = new Map<string, number>();
+  for (const p of people) {
+    const m = match(p);
+    const name = m ? adLabel(catalog, m) : isOutreach(p) ? "Outreach" : "no ad";
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 }

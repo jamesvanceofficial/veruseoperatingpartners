@@ -77,7 +77,7 @@ test("menu: a client gets four entries, a login with no access gets none; staff 
   const groups = new Map<string, string[]>();
   for (const e of NAV_REGISTRY) groups.set(e.group, [...(groups.get(e.group) ?? []), e.label]);
   assert.deepEqual([...groups], [
-    ["", ["Today"]],
+    ["", ["Dashboard"]],
     ["Marketing", ["Overview", "Ads", "Outreach", "Follow-ups", "Funnels", "Traffic"]],
     ["Acquisitions", ["Pipeline", "Conversations", "Assessments", "Proposals", "Calls"]],
     ["Delivery", ["Builds", "Projects", "Tasks"]],

@@ -19,6 +19,8 @@ const KEYS: Record<string, string[]> = {
   outside_client_months: ["month", "outside_client_id"],
   finance_dismissed_bills: ["key"],
   business_threads: ["org_id"],
+  ad_names: ["key"],
+  call_sheets: ["org_id"],
   v_businesses: ["org_id"],
   v_billing: ["org_id"],
   v_threads: ["thread_key"],

@@ -109,9 +109,9 @@ export default async function StripeSubscriptionsPage({ searchParams }: { search
       </div>
 
       <p className="text-[14px] text-[var(--muted)]">
-        To count a Stripe product as a resold service (VA placement, marketing management, SEO, social, bookkeeping), give the product — or one of its prices — the
-        metadata <code>verus_category</code> = <code>service</code> in Stripe. Picked up on the next sync. Optional <code>verus_service</code> (va, marketing, seo,
-        social, bookkeeping) names which service, for duplicate checks against COMPASS line items.
+        To count a Stripe product as a service we resell (virtual assistant, marketing, SEO, social media, bookkeeping), open the product in Stripe and add this
+        under Metadata, typed exactly: name <code>verus_category</code>, value <code>service</code>. It is picked up at the next reading. To say which service it
+        is, add <code>verus_service</code> with va, marketing, seo, social or bookkeeping.
       </p>
 
       {loadError ? (

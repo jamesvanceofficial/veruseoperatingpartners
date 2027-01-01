@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { buildCatalog, filterReport, matcher, noCounts, tally } from "@/modules/marketingOps/attribution";
 import { getReport, listLeadReasons, listLeads } from "@/modules/marketingOps/data";
+import { nameFinder, NOT_LOADED } from "@/modules/marketingOps/names";
+import { RenameAd } from "@/modules/marketingOps/ui/RenameAd";
 import { money, per, statusText } from "@/modules/marketingOps/format";
 import { countSteps, funnelRows } from "@/modules/marketingOps/funnel";
 import { nextPlanned } from "@/modules/followups/data";
@@ -42,7 +44,7 @@ export default async function AdPage({ searchParams }: { searchParams: SearchPar
     // Without Meta, an ad is only known by its visits: none in this period, nothing to name.
     if (catalog.fromMeta) notFound();
     return (
-      <Screen title={id.split("|").pop() || "Ad"} subtitle="An ad known by the tag on its link." {...frame}>
+      <Screen title={nameFinder(report.names)("ad", id.split("|").pop()) ?? NOT_LOADED} subtitle="" {...frame}>
         <Panel title="Nothing in this period"><Quiet>Nobody came from this ad {inPeriod(ctx.period)}. Try a longer period.</Quiet></Panel>
       </Screen>
     );
@@ -55,6 +57,12 @@ export default async function AdPage({ searchParams }: { searchParams: SearchPar
 
   return (
     <Screen title={ad.name} subtitle={`Campaign: ${campaign?.name ?? "unknown"}${catalog.fromMeta ? `. ${statusText(ad.status)}.` : ""}`} {...frame}>
+      {ad.code ? (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <RenameAd kind="ad" code={ad.code} name={ad.unnamed ? null : ad.name} />
+          {ad.unnamed ? <span className="text-[12px] text-[var(--muted)]">{ad.code}</span> : null}
+        </div>
+      ) : null}
       <SyncStatus ctx={ctx} hasCampaigns={catalog.fromMeta} />
       {catalog.fromMeta ? (
         <Panel>

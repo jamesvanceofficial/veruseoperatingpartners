@@ -21,11 +21,11 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Se
       {catalog.campaigns.length || counts.total.visitors || counts.total.leads ? (
         <>
           {/* A new period can bring different campaigns, so the table starts fresh with it. */}
-          <CampaignTable key={ctx.period} rows={[...toRows(catalog, counts, ctx.period), ...outreachRows(counts)]} unattributed={counts.unattributed} total={counts.total} currency={ctx.settings.meta_currency} fromMeta={catalog.fromMeta} />
+          <CampaignTable key={ctx.period} rows={[...toRows(catalog, counts, ctx.period), ...outreachRows(counts, catalog)]} unattributed={counts.unattributed} total={counts.total} currency={ctx.settings.meta_currency} fromMeta={catalog.fromMeta} rename />
           <p className="max-w-[90ch] text-[14px] leading-relaxed text-[var(--muted)]">
             {catalog.fromMeta
               ? "Leads are counted by COMPASS: people whose details were saved, matched to the ad they clicked. Leads per Meta is Facebook's own count, which also includes people it links to an ad they only saw. Unattributed is everyone whose link named no ad or campaign ticked in Settings."
-              : "Campaigns, ad sets and ads are named by the tags on the links people clicked. Unattributed is everyone who came without a campaign tag."}
+              : "Rename changes what COMPASS calls a campaign, ad set or ad, nothing at Facebook. Names you type are kept; the rest fill in by themselves once the Facebook key is saved. Unattributed is everyone who came without a campaign tag."}
           </p>
         </>
       ) : (

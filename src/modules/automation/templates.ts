@@ -2,6 +2,7 @@
 // Copy rules: plain and short, no prices (except what a client owes, in the
 // payment emails of Stage 60), nothing promised that VERUS
 // doesn't control, and the client decides what gets built.
+import { formatPhone } from "@/shared/phone";
 import { RESULTS_CALL_LABEL, RESULTS_CALL_NOTE } from "@/modules/assessments/freeAssessment";
 import { SITE_ADDRESS } from "@/modules/marketing/positioning";
 import { formatLongDate, formatMoney } from "@/shared/format";
@@ -174,7 +175,7 @@ export function staffCallNotice(what: "booked" | "moved" | "cancelled", p: Staff
     subject: `Call ${what}: ${p.name}, ${p.company}, ${formatCallTime(p.startsAt, p.timeZone)}`,
     body: [
       `${p.name} from ${p.company} ${what === "booked" ? "booked a call for" : what === "moved" ? "moved their call to" : "cancelled their call on"} ${formatCallTime(p.startsAt, p.timeZone)}.`,
-      `Phone: ${p.phone ?? "not given"}. Email: ${p.email}.`,
+      `Phone: ${p.phone ? formatPhone(p.phone) : "not given"}. Email: ${p.email}.`,
       ...(what === "cancelled" ? [] : ["After the call you'll get an email asking if it happened."]),
     ],
     links: [{ label: "Open the meeting in COMPASS", url: p.meetingUrl }],
@@ -184,7 +185,7 @@ export function staffCallNotice(what: "booked" | "moved" | "cancelled", p: Staff
 export function staffCallSoon(p: StaffCall & { hours: number }): EmailContent {
   return {
     subject: `Call ${p.hours === 1 ? "in 1 hour" : `in ${p.hours} hours`}: ${p.name}, ${p.company}`,
-    body: [`${formatClock(p.startsAt, p.timeZone)}: ${p.name}, ${p.company}, ${p.phone ?? p.email}.`],
+    body: [`${formatClock(p.startsAt, p.timeZone)}: ${p.name}, ${p.company}, ${p.phone ? formatPhone(p.phone) : p.email}.`],
   };
 }
 

@@ -1,4 +1,5 @@
 // What fn_marketing_report and fn_marketing_leads return (migration 0070).
+import type { AdName } from "./names";
 
 export type Step =
   | "landing_viewed"
@@ -35,11 +36,14 @@ export type ReportPerson = Tags & {
 };
 
 export type AdFigures = { spend: number; impressions: number; clicks: number; linkClicks: number; metaLeads: number };
-export type MetaCampaign = { id: string; name: string; status: string | null };
+/** `code`: what the link or Facebook calls it, shown only small and to rename it. `unnamed`: nobody has told us its name yet. */
+export type MetaCampaign = { id: string; name: string; status: string | null; code?: string; unnamed?: boolean };
 export type MetaAdSet = MetaCampaign & { campaignId: string };
 export type MetaAd = MetaCampaign & AdFigures & { campaignId: string; adSetId: string; thumbnail: string | null };
 
 export type MarketingReport = {
+  /** What campaigns, ad sets and ads are called, from ad_names. */
+  names?: AdName[];
   visitors: (Tags & { day: string; n: number })[];
   people: ReportPerson[];
   campaigns: MetaCampaign[];

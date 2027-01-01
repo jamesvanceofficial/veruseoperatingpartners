@@ -10,6 +10,10 @@ import { getAssistantSettings } from "@/modules/assistant/settings";
 import { addMessage, startConversation } from "@/modules/assistant/store";
 import type { Lead } from "@/modules/automation/leads";
 import { listBilling } from "@/modules/billing/data";
+import { getLines, getScript, getFacts, saveSheet, saveWords } from "@/modules/callScript/data";
+import { getTries, recordOutcome } from "@/modules/callScript/outcomes";
+import { getOpenSlots } from "@/modules/automation/booking";
+import { getAutomationSettings } from "@/modules/automation/settings";
 import { callStep, getCall, incomingCall, nameCaller, startCall } from "@/modules/calls/calls";
 import { finishCalls } from "@/modules/calls/job";
 import { getTodayNumbers, listNeeds } from "@/modules/dashboard/needs";
@@ -285,5 +289,99 @@ test("flows", { skip }, async (t) => {
     const today = await getTodayNumbers(db, new Date(Date.now() - 30 * DAY).toISOString());
     assert.equal(today.open, Object.values(today.steps).reduce((a, b) => a + b, 0));
     assert.equal(today.clients, 1);
+  });
+
+  const need = async (p: Made) => (await listNeeds(db, 1)).rows.filter((r) => r.href.includes(p.org));
+  const calls = async (p: Made) => ok<{ id: string; outcome: string; own_phone: boolean; handed_over: boolean; call_back_at: string | null }[]>(await db.from("calls").select("*").eq("org_id", p.org).order("started_at"));
+  const tell = (p: Made, body: Record<string, unknown>, now?: Date) => recordOutcome(db, p.org, staff, body, now);
+
+  await t.test("call script: from the record, and the assistant's two lines are written once and checked", async () => {
+    const p = await person({ utm_source: "facebook", utm_term: "120254731023610666", time_zone: "America/Chicago" });
+    const plain = await getScript(db, p.org, deps(null));
+    assert.equal(plain.written, false);
+    assert.equal(plain.facts.ad, "Jobs getting lost");
+    assert.equal(plain.facts.times.length, 2);
+    const open = await getOpenSlots(db, await getAutomationSettings(db));
+    for (const at of plain.facts.times) assert.ok(open.includes(at), "a time offered is really open");
+    assert.match(plain.script.steps[0].lines[0].say, /You sent us your details/);
+    const asked = seen.length;
+    const good = JSON.stringify({ reason: "You clicked on jobs getting lost.", question: "Which one slipped last?" });
+    const written = await getScript(db, p.org, deps(good));
+    assert.equal(written.script.steps[2].lines[0].say, "Which one slipped last?");
+    assert.equal((await getScript(db, p.org, deps(good))).written, true);
+    assert.equal(seen.length, asked + 1, "written once, then kept");
+    for (const [i, bad] of [{ reason: "It costs $500.", question: "Fine?" }, { reason: "We did this for RBL Safety.", question: "Fine?" }, { reason: "You lose 40 percent.", question: "Fine?" }, { reason: "No question here.", question: "Tell me." }].entries()) {
+      const q = await person({ utm_source: "facebook", utm_term: "120254731023610666" });
+      const got = (await getFacts(db, q.org))!;
+      assert.equal(await getLines(db, deps(JSON.stringify(bad)), q.org, got.facts, [`Answer ${i}`], null), null, JSON.stringify(bad));
+    }
+    await saveWords(db, { frame: "ZZ changed." }, staff);
+    assert.equal((await getScript(db, p.org, deps(null))).script.steps[1].lines[0].say, "ZZ changed.");
+    await saveWords(db, {}, staff);
+    await saveSheet(db, p.org, { hurts: "jobs slip", number: "10 hours", wants: "sleep", deciders: "Sam" }, staff);
+    assert.ok((await listEvents(db, p.org, true, 1)).rows.some((e) => /jobs slip/.test(JSON.stringify(e))), "in What has happened too");
+  });
+
+  await t.test("after the call: booked sends the invite and moves them to step 3", async () => {
+    const p = await person();
+    assert.ok((await need(p)).length, "a new lead waits for a call");
+    const [at] = await getOpenSlots(db, await getAutomationSettings(db));
+    await assert.rejects(tell(p, { outcome: "booked" }), /Pick the time/);
+    const done = await tell(p, { outcome: "booked", at });
+    assert.ok(done.emails.length >= 1);
+    assert.equal(await step(p), 3);
+    assert.deepEqual((await calls(p)).map((c) => [c.outcome, c.own_phone]), [["booked", true]]);
+    assert.equal((await need(p)).some((n) => n.id.startsWith("lead:")), false);
+    await assert.rejects(tell(p, { outcome: "booked", at: (await getOpenSlots(db, await getAutomationSettings(db)))[3] }), /already have a call booked/);
+  });
+
+  await t.test("after the call: a call back is on the Dashboard when its time comes, and not before", async () => {
+    const p = await person();
+    await assert.rejects(tell(p, { outcome: "call_back", at: new Date(Date.now() - 1000).toISOString() }), /still to come/);
+    await tell(p, { outcome: "call_back", at: new Date(Date.now() + DAY).toISOString() });
+    assert.equal((await need(p)).length, 0);
+    ok(await db.from("calls").update({ call_back_at: new Date(Date.now() - 60_000).toISOString() }).eq("org_id", p.org));
+    assert.deepEqual((await need(p)).map((n) => [n.rank, n.line]), [[1, `Call ZZ Flow ${n} back.`]]);
+  });
+
+  await t.test("after the call: no answer counts, and the third day hands them to the follow-up plan", async () => {
+    const p = await person();
+    for (const days of [2, 1]) await tell(p, { outcome: "no_answer" }, new Date(Date.now() - days * DAY));
+    assert.deepEqual(await getTries(db, p.org), { tries: 2, days: 2 });
+    ok(await db.from("followup_plans").update({ on_at: null }).eq("key", "new_lead"));
+    assert.match((await tell(p, { outcome: "no_answer" })).message, /try 3.*can't take over.*paused/);
+    const q = await person();
+    ok(await db.from("followup_plans").update({ on_at: new Date().toISOString() }).eq("key", "new_lead"));
+    for (const days of [2, 1, 0]) await tell(q, { outcome: "no_answer" }, new Date(Date.now() - days * DAY));
+    assert.equal((await enrollment(q, "new_lead"))!.status, "active");
+    assert.deepEqual((await calls(q)).map((c) => c.handed_over), [false, false, true]);
+    assert.equal((await need(q)).some((n) => n.id.startsWith("lead:")), false);
+    const r = await person({ consent_at: null });
+    for (const days of [2, 1]) await tell(r, { outcome: "no_answer" }, new Date(Date.now() - days * DAY));
+    assert.match((await tell(r, { outcome: "no_answer" })).message, /never ticked the agreement/);
+  });
+
+  await t.test("after the call: not a fit needs a reason, and stops everything", async () => {
+    const p = await person();
+    await assert.rejects(tell(p, { outcome: "not_a_fit", reason: " " }), /few words/);
+    await tell(p, { outcome: "not_a_fit", reason: "Too small" });
+    assert.equal((await getBusiness(db, p.org))!.place, "not_a_fit");
+    assert.equal((await calls(p))[0].outcome, "not_a_fit");
+    await assert.rejects(tell(p, { outcome: "no_answer" }), /open lead/);
+    await assert.rejects(tell(p, { outcome: "sold" }), /open lead/);
+  });
+
+  await t.test("a call through Twilio: its outcome goes on that call, and its breakdown fills the fields to confirm", async () => {
+    const p = await person();
+    const call = await startCall(db, p.org, staff, phone);
+    await tell(p, { outcome: "call_back", at: new Date(Date.now() + DAY).toISOString() });
+    assert.equal((await calls(p)).length, 1, "no second row for the same call");
+    ok(await db.from("calls").update({ status: "completed", ended_at: new Date().toISOString(), words_status: "done", transcript: "Them: We lose jobs.", breakdown_status: "waiting" }).eq("id", call.id));
+    await finishCalls(db, deps(JSON.stringify({ hurts: "We lose jobs", number: "", wants: "", deciders: "" })));
+    const { heard, sheet } = await getScript(db, p.org, deps(null));
+    assert.equal(heard!.hurts, "We lose jobs");
+    assert.equal(sheet.hurts, "", "nothing is saved until a person says so");
+    await saveSheet(db, p.org, { ...sheet, hurts: heard!.hurts }, staff);
+    assert.equal((await getScript(db, p.org, deps(null))).heard, null);
   });
 });

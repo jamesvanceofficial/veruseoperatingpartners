@@ -1,6 +1,6 @@
 // Server-only. What happens after a call: its words put together, and the breakdown written.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { WriteError, writeCallNotes, type Deps } from "@/modules/assistant/brain";
+import { WriteError, writeCallFields, writeCallNotes, type Deps } from "@/modules/assistant/brain";
 import type { Call } from "./calls";
 import { joinLines, type Line } from "./twiml";
 
@@ -24,11 +24,24 @@ export async function finishCalls(admin: SupabaseClient, deps: Deps, now = Date.
     const done = (set: Partial<Call>) => admin.from("calls").update(set).eq("id", call.id).eq("breakdown_status", "waiting");
     try {
       rows(await done({ breakdown: await writeCallNotes(admin, deps, { business: call.organization?.name ?? "someone", transcript: call.transcript ?? "" }), breakdown_status: "done", breakdown_problem: null }));
+      await suggestFields(admin, deps, call);
     } catch (err) {
       if (!(err instanceof WriteError)) throw err;
       // No key is for the owner to fix; anything else is tried again for an hour.
       const over = !deps.ask || Date.parse(call.ended_at ?? call.started_at) < now - 60 * MINUTE;
       rows(await done({ breakdown_problem: err.message, ...(over ? { breakdown_status: "failed" } : {}) }));
     }
+  }
+}
+
+/** Fills the blanks of the call script from what was said, for a person to confirm. The notes stand without it. */
+async function suggestFields(admin: SupabaseClient, deps: Deps, call: Call & { organization: { name: string } | null }): Promise<void> {
+  if (!call.org_id || !call.transcript) return;
+  try {
+    const heard = await writeCallFields(admin, deps, { business: call.organization?.name ?? "someone", transcript: call.transcript });
+    if (Object.values(heard).some(Boolean)) rows(await admin.from("call_sheets").upsert({ org_id: call.org_id, heard: { ...heard, call_id: call.id, at: call.started_at } }, { onConflict: "org_id" }));
+  } catch (err) {
+    if (!(err instanceof WriteError)) throw err;
+    console.error("[calls] script fields not filled:", err.message);
   }
 }

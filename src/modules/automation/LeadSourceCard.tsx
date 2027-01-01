@@ -1,19 +1,22 @@
 import { Card } from "@/shared/ui/Card";
 import { LocalTime } from "@/shared/ui/LocalTime";
+import { cameFrom, type FindName } from "@/modules/marketingOps/names";
+import { pageName } from "@/modules/tracking/pageName";
 import type { LeadSource } from "./data";
 
 const ORIGIN: Record<LeadSource["origin"], string> = { contact_form: "Website form", quick_scan: "Free assessment", booking: "Booked a call", chat: "Website chat", webhook: "Sent by a webhook", api: "Added with an API key", call: "Phoned us" };
 
 /** Where a website lead came from: on the business page, staff only. */
-export function LeadSourceCard({ lead }: { lead: LeadSource }) {
-  const campaign = [lead.utm_source, lead.utm_medium, lead.utm_campaign].filter(Boolean).join(" / ");
+export function LeadSourceCard({ lead, find }: { lead: LeadSource; find: FindName }) {
+  const came = cameFrom({ source: lead.utm_source, campaign: lead.utm_campaign, adSet: lead.utm_term, ad: lead.utm_content }, find);
   const missing = lead.visit_id ? "Not recorded" : "Not recorded (tracking was blocked)";
   const fields: [string, React.ReactNode][] = [
     ["First source", lead.first_source ?? missing],
     ["Referring site", lead.first_referrer ?? "None"],
-    ["Campaign tags", campaign || "None"],
-    ["Landing page", lead.landing_page ?? missing],
-    ["Converted on", lead.conversion_page ?? "Not recorded"],
+    ["Campaign", came.campaign ?? "None"],
+    ["Ad", came.ad ?? "None"],
+    ["First page they saw", lead.landing_page ? pageName(lead.landing_page) : missing],
+    ["Filled in the form on", lead.conversion_page ? pageName(lead.conversion_page) : "Not recorded"],
     ["Came in by", <>{ORIGIN[lead.origin]}, <LocalTime value={lead.created_at} /></>],
   ];
   return (

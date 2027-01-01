@@ -42,4 +42,7 @@ insert into webhook_deliveries(id,endpoint_id,event_key,event,status,created_at)
 insert into inbound_webhooks(id,name,address_token,purpose,secret_ciphertext,secret_last4,active) values (md5('iw')::uuid,'ZZ','zztoken','create_lead','x','xxxx',false);
 insert into inbound_calls(id,webhook_id,received_at,result,response_code) select md5('ic'||i)::uuid,md5('iw')::uuid,now()-(i||' minutes')::interval,'accepted',200 from generate_series(1,1300) i;
 insert into stripe_sync_runs(id,trigger,status,started_at,finished_at) select md5('sr'||i)::uuid,'schedule','success',now()-(i||' hours')::interval,now()-(i||' hours')::interval from generate_series(1,1300) i;
+
+-- Stage 72: what came of a call, and call backs that are due.
+update calls set outcome=case when x.i%3=0 then 'call_back' else 'no_answer' end, outcome_at=started_at, call_back_at=case when x.i%3=0 then now()-interval '1 hour' end from (select md5('ca'||i)::uuid as id, i from generate_series(1,1300) i) x where x.id=calls.id and x.i%2=1;
 set session_replication_role = default;

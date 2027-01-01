@@ -55,7 +55,7 @@ export function BuiltInCard({ c }: { c: BuiltInView }) {
               </FormField>
             </>
           ) : null}
-          <FormField label={twilio ? "Auth token" : c.connected ? "New key" : "Key"} htmlFor={`${c.kind}-secret`} hint={c.kind === "meta" ? "Needs the ads_read permission." : undefined}>
+          <FormField label={twilio ? "Auth token" : c.connected ? "New key" : "Key"} htmlFor={`${c.kind}-secret`} hint={c.kind === "meta" ? "The key needs permission to read ads. Facebook lists it as \"ads_read\"." : undefined}>
             <Input id={`${c.kind}-secret`} name="secret" type="password" autoComplete="new-password" spellCheck={false} required placeholder={c.connected ? "Paste a new key to replace it" : "Paste the key here"} />
           </FormField>
           <Button type="submit" className="self-start" loading={busy === "save"} disabled={busy !== null}>

@@ -2759,6 +2759,35 @@ Postgres and PostgREST on 127.0.0.1 with every migration applied, given in
 `TEST_DB_URL`/`TEST_DB_KEY` and `FLOWS_DB_URL`/`FLOWS_DB_KEY`. They refuse any other host
 and are skipped without them. Never point them at the live project.
 
+## Dashboard, call script, ad names (Stage 72)
+
+Supersedes the Stage 70 notes on Today and "Needs you today", and raw utm values standing in for names (Stage 54). There was no Stage 71 commit.
+
+*Ad names* (`marketingOps/names.ts`, `nameStore.ts`, table `ad_names`): the one place a campaign, ad set or ad
+has its name, with its source. `typed` is never overwritten; `fn_ad_names_from_meta()` runs after each Meta sync and
+fills the rest. Never show a Meta ID as a name: no name is `NOT_LOADED` plus Rename, the ID only as small muted
+text. Our links: campaign tag in `utm_campaign`, ad set in `utm_term`, ad in `utm_content`. Phone numbers on screen
+go through `formatPhone()` (`shared/phone.ts`).
+
+*Dashboard* (`/dashboard`, `dashboard/needs.ts`, `numbers.ts`): every figure is read by the function its own page
+uses; a new one must be too, and `large.db.test.ts` compares them. Open leads are path steps 1 to 4. "Do next" is
+`v_needs` in the order of rank, then `sort`; `doNext()` puts past-due subscriptions beside late payments and setup
+last, and shows seven. Money is the owner's only.
+
+*Call script* (`modules/callScript/`): `script.ts` (pure) holds the master script, `lines.ts` the prepared pair for
+each of the ten areas and four ads, and the closest example, which is only ever a platform in `platforms.ts`. The
+owner's changes are in `call_script.words` (only what differs; Settings > Assistant), and a price is refused. Without
+a finished assessment the `_new` versions are used, so no line speaks of results. With the AI key the assistant
+writes two lines once per set of answers (`call_sheets.lines_for`); `checkLines()` refuses a price, a figure not on
+record, a platform name or a promise, and the prepared lines stand. Times come from `getOpenSlots()`.
+
+*After a call* (`outcomes.ts`): one tap, saved on the call COMPASS placed in the last 12 hours, else on a row with
+`own_phone`. Call back shows in Do next at its time. Three tries on three days hand the lead to the `new_lead` plan
+(`handToPlan()`), with the same rules as any enrollment; otherwise the screen says why not. A recorded call's
+breakdown goes to `call_sheets.heard` and is saved only when a person confirms it.
+
+*Tests*: `callScript.test.ts`; outcomes and script data in `flows.db.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3310,5 +3339,8 @@ other table below is still staff-write-only, no exceptions.
   `organizations.payment_type`, the path columns on `opportunities` and its history, the
   lead origin `call`, the follow-up hours on `automation_settings`, and the views and
   functions named in "COMPASS flow" above.
+- Stage 72, migration `0079`: `ad_names`, `call_script` (one row), `call_sheets` (**staff-only read, no write
+  policy**), the outcome columns on `calls`, `fn_ad_names_from_meta()`, `fn_followup_outlook()`, and new versions of
+  `v_timeline`, `v_needs` and `fn_today`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

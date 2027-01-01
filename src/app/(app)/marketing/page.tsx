@@ -1,5 +1,6 @@
 import { zoneName } from "@/shared/ownerTime";
 import Link from "next/link";
+import { LinkButton } from "@/shared/ui/LinkButton";
 import { LocalTime } from "@/shared/ui/LocalTime";
 import { formatNumber } from "@/shared/format";
 import { buildCatalog, tally } from "@/modules/marketingOps/attribution";
@@ -35,14 +36,17 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
   const { total: t, fromAds: a, outreach: o } = tally(report, catalog, ctx.range);
   const cur = ctx.settings.meta_currency;
   const meta = catalog.fromMeta;
-  const none = "—";
   const of = (n: number, base: number, word: string) => (base > 0 ? `${percent(n / base)} of ${word}` : null);
 
   // Counts are everyone; `ads` says how many of them came from an ad.
   const steps: { label: string; value: string; rate: string | null; ads?: number; outreach?: number }[] = [
-    { label: "Spent", value: meta ? money(t.spend, cur) : none, rate: null },
-    { label: "Impressions", value: meta ? formatNumber(t.impressions) : none, rate: meta && t.impressions ? `${money((t.spend / t.impressions) * 1000, cur)} per 1,000` : null },
-    { label: "Link clicks", value: meta ? formatNumber(t.linkClicks) : none, rate: meta ? of(t.linkClicks, t.impressions, "impressions") : null },
+    ...(meta
+      ? [
+          { label: "Spent", value: money(t.spend, cur), rate: null },
+          { label: "Impressions", value: formatNumber(t.impressions), rate: t.impressions ? `${money((t.spend / t.impressions) * 1000, cur)} per 1,000` : null },
+          { label: "Link clicks", value: formatNumber(t.linkClicks), rate: of(t.linkClicks, t.impressions, "impressions") },
+        ]
+      : []),
     { label: "Visitors", value: formatNumber(t.visitors), rate: meta ? of(a.visitors, t.linkClicks, "link clicks") : null, ads: a.visitors, outreach: o.visitors },
     { label: "Leads", value: formatNumber(t.leads), rate: of(t.leads, t.visitors, "visitors"), ads: a.leads, outreach: o.leads },
     { label: "Not a fit", value: formatNumber(t.disqualified), rate: of(t.disqualified, t.leads, "leads"), ads: a.disqualified, outreach: o.disqualified },
@@ -73,6 +77,14 @@ export default async function MarketingOverviewPage({ searchParams }: { searchPa
             </li>
           ))}
         </ol>
+        {meta ? null : ctx.settings.meta_key_saved_at ? (
+          <Quiet>Ad spend shows once a campaign is ticked in Settings.</Quiet>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Quiet>Ad spend shows once the Facebook key is saved</Quiet>
+            <LinkButton href="/settings/integrations">Open Integrations</LinkButton>
+          </div>
+        )}
       </Panel>
 
       <LeadQuality ctx={ctx} report={report} />

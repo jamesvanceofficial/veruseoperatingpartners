@@ -1,6 +1,7 @@
 /** The sections of a business page, in order (Stage 70). */
 export const SECTIONS = [
   { id: "next", label: "What to do next" },
+  { id: "script", label: "Call script" },
   { id: "follow-up", label: "Follow-up plan" },
   { id: "conversation", label: "Conversation" },
   { id: "timeline", label: "What has happened" },

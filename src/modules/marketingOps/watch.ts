@@ -1,5 +1,6 @@
 // Pure. The watch-list rules (Stage 54). Each returns what is wrong right
 // now; watchRun.ts opens, emails and clears the flags.
+import { formatPhone } from "@/shared/phone";
 import { FOLLOW_UP_STAGES } from "../opportunities/moves";
 import { FUNNEL_STEPS, type StepCounts } from "./funnel";
 import type { MarketingLead } from "./types";
@@ -73,7 +74,7 @@ export function leadsNotBooked(leads: MarketingLead[], planned: ReadonlySet<stri
         rule: "lead_not_booked" as const,
         leadId: l.id,
         title: `${l.name}, ${l.company} hasn't booked`,
-        detail: `They finished the assessment more than ${hours} hours ago and ${why}, so call them${l.phone ? ` on ${l.phone}` : ""} or move them to the stage they are really at.`,
+        detail: `They finished the assessment more than ${hours} hours ago and ${why}, so call them${l.phone ? ` on ${formatPhone(l.phone)}` : ""} or move them to the stage they are really at.`,
       },
     ];
   });

@@ -1,3 +1,4 @@
+import { formatPhone } from "@/shared/phone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isUuid } from "@/modules/automation/leads";
@@ -32,7 +33,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
   const status = prospectStatus(p, now ? (names.get(now.campaign_id) ?? null) : null);
   const facts: [string, React.ReactNode][] = [
     ["Email", <a key="e" href={`mailto:${p.email}`} className="text-link break-all">{p.email}</a>],
-    ["Phone", p.phone ? <a key="p" href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="text-link">{p.phone}</a> : "—"],
+    ["Phone", p.phone ? <a key="p" href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="text-link">{formatPhone(p.phone)}</a> : "—"],
     ["Industry", p.industry ?? "—"],
     ["Employees", p.employee_count ?? "—"],
     ["Place", [p.city, p.state].filter(Boolean).join(", ") || "—"],

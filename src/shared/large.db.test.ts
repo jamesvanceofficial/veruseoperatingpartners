@@ -9,6 +9,10 @@ import { assistantStats } from "@/modules/assistant/staff";
 import { listBilling } from "@/modules/billing/data";
 import { listBuildPackages } from "@/modules/buildPackages/data";
 import { getTodayNumbers, listNeeds } from "@/modules/dashboard/needs";
+import { getFollowUps, getLastWeek, getMoney } from "@/modules/dashboard/numbers";
+import { lastMonths, monthOf, splitRecurring } from "@/modules/finance/rules";
+import { buildCatalog, tally } from "@/modules/marketingOps/attribution";
+import { rangeOf } from "@/modules/marketingOps/period";
 import { loadFinance } from "@/modules/finance/data";
 import { listWaiting, planResults } from "@/modules/followups/data";
 import { listAudit } from "@/modules/integrations/audit";
@@ -17,6 +21,7 @@ import { OPERATIONS, runOperation } from "@/modules/integrations/operations";
 import { listDeliveries } from "@/modules/integrations/webhooksOut";
 import { getReport, listLeads } from "@/modules/marketingOps/data";
 import { listMeetings } from "@/modules/meetings/data";
+import { CLOSE_STEPS } from "@/modules/opportunities/path";
 import { countSteps, listBusinesses, listSources } from "@/modules/opportunities/pipeline";
 import { listOrganizations, listOrgOptions } from "@/modules/organizations/data";
 import { listEvents } from "@/modules/organizations/timeline";
@@ -131,4 +136,40 @@ test("large: the API's own lists carry the true total too", { skip }, async () =
     const answer = (await runOperation(db, op, { permissions: ["read"] } as never, { limit: 5 })) as { total: number };
     assert.ok(answer.total > 1200, `${op.name}: ${answer.total}`);
   }
+});
+
+test("large: the Dashboard says what Pipeline, Follow-ups, Conversations, Marketing and Finance say", { skip }, async () => {
+  const [today, steps, pipeline, followUps, waiting, replies, money, finance] = await Promise.all([
+    getTodayNumbers(db, "2000-01-01T00:00:00Z"), countSteps(db, {}), listBusinesses(db, {}), getFollowUps(db), listWaiting(db, 1), listThreads(db, { view: "needs", page: 1 }), getMoney(db), loadFinance(db),
+  ]);
+  assert.ok(pipeline.total > 1200 && waiting.total > 1200 && finance.entries.length > 1200);
+  // A lead is open until they sign: the first four steps of the same bar.
+  const openSteps = Object.entries(steps).filter(([step]) => Number(step) <= CLOSE_STEPS - 1);
+  assert.equal(today.open, openSteps.reduce((n, [, x]) => n + x, 0));
+  for (const [step, n] of openSteps) assert.equal(today.steps[Number(step) as never] ?? 0, n, `step ${step}`);
+  assert.equal(followUps.waiting, waiting.total);
+  assert.equal(followUps.replies, replies.total);
+  assert.equal(followUps.call_backs, await count("v_needs", (q) => q.eq("kind", "callback")));
+  assert.equal(followUps.due, followUps.waiting + followUps.today + followUps.call_backs);
+  const [before, now] = lastMonths(finance.today, 2);
+  const received = (month: string, line?: string) => Math.round(finance.entries.filter((e) => e.kind === "in" && monthOf(e.day) === month && (!line || e.lineId === line)).reduce((n, e) => n + e.amount, 0) * 100) / 100;
+  assert.equal(money.thisMonth.received, received(now));
+  assert.equal(money.lastMonth.received, received(before));
+  for (const l of money.lines) assert.equal(l.lastMonth, received(before, l.id));
+  assert.deepEqual(money.recurring, splitRecurring(finance.recurring));
+  assert.equal(money.noCosts, false);
+  const range = rangeOf("7", "America/New_York");
+  const [week, report] = [await getLastWeek(db, "America/New_York"), await getReport(db, range, "America/New_York")];
+  const { total } = tally(report, buildCatalog(report), range);
+  assert.deepEqual([week.visitors, week.leads, week.qualified], [total.visitors, total.leads, total.qualified]);
+  assert.equal(week.from.reduce((n, f) => n + f.n, 0), week.qualified, "every qualified lead came from somewhere");
+});
+
+test("large: Do next is in order from the first page to the last", { skip }, async () => {
+  const first = await listNeeds(db, 1);
+  const pages = await Promise.all(Array.from({ length: Math.ceil(first.total / PER_PAGE) }, (_, i) => i + 1).filter((p) => p % 7 === 1).map((p) => listNeeds(db, p)));
+  const ranks = pages.flatMap((p) => p.rows.map((r) => r.rank));
+  assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b));
+  const leads = pages.flatMap((p) => p.rows.filter((r) => r.id.startsWith("lead:")));
+  assert.deepEqual(leads.map((l) => l.at), leads.map((l) => l.at).sort().reverse(), "the newest lead first");
 });
