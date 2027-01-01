@@ -3,7 +3,7 @@ import { PlatformVideo } from "./PlatformVideo";
 import type { Platform } from "./platforms";
 
 /** Platforms with a masked recording in public/videos/platforms/<slug>.{mp4,webm,jpg}. Anything not listed shows its still. */
-const VIDEO_SLUGS = new Set(["w2d-leadflow", "verus-trading-bot", "radiant-moments"]);
+const VIDEO_SLUGS = new Set(["w2d-leadflow", "etrax", "verus-trading-bot", "radiant-moments"]);
 
 export const hasVideo = (slug: string) => VIDEO_SLUGS.has(slug);
 

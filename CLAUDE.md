@@ -1898,7 +1898,7 @@ still noindex with no navigation.
 one way to show a platform anywhere on the public site: a recording for the
 slugs in its `VIDEO_SLUGS`, otherwise the still from `platforms.ts`.
 Recorded: W2D LeadFlow, VERUS Trading Bot (public product site), Radiant
-Moments. Still images only: etrax (authenticator code at every login), RBL
+Moments, etrax (Stage 69). Still images only: RBL
 Safety (no admin key in its own environment) and VERUS Trading (its own
 password login, no sign-in link) — none could be entered within the stage's
 view-only rules. Files are `public/videos/platforms/<slug>.{webm,mp4,jpg}`
@@ -1985,7 +1985,7 @@ mid-page band, `CtaBand` the closing one.
 
 *Photos*: superseded by Stage 56 (site imagery) below.
 
-*Video*: Home's "See it running" shows the three recordings under the hero.
+*Video*: Home's "See it running" shows every platform once (Stage 69).
 `PlatformBand` shows one platform beside a short note; a detail page whose
 proof platform has a recording shows it right under the hero. Pages with no
 such proof lead with `SystemInMotion` instead — don't add a video there.
@@ -2504,9 +2504,9 @@ matched or listed.
 
 No platform picture may show an error, an empty panel or a private detail; replace it
 with another real screen, never by editing the problem out. New proposals start
-with RBL Safety only (`proposals.platforms` default, migration `0073`): etrax's
-only picture shows a sync error and VERUS Trading's is mostly hidden. Both stay
-selectable; put them back in the default once a clean capture exists. W2D's
+with RBL Safety only (`proposals.platforms` default, migration `0073`): VERUS
+Trading's picture is mostly hidden. It and etrax (clean since Stage 69) are
+selectable. W2D's
 `w2d-leadflow-pipeline.webp`, `w2d-leadflow.jpg` and video poster show Service
 Tickets. etrax, RBL Safety and VERUS Trading need the owner's login, so new
 captures of them come from the owner.
@@ -2678,6 +2678,29 @@ ten minutes while someone is on the assessment or in a chat.
 *Testing*: `assistant.test.ts` plays the model, Twilio and the mailbox.
 `ANTHROPIC_BASE_URL` points the library at a local stand-in. Resend refuses
 example.com addresses, so test leads there are never emailed.
+
+## Twelve photos, Home in eight sections, etrax recording (Stage 69)
+
+Supersedes the Stage 41, 42 and 46 notes on the homepage's order, and older notes
+that say etrax has no picture.
+
+*Home*: eight sections, in order: hero with the lead form; "Which one of these is your
+company?"; THE_LINE with what an operating partner is and three steps (`STEPS` in the
+page, not `MethodSteps`); "See it running", every platform once with its recording or
+still, the case study's `lead` and its link; "One job, start to finish."; six lines of
+work with the AI list under it; the free assessment; the closing band. One call to
+action per section at most, alternating between a call and the free assessment. Ids the
+menu links to: `#how-we-help`, `#how-it-works`, `#see-it-running`, `#what-we-do`.
+
+*Photos*: twelve were replaced under the same keys. When a file changes, rewrite its
+alt text and `focus` in `photos.ts` from the new image.
+
+*etrax*: the recording shows the buy list, one purchase order down to its lines total,
+and that order's shipment. Names, products, suppliers, addresses, order and item
+numbers and every dollar figure are masked. Today, Pricing, Bulk, Products, Customer
+Orders and the lower part of a purchase order were left out: they showed warnings,
+unread rows or empty panels. Its poster frame is the case study's hero and the
+proposal picture. Recording needs the owner's authenticator code each time.
 
 ## Migrations rule
 

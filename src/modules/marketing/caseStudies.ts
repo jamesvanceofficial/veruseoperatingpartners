@@ -151,8 +151,10 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     run: ["The owner wakes to a written brief.", "A short list of decisions is waiting on a yes.", "Nothing moves money until somebody approves it."],
     photos: {},
-    // Waiting for clean captures (Stage 64): the ones on file show a sync error and empty panels.
-    shots: {},
+    shots: {
+      // The poster frame of its own masked recording (Stage 69).
+      hero: shot("etrax-buy-list", 1280, 800, "etrax · Buy list", "etrax buy list with units, cases and a buy or skip verdict on each product, beside the menu for finding, buying and stocking products"),
+    },
   },
   {
     slug: "verus-trading",

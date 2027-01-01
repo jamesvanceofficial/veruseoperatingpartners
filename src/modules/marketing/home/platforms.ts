@@ -40,9 +40,9 @@ export const PLATFORMS: Platform[] = [
     slug: "etrax",
     name: "etrax",
     status: "Live",
-    // Stage 64: every capture on file shows a sync error or empty panels. Put a clean one here when it arrives.
+    // No clean still on file: it is shown by its recording (Stage 69).
     image: null,
-    alt: "etrax commerce operating system dashboard with marketplace pricing, purchase orders and the overnight agent brief",
+    alt: "etrax commerce operating system: a buy list with a verdict on each product, a purchase order and a shipment being counted in",
     why: "Thousands of small decisions a day across marketplaces — what to buy, what to reprice, what went out of stock, what you were quietly charged. Nobody can watch it all, and the misses are the expensive ones.",
     built:
       "A commerce operating system with an AI agent that works overnight: scanning, watchlists, pricing, purchase orders, receiving, inbound, customer orders, fee reconciliation and claims.",

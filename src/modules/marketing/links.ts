@@ -8,7 +8,7 @@ export const FREE_ASSESSMENT_LABEL = "Get your free assessment";
 export const NAV_LINKS = [
   { href: "/ai", label: "AI" },
   { href: "/#what-we-do", label: "What we do" },
-  { href: "/#built", label: "What we've built" },
+  { href: "/#see-it-running", label: "What we've built" },
   { href: "/#how-we-help", label: "How we help" },
-  { href: "/#next-steps", label: "Next steps" },
+  { href: "/#how-it-works", label: "Next steps" },
 ];
