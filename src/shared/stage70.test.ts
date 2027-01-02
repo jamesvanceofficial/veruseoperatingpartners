@@ -52,7 +52,7 @@ test("Do next: every kind of waiting thing is one plain sentence and a button to
   for (const kind of kinds) {
     assert.ok(sql.includes(`'${kind}'`), kind);
     const w = needWords({ id: "1", rank: 1, kind, org_id: "o", name: "Acme", ref: "r", at: null, extra: kind === "followup" ? "email" : null });
-    assert.ok(w.why && w.button && w.href.startsWith("/"), kind);
+    assert.ok(w.why && w.button && w.href!.startsWith("/"), kind);
     assert.match(w.line, /Acme/);
     assert.doesNotMatch(`${w.line} ${w.why}`, kind === "ticket" ? /undefined/ : /null|undefined/, kind);
   }

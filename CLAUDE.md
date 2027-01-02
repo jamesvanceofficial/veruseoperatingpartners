@@ -2788,6 +2788,29 @@ breakdown goes to `call_sheets.heard` and is saved only when a person confirms i
 
 *Tests*: `callScript.test.ts`; outcomes and script data in `flows.db.test.ts`.
 
+## Deploys clean up after themselves (Stage 73) — standing rule
+
+Supersedes older notes on what `deploy.sh` does. Every deploy cleans up its own leftovers. **Never a server-wide
+prune** (`docker system/image/builder/volume prune` without an `id=` of ours), and nothing of another project on this
+server is ever touched: containers, images, volumes, build cache, files, backups or logs. If it isn't clear whose
+something is, it stays and is reported.
+
+*`deploy.sh`, in order*: stop before building if under 8 GB is free (and say what uses the space); name the live image
+`verus-os-verus-os:before`; build; deploy guard; restart; live check (container healthy and six public pages answer
+200). A failed live check ends the deploy there and nothing is removed. After a passed one, `scripts/disk.mjs clean`
+keeps the running image and `verus-os-verus-os:previous` (the rollback copy), removes older COMPASS images and
+COMPASS's build cache one ID at a time, and empties `.next/cache` and `.next/dev`. Every build is therefore a full one.
+
+*How ours is told apart*: the Dockerfile's stage names (`verus-os-deps/build/runtime`), `: verus-os-build;` in front
+of every `RUN`, and the image label `com.verus-os.project=verus-os`. A new stage or `RUN` needs the same mark;
+`disk.test.ts` fails without it. `.dockerignore` keeps old build output out of builds (it was 3.5 GB in each). The
+`.env` files must stay in: the build reads them.
+
+*Low-disk warning* (`modules/server/disk.ts`, table `disk_checks`): the hourly marketing job records free space, read
+from inside the container. Under 15% free, the owner's "Do next" shows it second at the latest; it clears at the next
+hourly check. What uses the space can only be seen from the server, so it is measured at each deploy and the line says
+when. Names come from `plainName()`, never a folder or a code.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3342,5 +3365,7 @@ other table below is still staff-write-only, no exceptions.
 - Stage 72, migration `0079`: `ad_names`, `call_script` (one row), `call_sheets` (**staff-only read, no write
   policy**), the outcome columns on `calls`, `fn_ad_names_from_meta()`, `fn_followup_outlook()`, and new versions of
   `v_timeline`, `v_needs` and `fn_today`.
+- Stage 73, migration `0080`: `disk_checks` (one row an hour, plus one per deploy with `biggest`; **staff-only read, no
+  write policy**).
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

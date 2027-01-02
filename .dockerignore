@@ -1,0 +1,8 @@
+# Stage 73: never copied into a build. Old build output alone was 3.5 GB in every build.
+# The .env files stay in: the build reads them, and git never has them.
+.next
+node_modules
+.git
+.claude
+*.tsbuildinfo
+*.log

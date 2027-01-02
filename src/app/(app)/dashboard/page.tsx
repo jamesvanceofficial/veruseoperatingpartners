@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAutomationSettings } from "@/modules/automation/settings";
 import { ClientHome } from "@/modules/clientPortal/screens";
 import { section } from "@/modules/dashboard/data";
+import { getDiskNeed } from "@/modules/server/disk";
 import { doNext, getTodayNumbers, lateSubscriptions, listNeeds, listSetup, type Need, type TodayNumbers } from "@/modules/dashboard/needs";
 import { getFollowUps, getLastWeek, getMoney, type FollowUps, type LastWeek, type Money } from "@/modules/dashboard/numbers";
 import { monthLabel, monthOf } from "@/modules/finance/rules";
@@ -57,6 +58,7 @@ async function Dashboard({ owner, all, page }: { owner: boolean; all: boolean; p
     section("needs", listNeeds(admin, all ? page : 1)),
   ]);
   const setup = await section("setup", listSetup(admin, owner, money?.noCosts ?? false));
+  const disk = owner ? await section("disk", getDiskNeed(admin)) : null;
   const late = money ? lateSubscriptions(money.recurring.past_due, money.lateLine) : null;
   const noMoney = owner ? FAILED : OWNER_ONLY;
 
@@ -92,7 +94,7 @@ async function Dashboard({ owner, all, page }: { owner: boolean; all: boolean; p
         })}
       </ul>
 
-      <DoNext needs={needs} late={late} setup={setup} all={all} />
+      <DoNext needs={needs} late={late} setup={setup} disk={disk} all={all} />
 
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-3">
         <Leads numbers={numbers} week={week} />
@@ -121,12 +123,12 @@ async function Dashboard({ owner, all, page }: { owner: boolean; all: boolean; p
 
 const NotLoaded = () => <p className="text-[14px] text-[var(--muted)]">{FAILED}</p>;
 
-function DoNext({ needs, late, setup, all }: { needs: Awaited<ReturnType<typeof listNeeds>> | null; late: Need | null; setup: Need[] | null; all: boolean }) {
+function DoNext({ needs, late, setup, disk, all }: { needs: Awaited<ReturnType<typeof listNeeds>> | null; late: Need | null; setup: Need[] | null; disk: Need | null; all: boolean }) {
   const ready = needs && setup;
-  const { shown, more } = ready ? doNext(needs, late, setup) : { shown: [], more: 0 };
+  const { shown, more } = ready ? doNext(needs, late, setup, disk) : { shown: [], more: 0 };
   // Everything: the list a page at a time, with what isn't about one business after its last page.
   const last = needs ? needs.page * PER_PAGE >= needs.total : true;
-  const rows = all && ready ? [...needs.rows, ...(last ? [...(late ? [late] : []), ...setup] : [])] : shown;
+  const rows = all && ready ? [...(disk && needs.page === 1 ? [disk] : []), ...needs.rows, ...(last ? [...(late ? [late] : []), ...setup] : [])] : shown;
   return (
     <section aria-labelledby="do-next" className="flex flex-col gap-4">
       <h2 id="do-next" className="scroll-mt-24 text-[22px] leading-tight text-[var(--text)]">Do next</h2>
@@ -142,7 +144,7 @@ function DoNext({ needs, late, setup, all }: { needs: Awaited<ReturnType<typeof 
                   <p className="mt-0.5 text-[14px] leading-snug text-[var(--muted)] [overflow-wrap:anywhere]">{x.why}{x.at ? <>: <LocalTime value={x.at} />.</> : null}</p>
                 </div>
               </div>
-              <LinkButton href={x.href} variant={i === 0 && !all ? "primary" : "secondary"} className="w-full sm:w-auto">{x.button}</LinkButton>
+              {x.button && x.href ? <LinkButton href={x.href} variant={i === 0 && !all ? "primary" : "secondary"} className="w-full sm:w-auto">{x.button}</LinkButton> : null}
             </li>
           ))}
         </ol>

@@ -1,6 +1,7 @@
 // Server-only. The hourly marketing job, started once per server process
 // from src/instrumentation.ts (same pattern as the Stripe sync): copy the
 // ad account, then check the watch list.
+import { recordDisk } from "@/modules/server/disk";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { runMetaSync } from "./meta/sync";
 import { reconcileFunnel } from "./reconcile";
@@ -24,6 +25,12 @@ export function runMarketingJob(trigger: "schedule" | "manual"): Promise<void> {
 async function pass(trigger: "schedule" | "manual"): Promise<void> {
   const say = (err: unknown) => (err instanceof Error ? err.message : JSON.stringify(err));
   const admin = createAdminClient();
+  // Stage 73: how full the server is, for the Dashboard.
+  try {
+    console.log(`[server] disk ok: ${await recordDisk(admin)} GB free`);
+  } catch (err) {
+    console.error("[server] disk check failed:", say(err));
+  }
   await reconcileFunnel(admin);
   try {
     const r = await runMetaSync(admin, trigger);

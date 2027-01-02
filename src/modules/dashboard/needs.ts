@@ -17,7 +17,7 @@ import { countOf, mapPage, readPage, type Paged } from "@/shared/paging";
 export type NeedKind = "call" | "callback" | "reply" | "payment" | "ticket" | "followup" | "review" | "lead" | "proposal" | "task" | "unbilled" | "flag";
 export type NeedRow = { id: string; rank: number; kind: NeedKind; org_id: string | null; name: string; ref: string | null; at: string | null; extra: string | null; /** Leads and call backs only. */ phone?: string | null; score?: number | null };
 /** `line`: one sentence. `why`: the reason, in muted text, followed by `at` as a date and time. */
-export type Need = { id: string; /** Where it stands in the order: what moves money soonest comes first. */ rank: number; line: string; why: string; at?: string | null; button: string; href: string };
+export type Need = { id: string; /** Where it stands in the order: what moves money soonest comes first. */ rank: number; line: string; why: string; at?: string | null; /** None: there is nothing in COMPASS to open. */ button?: string; href?: string };
 
 /** Pure. One thing that waits, as a sentence, a reason, and a button that opens the exact place. */
 export function needWords(n: NeedRow): Need {
@@ -53,11 +53,12 @@ export async function listNeeds(admin: SupabaseClient, page: number): Promise<Pa
 export const NEXT_MAX = 7;
 /** Late money from subscriptions belongs with the late payments of the same rank. */
 export const LATE_RANK = 6;
-/** Pure. At most seven things, best first. `setup` comes after everything a person is waiting for. */
-export function doNext(needs: Pick<Paged<Need>, "rows" | "total">, late: Need | null, setup: Need[]): { shown: Need[]; more: number } {
+/** Pure. At most seven things, best first. `setup` comes after everything a person is waiting for; a full disk is second at the latest, since it can stop everything. */
+export function doNext(needs: Pick<Paged<Need>, "rows" | "total">, late: Need | null, setup: Need[], disk: Need | null = null): { shown: Need[]; more: number } {
   const all = [...needs.rows.filter((n) => n.rank <= LATE_RANK), ...(late ? [late] : []), ...needs.rows.filter((n) => n.rank > LATE_RANK), ...setup];
+  if (disk) all.splice(1, 0, disk);
   const shown = all.slice(0, NEXT_MAX);
-  return { shown, more: needs.total + (late ? 1 : 0) + setup.length - shown.length };
+  return { shown, more: needs.total + (late ? 1 : 0) + (disk ? 1 : 0) + setup.length - shown.length };
 }
 
 /** Pure. Subscriptions whose last payment failed, as one thing to do with the total. */

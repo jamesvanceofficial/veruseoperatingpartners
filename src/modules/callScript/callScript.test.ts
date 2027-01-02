@@ -120,7 +120,7 @@ test("Do next: at most seven, in the order that moves money soonest, and finishe
   assert.deepEqual(doNext({ rows: rows.slice(1), total: rows.length - 1 }, late, setup).shown.at(-1)!.id, "task0");
   assert.equal(row("lead", 3).button, "Call (662) 555-0196");
   assert.match(row("lead", 3).why, /68 of 100/);
-  assert.match(row("lead", 3).href, /#script$/);
+  assert.match(row("lead", 3).href!, /#script$/);
   assert.equal(row("payment", 6).line, "Acme has a late payment of $1,200.");
   assert.equal(late!.line, "2 subscriptions are past due, $90 a month in total.");
   assert.equal(lateSubscriptions({ count: 1, monthly: 9 }, "trading")!.href, "/finance/clients?tab=trading");

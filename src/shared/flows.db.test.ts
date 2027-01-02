@@ -291,7 +291,7 @@ test("flows", { skip }, async (t) => {
     assert.equal(today.clients, 1);
   });
 
-  const need = async (p: Made) => (await listNeeds(db, 1)).rows.filter((r) => r.href.includes(p.org));
+  const need = async (p: Made) => (await listNeeds(db, 1)).rows.filter((r) => r.href!.includes(p.org));
   const calls = async (p: Made) => ok<{ id: string; outcome: string; own_phone: boolean; handed_over: boolean; call_back_at: string | null }[]>(await db.from("calls").select("*").eq("org_id", p.org).order("started_at"));
   const tell = (p: Made, body: Record<string, unknown>, now?: Date) => recordOutcome(db, p.org, staff, body, now);
 
