@@ -25,6 +25,7 @@ export const CLOSE_STEPS = 5;
 export const closeMeter = (step: number | null | undefined): number => Math.max(0, Math.min(step ?? 0, CLOSE_STEPS));
 export const closeMeterText = (step: number | null | undefined): string => `${closeMeter(step)} of ${CLOSE_STEPS} steps to a signed client`;
 
-export type Place = "open" | "review" | "not_a_fit" | "lost" | "nurture" | "inactive";
-export const PLACE_LABELS: Record<Place, string> = { open: "Open", review: "Needs review", not_a_fit: "Not a fit", lost: "Lost", nurture: "Maybe later", inactive: "Inactive" };
-export const PLACE_TONE: Record<Place, "accent" | "yellow" | "red" | "neutral"> = { open: "accent", review: "yellow", not_a_fit: "red", lost: "red", nurture: "yellow", inactive: "neutral" };
+/** started (Stage 74): typed a phone or an email on the last step of the form and never sent it. */
+export type Place = "open" | "started" | "review" | "not_a_fit" | "lost" | "nurture" | "inactive";
+export const PLACE_LABELS: Record<Place, string> = { open: "Open", started: "Started, did not finish", review: "Needs review", not_a_fit: "Not a fit", lost: "Lost", nurture: "Maybe later", inactive: "Inactive" };
+export const PLACE_TONE: Record<Place, "accent" | "yellow" | "red" | "neutral"> = { open: "accent", started: "neutral", review: "yellow", not_a_fit: "red", lost: "red", nurture: "yellow", inactive: "neutral" };

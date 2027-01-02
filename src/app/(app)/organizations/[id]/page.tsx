@@ -197,7 +197,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   });
   const canDisqualify = open && business?.step !== null && (business?.step ?? 0) < 5 && org.type === "prospect" && !org.is_demo;
   /** A script is for winning them; a client has signed already. */
-  const scripted = open && place === "open" && business?.step !== null && (business?.step ?? 0) < 5 && org.type !== "active_client";
+  const scripted = open && (place === "open" || place === "started") && business?.step !== null && (business?.step ?? 0) < 5 && org.type !== "active_client";
   const canPropose = open && record && proposalState?.ready && (!proposalState.latest || proposalState.latest.status === "declined");
   const role = roleLabel(lead?.role ?? org.business_role);
   const team = teamSizeLabel(lead?.teamSize ?? org.team_size);
@@ -278,7 +278,9 @@ export default async function BusinessPage({ params, searchParams }: { params: P
 
       <Section id="follow-up" title="Follow-up plan for this lead" actions={<LinkButton href="/marketing/follow-ups">All plans</LinkButton>}>
         <Card className="flex flex-col gap-6">
-          {!lead ? (
+          {place === "started" ? (
+            <p className="text-[14.5px] text-[var(--text)]">No automatic contact. They left the form before the agreement to hear from us, so COMPASS sends them nothing by itself. Use the Call, Text and Email buttons above.{business?.started_at ? <> They started it <LocalTime value={business.started_at} />.</> : null}</p>
+          ) : !lead ? (
             <Quiet>They didn&apos;t come in through a form, so no plan runs for them. Call, text or email them yourself with the buttons above.</Quiet>
           ) : !business?.consent_at ? (
             <p className="text-[14.5px] text-[var(--text)]">No automatic contact. They came in without ticking the agreement to hear from us, so COMPASS sends them nothing by itself. Use the Call, Text and Email buttons above.</p>

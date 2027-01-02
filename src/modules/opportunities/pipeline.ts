@@ -28,9 +28,13 @@ export type Business = {
   business_type_other: string | null;
   industry: string | null;
   score: number | null;
+  /** What hurts, in their words. */
+  hurts: string | null;
+  /** When they started a form they never finished. */
+  started_at: string | null;
 };
 
-export const PLACE_FILTERS = ["nurture", "not_a_fit", "lost", "all"] as const;
+export const PLACE_FILTERS = ["started", "nurture", "not_a_fit", "lost", "all"] as const;
 export type PipelineFilters = { q?: string; step?: number | null; source?: string; place?: string; page?: number };
 
 /** The same filters for the list and for every count beside it. The demo company is in neither. */

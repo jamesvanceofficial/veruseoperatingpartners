@@ -17,8 +17,16 @@ import { getAutomationSettings } from "@/modules/automation/settings";
 import { callStep, getCall, incomingCall, nameCaller, startCall } from "@/modules/calls/calls";
 import { finishCalls } from "@/modules/calls/job";
 import { getTodayNumbers, listNeeds } from "@/modules/dashboard/needs";
+import { getFollowUps } from "@/modules/dashboard/numbers";
 import { approveMessage, changePlan, getLeadPlans, listPlans, pauseLead, planResults, skipStep, type Message } from "@/modules/followups/data";
 import { runFollowUps } from "@/modules/followups/runner";
+import { finishStart, saveStart, type StartForm } from "@/modules/leadForm/starts";
+import { takeLead } from "@/modules/qualify/intake";
+import { AGREEMENT_MISSED, readConsent } from "@/modules/qualify/consent";
+import { formCounts } from "@/modules/marketingOps/formFunnel";
+import { getReport } from "@/modules/marketingOps/data";
+import { reconcileFunnel } from "@/modules/marketingOps/reconcile";
+import { listBusinesses } from "@/modules/opportunities/pipeline";
 import { seal } from "@/modules/integrations/secretBox";
 import { getBusiness } from "@/modules/opportunities/pipeline";
 import { moveToStep, reconcilePath, transitionStage } from "@/modules/opportunities/stageTransition";
@@ -383,5 +391,120 @@ test("flows", { skip }, async (t) => {
     assert.equal(sheet.hurts, "", "nothing is saved until a person says so");
     await saveSheet(db, p.org, { ...sheet, hurts: heard!.hurts }, staff);
     assert.equal((await getScript(db, p.org, deps(null))).heard, null);
+  });
+
+  // ---------- Stage 74: the form, one question at a time ----------
+  const OWNER = { role: "owner", teamSize: "6-20", businessType: "construction", businessTypeOther: null, website: null } as const;
+  let f = 0;
+  const typed = (over: Partial<StartForm> = {}): StartForm => {
+    const i = ++f;
+    return { token: `zz74-form-token-${i}-padding-padding`, fullName: `Sam Stage${i}`, companyName: `ZZ Stage 74 Test ${i}`, email: `zz74-${i}@example.com`, phone: "", hurts: "Jobs are getting lost", answers: { ...OWNER }, visitId: null, page: "/", timeZone: "America/Chicago", ...over };
+  };
+  const starts = async (token: string) => ok<{ org_id: string; lead_id: string | null; finished_at: string | null; email: string | null; phone: string | null }[]>(await db.from("form_starts").select("*").eq("token", token));
+  const orgsNamed = async (name: string) => ok<{ id: string }[]>(await db.from("organizations").select("id").ilike("name", `${name}%`)).length;
+  const consent = readConsent({ agreed: true, page: "/" });
+  const send = (s: StartForm, over: Partial<StartForm> = {}) => {
+    const x = { ...s, ...over };
+    return takeLead(db, { fullName: x.fullName, companyName: x.companyName, email: x.email, phone: x.phone, biggestProblem: x.hurts, revenueRange: "", employeeCount: null, whatTheyWantBuilt: "", timeline: "", answers: x.answers, startToken: x.token }, { origin: "contact_form", siteOrigin: "http://test", visitId: x.visitId, page: "/", consent, timeZone: x.timeZone });
+  };
+
+  await t.test("quit halfway: one record, its own place, and nobody is ever contacted by itself", async () => {
+    const before = await getTodayNumbers(db, new Date(0).toISOString());
+    const mailsBefore = mails.length;
+    const s = typed({ phone: "" });
+    await saveStart(db, { ...s, email: "zz74-typo@example.co" });
+    await saveStart(db, s);
+    await saveStart(db, { ...s, phone: "(305) 555-7401" });
+    const [row] = await starts(s.token);
+    assert.equal(await orgsNamed(s.companyName), 1, "typing on never makes a second one");
+    const b = (await getBusiness(db, row.org_id))!;
+    assert.deepEqual([b.place, b.lead_id, b.email, b.phone, b.hurts, b.consent_at], ["started", null, s.email, "(305) 555-7401", "Jobs are getting lost", null]);
+    const after = await getTodayNumbers(db, new Date(0).toISOString());
+    assert.deepEqual([after.started, after.open], [before.started + 1, before.open], "counted by itself, not among the open leads");
+    assert.ok((await listBusinesses(db, { place: "started" })).rows.some((r) => r.org_id === row.org_id));
+    assert.ok(!(await listBusinesses(db, { q: s.companyName })).rows.length, "not in the open list");
+    assert.ok(!(await listNeeds(db, 1)).rows.some((r) => r.href?.includes(row.org_id)), "and never pressed on the owner as a lead to call");
+
+    ok(await db.from("followup_plans").update({ on_at: new Date(Date.now() - 30 * DAY).toISOString() }).neq("key", "zz"));
+    for (const day of [0, 1, 3, 7]) await runFollowUps(db, deps("Hello there."), noon(day));
+    ok(await db.from("followup_plans").update({ on_at: null }).neq("key", "zz"));
+    for (const table of ["leads", "automated_emails", "communication_log", "assistant_conversations", "calls"]) assert.equal(ok<unknown[]>(await db.from(table).select("id").eq("org_id", row.org_id)).length, 0, table);
+    assert.ok(!mails.slice(mailsBefore).some((m) => m.to.includes("zz74")));
+    await getFollowUps(db);
+
+    const { facts, script } = await getScript(db, row.org_id, deps(null));
+    assert.deepEqual([facts.hurts, facts.started, facts.zone], ["Jobs are getting lost", true, "America/Chicago"]);
+    assert.ok(!/You sent us/.test(JSON.stringify(script)), "nobody says they sent something they didn't");
+    assert.match((await tell({ org: row.org_id } as Made, { outcome: "call_back", at: new Date(Date.now() + 1000).toISOString() })).message, /Saved/);
+    assert.ok((await listEvents(db, row.org_id, true, 1)).rows.some((e) => /did not finish/.test(e.title ?? "")));
+  });
+
+  await t.test("finished later: a normal lead on the same record, from this browser or another", async () => {
+    for (const same of [true, false]) {
+      const s = typed({ hurts: "Invoices go out late" });
+      await saveStart(db, s);
+      const [row] = await starts(s.token);
+      ok(await db.from("organizations").update({ notes: "ZZ typed by staff" }).eq("id", row.org_id));
+      const done = await send(s, { phone: same ? "(305) 555-7402" : "(305) 555-7405", ...(same ? { companyName: `${s.companyName} LLC` } : { token: `${s.token}-other` }) });
+      assert.equal(done.lead!.org_id, row.org_id);
+      assert.equal(await orgsNamed(s.companyName), 1);
+      const b = (await getBusiness(db, row.org_id))!;
+      assert.deepEqual([b.place, b.lead_id, b.hurts, b.name], ["open", done.lead!.id, "Invoices go out late", same ? `${s.companyName} LLC` : s.companyName]);
+      assert.ok(b.consent_at);
+      const org = ok<{ notes: string }>(await db.from("organizations").select("notes").eq("id", row.org_id).single());
+      assert.equal(org.notes, "ZZ typed by staff", "what staff wrote stays");
+      const records = ok<{ name: string }[]>(await db.from("opportunities").select("name").eq("org_id", row.org_id));
+      assert.equal(records.length, 1);
+      assert.ok(!/did not finish/.test(records[0].name));
+      assert.ok((await starts(s.token))[0].finished_at);
+      await saveStart(db, { ...s, companyName: "ZZ late save" });
+      assert.equal(await orgsNamed("ZZ late save"), 0, "a save that arrives late changes nothing");
+      assert.equal(done.qualified, true);
+    }
+  });
+
+  await t.test("someone we already have: noted on their page, never a second one", async () => {
+    const p = await person();
+    const s = typed();
+    await saveStart(db, { ...s, email: "", phone: "(305) 555-7499" });
+    const [first] = await starts(s.token);
+    await saveStart(db, { ...s, email: p.email, phone: "(305) 555-7499" });
+    const [now] = await starts(s.token);
+    assert.equal(now.org_id, p.org);
+    assert.equal(ok<unknown[]>(await db.from("organizations").select("id").eq("id", first.org_id)).length, 0, "the one made a moment before is taken back");
+    assert.equal((await getBusiness(db, p.org))!.place, "open");
+    const done = await send(s, { email: p.email });
+    assert.ok(done.submission, "kept with the lead that is there");
+    assert.ok((await starts(s.token))[0].finished_at);
+    await finishStart(db, s.token, done.lead);
+  });
+
+  await t.test("not an owner or manager: finishes, and the rules from before apply", async () => {
+    for (const role of ["employee", "none"] as const) {
+      const s = typed({ answers: role === "none" ? { role, teamSize: null, businessType: null, businessTypeOther: null, website: null } : { ...OWNER, role } });
+      const was = mails.length;
+      await saveStart(db, s);
+      const done = await send(s, { phone: "(305) 555-7403" });
+      assert.deepEqual([done.qualified, done.canBook, done.emailId], [false, false, null]);
+      assert.equal((await getBusiness(db, done.lead!.org_id))!.place, "not_a_fit");
+      assert.equal(mails.length, was, "no email of any kind");
+    }
+    assert.equal(readConsent({ agreed: false, page: "/" }), null, AGREEMENT_MISSED);
+  });
+
+  await t.test("the form's steps are counted on the person, before and after they are a lead", async () => {
+    const visit = crypto.randomUUID();
+    ok(await db.from("funnel_people").insert({ person_id: visit, utm_campaign: "zz74", utm_content: "zz74-ad" }));
+    for (const q of [1, 2, 3, 7]) ok(await db.from("funnel_events").insert({ person_id: visit, step: "form_step", question_number: q }));
+    const s = typed({ visitId: visit });
+    const { lead } = await send(s, { phone: "(305) 555-7404" });
+    const { person_id } = ok<{ person_id: string }>(await db.from("leads").select("person_id").eq("id", lead!.id).single());
+    ok(await db.from("funnel_events").insert([{ person_id, lead_id: lead!.id, step: "form_step", question_number: 8 }, { person_id, lead_id: lead!.id, step: "next_assessment", question_number: 0 }]));
+    await reconcileFunnel(db);
+    const day = (d: number) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
+    const report = await getReport(db, { from: day(-2), to: day(1) }, "America/New_York");
+    const mine = report.people.filter((x) => x.utmContent === "zz74-ad");
+    assert.deepEqual(formCounts(mine), { reached: [1, 1, 1, 1, 1, 1, 1], finished: 1, assessment: 1, booking: 0 });
+    assert.deepEqual(mine[0].answers, [], "never taken for answers in the assessment");
   });
 });

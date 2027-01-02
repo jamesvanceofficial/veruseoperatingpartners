@@ -2,7 +2,7 @@ import { SITE_ADDRESS } from "./positioning";
 
 /** On the verified domain. */
 export const LEGAL_EMAIL = "james@verusoperatingpartners.com";
-export const LEGAL_UPDATED = "December 31, 2026";
+export const LEGAL_UPDATED = "January 2, 2027";
 
 export type LegalSection = { title: string; body: (string | string[])[] };
 

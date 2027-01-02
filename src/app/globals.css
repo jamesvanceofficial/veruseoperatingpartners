@@ -1361,6 +1361,172 @@ summary:focus-visible,
   color: #ff9d94;
 }
 
+/* Stage 74 — the lead form, one question per screen. One height for nearly every step, so the page under it stays still. */
+.step-anchor,
+.step-form {
+  scroll-margin-top: 84px;
+}
+.step-form {
+  gap: 16px;
+  min-height: 592px;
+}
+.step-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.step-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, #ffffff 16%, transparent);
+}
+.step-bar > div {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--mark);
+  transition: width 250ms ease-out;
+}
+.step-back {
+  min-height: 44px;
+  padding: 0 4px 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--white);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.step-back:hover {
+  text-decoration: underline;
+}
+.step-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  animation: step-in 220ms ease-out;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+.step-question {
+  font-size: 26px;
+  line-height: 1.1;
+  text-wrap: balance;
+  outline: none;
+}
+@media (min-width: 640px) {
+  .step-question {
+    font-size: 32px;
+  }
+}
+.step-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  transition: opacity 150ms ease-out;
+}
+.step-choices[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.step-choices[data-waiting] {
+  visibility: hidden;
+}
+.step-choice {
+  min-height: 56px;
+  border: 1px solid color-mix(in srgb, #ffffff 34%, transparent);
+  border-radius: 14px;
+  background: var(--ground);
+  padding: 8px 18px;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--white);
+  cursor: pointer;
+}
+.step-choices[data-two] .step-choice {
+  padding: 8px 12px;
+  font-size: 15px;
+}
+.step-choice:hover {
+  border-color: var(--mark);
+}
+.step-choice[aria-pressed="true"] {
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--ground);
+}
+.step-choice[aria-disabled="true"] {
+  cursor: default;
+}
+.step-choice[aria-disabled="true"]:not([aria-pressed="true"]) {
+  opacity: 0.45;
+}
+.step-choice:focus-visible,
+.step-back:focus-visible,
+.next-step:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
+}
+.step-form input:not([type="checkbox"]) {
+  min-height: 56px;
+  font-size: 18px;
+}
+.step-reply {
+  border-left: 4px solid var(--mark);
+  padding: 6px 0 6px 14px;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--white);
+  animation: fade-in 200ms ease-out;
+}
+.step-form .btn {
+  margin-top: auto;
+}
+.next-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, #ffffff 34%, transparent);
+  border-radius: 18px;
+  background: var(--ground);
+  padding: 20px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--white);
+}
+.next-step:hover {
+  border-color: var(--mark);
+}
+.next-step[data-first] {
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--ground);
+}
+.next-step-note {
+  font-size: 14px;
+  font-weight: 700;
+}
+.next-step-title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-body,
+  .step-reply {
+    animation: none;
+  }
+  .step-bar > div,
+  .step-choices {
+    transition: none;
+  }
+}
+
 /* Stage 67 — the one agreement checkbox. Same on the lead form, /contact, /scan and in the chat. */
 .agreement {
   display: flex;
@@ -1587,6 +1753,44 @@ summary:focus-visible,
 }
 .hero-compass[data-place="wide"] + .hero-scrim {
   background: linear-gradient(90deg, var(--ground) 0%, color-mix(in srgb, var(--ground) 86%, transparent) 44%, transparent 58%);
+}
+/* Stage 74 — the entry video behind the Home hero. The dark layer keeps the headline and the form easy to read over any frame. */
+.hero-video {
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+}
+.hero-video > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-video > video {
+  transition: opacity 400ms ease-out;
+}
+.hero-video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ground) 72%, transparent) 0%, color-mix(in srgb, var(--ground) 62%, transparent) 60%, var(--ground) 100%);
+}
+.hero-video-button {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  z-index: 1;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+  cursor: pointer;
+}
+.hero-video-button:hover {
+  color: var(--accent);
 }
 /* Sized from the column, so the longest fixed line always just fits. */
 :has(> .hero-headline) {

@@ -1,5 +1,5 @@
-import { BookingPicker } from "@/modules/automation/BookingPicker";
 import { BookingStage, CALL_FACTS } from "@/modules/automation/BookingStage";
+import { ThankYouPicker } from "@/modules/automation/ThankYouPicker";
 import { pageMetadata } from "@/modules/marketing/seo";
 
 export const metadata = pageMetadata({
@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
 export default function BookPage() {
   return (
     <BookingStage title="Book a call." lead="You tell us how the company runs today. We tell you what we'd build first." facts={CALL_FACTS}>
-      <BookingPicker booker={{ kind: "new" }} />
+      <ThankYouPicker />
     </BookingStage>
   );
 }

@@ -36,7 +36,7 @@ export type Recorded = { message: string; emails: string[] };
 export async function recordOutcome(admin: SupabaseClient, orgId: string, userId: string, body: Record<string, unknown>, now = new Date()): Promise<Recorded> {
   const b = need<{ org_id: string; name: string; lead_id: string | null; phone: string | null; place: string } | null>(await admin.from("v_businesses").select("org_id, name, lead_id, phone, place").eq("org_id", orgId).maybeSingle());
   if (!b) throw new StaffError("That business is no longer there. Reload the page.");
-  if (b.place !== "open") throw new StaffError("They aren't an open lead any more. Reload the page.");
+  if (b.place !== "open" && b.place !== "started") throw new StaffError("They aren't an open lead any more. Reload the page.");
   const at = typeof body.at === "string" ? Date.parse(body.at) : NaN;
 
   if (body.outcome === "booked") {
@@ -71,7 +71,7 @@ export async function recordOutcome(admin: SupabaseClient, orgId: string, userId
   const said = `Logged. That is try ${tries}.`;
   if (tries < TRIES || days < TRIES) return { message: `${said} Leave the voicemail, then send the text.`, emails: [] };
   const lead = await getLead(admin, b.lead_id);
-  const why = lead ? await handToPlan(admin, lead, now) : "They didn't come in through a form";
+  const why = lead ? await handToPlan(admin, lead, now) : b.place === "started" ? "They didn't tick the agreement to hear from us" : "They didn't come in through a form";
   if (why) return { message: `${said} The follow-up plan can't take over. ${why.replace(/\.$/, "")}.`, emails: [] };
   need(await admin.from("calls").update({ handed_over: true }).eq("id", id));
   return { message: `${said} Three days without an answer, so the follow-up plan takes it from here.`, emails: [] };

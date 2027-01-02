@@ -32,6 +32,7 @@ export function nextStep(b: NextStepInput): NextStep {
   if (b.step === null || b.place === "inactive") return { line: "They aren't in the pipeline.", button: link("Add to the pipeline", `/crm-pipeline/new?org_id=${b.orgId}`) };
   if (b.waiting) return { line: "They are waiting for an answer. Read what they said and reply.", button: link("Reply", "#conversation") };
   if (b.place === "nurture") return { line: "Not now, but maybe later. Check in with them.", button: null };
+  if (b.place === "started") return { line: "They typed their details on the last step of the form and never sent it. They didn't tick the agreement, so nothing goes out by itself. Call them, or write to them yourself.", button: null };
   const proposal = b.proposal && b.proposal.status !== "declined" ? b.proposal : null;
   if (b.paymentLate) return { line: "A payment is late. Ask them about it.", button: link("See the payments", "#payments") };
   if (b.call && closeMeter(b.step) < 5) return { line: "Their call is booked. Read their assessment below before you talk.", button: link("Open the call", `/meetings/${b.call.meetingId}`) };

@@ -46,11 +46,13 @@ export async function saveSheet(admin: SupabaseClient, orgId: string, sheet: She
   need(await admin.from("call_sheets").upsert({ org_id: orgId, ...sheet, heard: null, saved_at: new Date().toISOString(), saved_by: userId }, { onConflict: "org_id" }));
 }
 
-type Business = { org_id: string; name: string; lead_id: string | null; contact_name: string | null; email: string | null; phone: string | null; opportunity_id: string | null; business_type: string | null; business_type_other: string | null; team_size: string | null };
+type Business = { org_id: string; name: string; lead_id: string | null; contact_name: string | null; email: string | null; phone: string | null; opportunity_id: string | null; business_type: string | null; business_type_other: string | null; team_size: string | null; started_at: string | null };
+
+type Start = { first_source: string | null; utm_source: string | null; utm_campaign: string | null; utm_content: string | null; utm_term: string | null; time_zone: string | null };
 
 /** What the record knows, and the answers the assistant may write from. null: no such business. */
 export async function getFacts(admin: SupabaseClient, orgId: string): Promise<{ facts: Facts; answers: string[] } | null> {
-  const b = need<Business | null>(await admin.from("v_businesses").select("org_id, name, lead_id, contact_name, email, phone, opportunity_id, business_type, business_type_other, team_size").eq("org_id", orgId).maybeSingle());
+  const b = need<Business | null>(await admin.from("v_businesses").select("org_id, name, lead_id, contact_name, email, phone, opportunity_id, business_type, business_type_other, team_size, started_at").eq("org_id", orgId).maybeSingle());
   if (!b) return null;
   const [lead, done, record, settings, find] = await Promise.all([
     getLead(admin, b.lead_id),
@@ -59,16 +61,20 @@ export async function getFacts(admin: SupabaseClient, orgId: string): Promise<{ 
     getAutomationSettings(admin),
     getNameFinder(admin),
   ]);
+  // Stage 74: no lead yet, so what the form noted when they started it.
+  const start = !lead && b.started_at ? need<Start | null>(await admin.from("form_starts").select("first_source, utm_source, utm_campaign, utm_content, utm_term, time_zone").eq("org_id", orgId).order("created_at", { ascending: false }).limit(1).maybeSingle()) : null;
+  const from = lead ?? start;
   const [slots, report, answers] = await Promise.all([getOpenSlots(admin, settings), done ? getAssessmentReport(admin, done.id) : null, done ? listAnswers(admin, done.id) : []]);
-  const zoneKnown = isTimeZone(lead?.time_zone);
-  const zone = zoneKnown ? lead!.time_zone! : ownerZone();
-  const came = lead ? cameFrom({ source: lead.utm_source ?? lead.first_source, campaign: lead.utm_campaign, adSet: lead.utm_term, ad: lead.utm_content }, find) : { ad: null };
+  const zoneKnown = isTimeZone(from?.time_zone);
+  const zone = zoneKnown ? from!.time_zone! : ownerZone();
+  const came = from ? cameFrom({ source: from.utm_source ?? from.first_source, campaign: from.utm_campaign, adSet: from.utm_term, ad: from.utm_content }, find) : { ad: null };
   const assessed = Boolean(report?.categoryScores.length);
   const facts: Facts = {
     contactName: lead?.full_name ?? b.contact_name, company: lead?.company_name || b.name,
-    cameAt: assessed ? (done!.completed_at ?? lead?.created_at ?? null) : (lead?.created_at ?? null),
+    cameAt: assessed ? (done!.completed_at ?? lead?.created_at ?? null) : (lead?.created_at ?? b.started_at),
+    started: !lead && b.started_at !== null,
     zone, zoneKnown, ownerZone: ownerZone(),
-    ad: came.ad === NOT_LOADED ? null : came.ad, adSetId: lead?.utm_term ?? null,
+    ad: came.ad === NOT_LOADED ? null : came.ad, adSetId: from?.utm_term ?? null,
     score: report?.assessment.enterprise_score ?? null, band: report?.bandLabel ?? null, assessed,
     weakest: report ? weakestAreas(report.categoryScores).map((c) => ({ name: c.categoryName, score: c.rawScore })) : [],
     hurts: record?.pain_points?.trim() || null,

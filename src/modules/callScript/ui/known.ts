@@ -5,7 +5,7 @@ import { sayTime, whenWords, type Facts } from "../script";
 /** What the record knows about them, in the order it helps on a call. */
 export function known(f: Facts, now: Date): [string, string][] {
   const list: [string, string | null][] = [
-    [f.assessed ? "Took the assessment" : "Came in", f.cameAt ? whenWords(f.cameAt, f.zone, now).replace(/^on /, "").replace(/^[a-z]/, (c) => c.toUpperCase()) : null],
+    [f.assessed ? "Took the assessment" : f.started ? "Started the form" : "Came in", f.cameAt ? whenWords(f.cameAt, f.zone, now).replace(/^on /, "").replace(/^[a-z]/, (c) => c.toUpperCase()) : null],
     ["Score", f.score === null ? null : `${f.score} of 100${f.band ? `, ${f.band}` : ""}`],
     ["Weakest areas", f.weakest.map((w) => `${w.name} ${Number.isInteger(w.score) ? w.score : w.score.toFixed(1)} of 10`).join(", ") || null],
     ["Ad they clicked", f.ad],

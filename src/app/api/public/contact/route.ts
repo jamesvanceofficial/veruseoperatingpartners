@@ -1,6 +1,8 @@
 import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { deliverEmail } from "@/modules/automation/email";
+import { isToken } from "@/modules/automation/leads";
+import { oneAtATime } from "@/modules/leadForm/starts";
 import { readRefQuietly } from "@/modules/outreach/state";
 import { takeLead } from "@/modules/qualify/intake";
 import { AGREEMENT_MISSED, readConsent } from "@/modules/qualify/consent";
@@ -27,14 +29,15 @@ export async function POST(request: Request) {
 
   const field = (key: string) => (typeof body?.[key] === "string" ? body[key].trim() : "");
   const phone = field("phone");
+  const startToken = isToken(body?.startToken) ? body.startToken : null;
   const admin = createAdminClient();
   try {
     const ref = await readRefQuietly(admin, request);
-    const { lead, submission, qualified, review, canBook, emailId } = await takeLead(
+    const { lead, submission, qualified, review, canBook, emailId } = await oneAtATime(startToken, async () => takeLead(
       admin,
-      { fullName, email, phone, companyName, revenueRange: field("revenueRange"), employeeCount: null, biggestProblem: field("biggestProblem"), whatTheyWantBuilt: field("whatTheyWantBuilt"), timeline: field("timeline"), answers: read.answers },
-      { origin: "contact_form", siteOrigin: new URL(request.url).origin, visitId: body?.visitId, page: body?.page, ref, consent, timeZone: body?.timeZone }
-    );
+      { fullName, email, phone, companyName, revenueRange: field("revenueRange"), employeeCount: null, biggestProblem: field("biggestProblem"), whatTheyWantBuilt: field("whatTheyWantBuilt"), timeline: field("timeline"), answers: read.answers, startToken },
+      { origin: "contact_form", siteOrigin: new URL(request.url).origin, visitId: body?.visitId, page: body?.page, ref, consent, timeZone: body?.timeZone, later: after }
+    ));
     if (emailId) after(() => deliverEmail(admin, emailId));
     // `newLead` is the one thing the page may report to the ad tags. `assessmentToken` only lets this browser go on to the free assessment.
     // Someone who already was a lead never gets that lead's own private link: whoever typed this address may not be them.

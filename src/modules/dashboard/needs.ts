@@ -15,7 +15,7 @@ import { formatPhone } from "@/shared/phone";
 import { countOf, mapPage, readPage, type Paged } from "@/shared/paging";
 
 export type NeedKind = "call" | "callback" | "reply" | "payment" | "ticket" | "followup" | "review" | "lead" | "proposal" | "task" | "unbilled" | "flag";
-export type NeedRow = { id: string; rank: number; kind: NeedKind; org_id: string | null; name: string; ref: string | null; at: string | null; extra: string | null; /** Leads and call backs only. */ phone?: string | null; score?: number | null };
+export type NeedRow = { id: string; rank: number; kind: NeedKind; org_id: string | null; name: string; ref: string | null; at: string | null; extra: string | null; /** Leads and call backs only. */ phone?: string | null; score?: number | null; /** What hurts, in their words. */ hurts?: string | null };
 /** `line`: one sentence. `why`: the reason, in muted text, followed by `at` as a date and time. */
 export type Need = { id: string; /** Where it stands in the order: what moves money soonest comes first. */ rank: number; line: string; why: string; at?: string | null; /** None: there is nothing in COMPASS to open. */ button?: string; href?: string };
 
@@ -24,15 +24,16 @@ export function needWords(n: NeedRow): Need {
   const page = (section?: Parameters<typeof businessUrl>[1]) => (n.org_id ? businessUrl(n.org_id, section) : "/crm-pipeline");
   const make = (line: string, why: string, button: string, href: string, at?: string | null): Need => ({ id: n.id, rank: n.rank, line, why, button, href, at });
   const call = n.phone ? `Call ${formatPhone(n.phone)}` : "Open the call script";
+  const hurts = n.hurts ? `What hurts: ${n.hurts.length > 120 ? `${n.hurts.slice(0, 117).trimEnd()}...` : n.hurts}${/[.!?]$/.test(n.hurts) && n.hurts.length <= 120 ? "" : "."} ` : "";
   switch (n.kind) {
     case "call": return make(`You have a call with ${n.name} today.`, "Booked for", n.org_id ? "Open the call script" : "Open the call", n.org_id ? page("script") : `/meetings/${n.ref}`, n.at);
-    case "callback": return make(`Call ${n.name} back.`, "You agreed on", call, page("script"), n.at);
+    case "callback": return make(`Call ${n.name} back.`, `${hurts}You agreed on`, call, page("script"), n.at);
     case "reply": return make(`${n.name} is waiting for a reply.`, "They wrote", "Reply", `/conversations?open=${encodeURIComponent(n.ref ?? "")}`, n.at);
     case "payment": return make(`${n.name} has a late payment${n.extra ? ` of ${n.extra.replace(/\.00$/, "")}` : ""}.`, "It was due", "See the payments", page("payments"), n.at);
     case "ticket": return make(`${n.name}'s support request is late for a reply.`, `${n.extra}. An answer was due`, "Open the request", `/support-tickets/${n.ref}`, n.at);
     case "followup": return make(`A follow-up ${n.extra} to ${n.name} is waiting for your approval.`, "It was due", "Read and approve", page("follow-up"), n.at);
     case "review": return make(`${n.name} needs your review.`, "Nothing is sent to them until you decide. They came in", "Review", page("next"), n.at);
-    case "lead": return make(`Call ${n.name}.`, n.extra === "2" ? `They finished the assessment${n.score === null || n.score === undefined ? "" : ` with ${n.score} of 100`} and have no call booked. They came in` : "A new lead with no call booked. They came in", call, page("script"), n.at);
+    case "lead": return make(`Call ${n.name}.`, n.extra === "2" ? `${hurts}They finished the assessment${n.score === null || n.score === undefined ? "" : ` with ${n.score} of 100`} and have no call booked. They came in` : `${hurts}A new lead with no call booked. They came in`, call, page("script"), n.at);
     case "proposal": return make(`${n.name} opened the proposal and hasn't answered.`, "They last opened it", "Follow up", page("script"), n.at);
     case "task": return make(`Finish the task: ${n.name}`, n.extra === "late" ? "It is overdue." : "It is due today.", "Open the task", `/tasks/${n.ref}/edit`);
     case "unbilled": return make(`Set up billing for ${n.name}.`, "They are a client with no payment set up.", "Open Billing", `/subscriptions?q=${encodeURIComponent(n.name)}`);
@@ -44,10 +45,10 @@ export function needWords(n: NeedRow): Need {
 export async function listNeeds(admin: SupabaseClient, page: number): Promise<Paged<Need>> {
   const paged = await readPage<NeedRow>(() => admin.from("v_needs").select("id, rank, kind, org_id, name, ref, at, extra", { count: "exact" }).order("rank").order("sort", { nullsFirst: false }).order("id"), page);
   const callable = paged.rows.filter((r) => (r.kind === "lead" || r.kind === "callback") && r.org_id).map((r) => r.org_id!);
-  const { data, error } = callable.length ? await admin.from("v_businesses").select("org_id, phone, score").in("org_id", callable).order("org_id") : { data: [], error: null };
+  const { data, error } = callable.length ? await admin.from("v_businesses").select("org_id, phone, score, hurts").in("org_id", callable).order("org_id") : { data: [], error: null };
   if (error) throw error;
   const of = new Map((data ?? []).map((b) => [b.org_id as string, b]));
-  return mapPage(paged, paged.rows.map((r) => needWords({ ...r, phone: of.get(r.org_id ?? "")?.phone ?? null, score: of.get(r.org_id ?? "")?.score ?? null })));
+  return mapPage(paged, paged.rows.map((r) => needWords({ ...r, phone: of.get(r.org_id ?? "")?.phone ?? null, score: of.get(r.org_id ?? "")?.score ?? null, hurts: of.get(r.org_id ?? "")?.hurts ?? null })));
 }
 
 export const NEXT_MAX = 7;
@@ -99,7 +100,7 @@ export async function listSetup(admin: SupabaseClient, owner: boolean, noCosts =
   return list.filter((n): n is Need => Boolean(n));
 }
 
-export type TodayNumbers = { open: number; steps: Record<string, number>; closed: number; builds: number; clients: number; ads: number };
+export type TodayNumbers = { open: number; /** Started the form and did not finish. Not among the open leads. */ started: number; steps: Record<string, number>; closed: number; builds: number; clients: number; ads: number };
 /** Counted by the database. `from`: the first moment of this month. */
 export async function getTodayNumbers(db: SupabaseClient, from: string): Promise<TodayNumbers> {
   const { data, error } = await db.rpc("fn_today", { p_from: from });

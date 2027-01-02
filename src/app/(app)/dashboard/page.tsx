@@ -189,6 +189,12 @@ function Leads({ numbers, week }: { numbers: TodayNumbers | null; week: LastWeek
           ))}
         </ul>
       ) : <NotLoaded />}
+      {numbers ? (
+        <Link href="/crm-pipeline?place=started" className="focus-ring flex min-h-11 items-center justify-between gap-3 rounded-[10px] border-t border-[var(--hairline)] pt-2 text-[14.5px] text-[var(--text)] hover:underline">
+          <span>Started, did not finish</span>
+          <span className="min-w-8 text-right font-semibold tabular-nums">{formatNumber(numbers.started)}</span>
+        </Link>
+      ) : null}
       {week ? (
         <p className="border-t border-[var(--hairline)] pt-4 text-[14px] leading-relaxed text-[var(--muted)]">
           Last 7 days: {plural(week.visitors, "visitor")}, {plural(week.leads, "lead")}, {formatNumber(week.qualified)} qualified.

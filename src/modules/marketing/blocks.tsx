@@ -4,6 +4,7 @@ import { LinkButton } from "@/shared/ui/LinkButton";
 import { FaqAccordion } from "./FaqAccordion";
 import { FaqJsonLd } from "./seo";
 import { HeroCompass } from "./HeroCompass";
+import { HeroVideo, type HeroVideoFiles } from "./HeroVideo";
 import { LeadForm } from "./LeadForm";
 import { Photo } from "./Photo";
 import { CARD_PHOTOS, METHOD_PHOTOS, SIX_LINE_CARD_PHOTOS, type PhotoKey } from "./photos";
@@ -50,6 +51,7 @@ export function PageHero({
   form = false,
   visual,
   secondary,
+  video,
 }: {
   crumb?: { href: string; label: string };
   /** Only HomeHero sets this: the label above the headline, with the headline sized to fill its column. */
@@ -59,11 +61,13 @@ export function PageHero({
   form?: boolean;
   visual?: React.ReactNode;
   secondary?: { href: string; label: string };
+  /** Behind everything, in place of the compass. */
+  video?: HeroVideoFiles | null;
 }) {
   const side = form ? <LeadForm /> : (visual ?? null);
   return (
     <section className="relative overflow-hidden">
-      <HeroCompass place={label ? "wide" : form ? "center" : side ? "mid" : "right"} />
+      {video ? <HeroVideo files={video} /> : <HeroCompass place={label ? "wide" : form ? "center" : side ? "mid" : "right"} />}
       <div
         className={cn(
           "page-container relative grid grid-cols-1 gap-x-14 gap-y-7 pb-14 pt-8 sm:pb-20 sm:pt-12",
@@ -104,7 +108,7 @@ export function PageHero({
 
 /** The opening of Home and /start. The line breaks are fixed (four lines under 768px, three from there up) because `.hero-headline` sizes the type so the longest line fills the column. New words need new breaks and new sizes. */
 /** `note` is one extra line under the sub-line (/start). */
-export function HomeHero({ secondary, note }: { secondary: { href: string; label: string }; note?: string }) {
+export function HomeHero({ secondary, note, video }: { secondary: { href: string; label: string }; note?: string; video?: HeroVideoFiles | null }) {
   return (
     <PageHero
       form
@@ -129,6 +133,7 @@ export function HomeHero({ secondary, note }: { secondary: { href: string; label
         )
       }
       secondary={secondary}
+      video={video}
     />
   );
 }

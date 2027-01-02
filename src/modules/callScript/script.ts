@@ -68,6 +68,8 @@ export type Facts = {
   company: string;
   /** When they came in, or finished the assessment. null: they never sent a form. */
   cameAt: string | null;
+  /** They typed their details and never sent the form. */
+  started?: boolean;
   zone: string;
   /** The zone they told us or their browser did, not ours. */
   zoneKnown: boolean;
@@ -151,6 +153,8 @@ export function buildScript(words: Words, f: Facts, now: Date, written: Pair | n
   const fill = (key: string): string => {
     let text = words[key] ?? DEFAULT_WORDS[key];
     if (f.times.length < 2) text = swap(text, /\[time (one|two)\]/i, "What day and time works for you?");
+    // They never pressed send, so nobody may say they did.
+    if (f.started) text = text.replace(/\bYou sent us your details for\b/g, "You started our form for");
     if (!f.cameAt) text = swap(text, /\[when\]/i, "");
     return tidy(text.replace(/\[([^\]]+)\]/g, (whole, k: string) => blanks[k.toLowerCase()] ?? whole));
   };

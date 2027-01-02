@@ -39,7 +39,7 @@ export async function findRepeat(admin: SupabaseClient, form: { email: string; p
   };
   const phone = phoneKey(form.phone);
   let by = "email";
-  let matches = await find("email", normalizeEmail(form.email));
+  let matches = form.email ? await find("email", normalizeEmail(form.email)) : [];
   if (!matches.length && phone) {
     by = "phone number";
     matches = await find("phone_key", phone);
@@ -75,7 +75,7 @@ export type Submission = {
 
 export const answersOf = (r: Pick<Submission, "business_role" | "team_size" | "business_type" | "business_type_other" | "website">): Answers => ({ role: r.business_role, teamSize: r.team_size, businessType: r.business_type, businessTypeOther: r.business_type_other, website: r.website });
 
-export type Form = { origin: "contact_form" | "quick_scan" | "webhook" | "api" | "chat"; fullName: string; companyName: string; email: string; phone: string; answers: Answers; message: string; visitId: unknown; consent?: Consent | null; timeZone?: unknown };
+export type Form = { origin: "contact_form" | "quick_scan" | "webhook" | "api" | "chat"; fullName: string; companyName: string; email: string; phone: string; answers: Answers; /** What hurts, in their words. */ hurts?: string; message: string; visitId: unknown; consent?: Consent | null; timeZone?: unknown };
 
 /** Keeps a repeat form with its lead, and fills in what we didn't know yet. Nothing already on file is replaced: anyone can type anyone's address into a form. */
 export async function attachForm(admin: SupabaseClient, lead: Lead, form: Form): Promise<Submission> {
@@ -142,6 +142,11 @@ async function fillBlanks(admin: SupabaseClient, lead: Lead, form: Form): Promis
   await save("leads", lead.id, lead, { business_role: a.role, team_size: a.teamSize, website: a.website, phone_key: phoneKey(form.phone), ...(lead.business_type ? {} : { business_type: a.businessType, business_type_other: a.businessTypeOther }) });
   const { data: org, error } = await admin.from("organizations").select("type, industry, website, business_role, team_size").eq("id", lead.org_id).maybeSingle();
   if (error) throw error;
+  if (lead.opportunity_id && form.hurts) {
+    const { data: record, error: recordError } = await admin.from("opportunities").select("pain_points").eq("id", lead.opportunity_id).maybeSingle();
+    if (recordError) throw recordError;
+    await save("opportunities", lead.opportunity_id, record, { pain_points: form.hurts });
+  }
   // A client's record is never touched by a public form.
   if (org && org.type !== "active_client") await save("organizations", lead.org_id, org, { industry: industryFrom(a), website: a.website, business_role: a.role, team_size: a.teamSize });
   if (lead.contact_id && normalizeEmail(form.email) === lead.email) {

@@ -65,7 +65,7 @@ const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
 export const isToken = (v: unknown): v is string => typeof v === "string" && TOKEN.test(v);
 
 /** What our own page-view record says about how this visitor first arrived. Empty when nothing was recorded (tracking blocked, or an old browser). */
-async function firstTouch(admin: SupabaseClient, visitId: string | null) {
+export async function firstTouch(admin: SupabaseClient, visitId: string | null) {
   const none = { first_source: null, first_referrer: null, utm_source: null, utm_medium: null, utm_campaign: null, utm_content: null, utm_term: null, fbclid: null, landing_page: null };
   if (!visitId) return none;
   const base = () => admin.from("page_views").select("path, source, referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbclid").eq("visit_id", visitId).order("viewed_at", { ascending: true }).order("id", { ascending: true }).limit(1);
@@ -92,7 +92,7 @@ export async function captureLead(
   const answers = input.answers ?? NO_ANSWERS;
   const visitId = isUuid(input.visitId) ? input.visitId : null;
   const [{ data: contact }, { data: opportunity }, touch] = await Promise.all([
-    admin.from("contacts").select("id").eq("org_id", input.orgId).limit(1).maybeSingle(),
+    admin.from("contacts").select("id").eq("org_id", input.orgId).order("is_primary", { ascending: false }).limit(1).maybeSingle(),
     admin.from("opportunities").select("id").eq("org_id", input.orgId).limit(1).maybeSingle(),
     firstTouch(admin, visitId),
   ]);
@@ -126,6 +126,9 @@ export async function captureLead(
     .select("*")
     .single();
   if (error) throw error;
+  // Stage 74: if they had started the form before, this is where it became a lead.
+  const { error: startError } = await admin.from("form_starts").update({ finished_at: new Date().toISOString(), lead_id: data.id }).eq("org_id", input.orgId).is("finished_at", null);
+  if (startError) console.error("[form] started form not closed:", startError.message);
   if (input.consent && contact) {
     const { error: contactError } = await admin.from("contacts").update(consentColumns(input.consent)).eq("id", contact.id);
     if (contactError) throw contactError;

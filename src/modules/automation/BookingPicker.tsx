@@ -6,7 +6,7 @@ import { getVisitId } from "@/modules/tracking/visit";
 import { formatCallTime } from "./time";
 
 /** Who is booking. `details` asks for everything; a known lead is asked at most for a missing phone number; `call` moves an existing call. */
-export type Booker = { kind: "new" } | { kind: "lead"; token: string; needsPhone: boolean; summary?: string } | { kind: "call"; token: string };
+export type Booker = { kind: "new"; /** What they already told a form. */ details?: Partial<Record<Field, string>> } | { kind: "lead"; token: string; needsPhone: boolean; summary?: string } | { kind: "call"; token: string };
 
 type Field = "fullName" | "companyName" | "email" | "phone";
 const FIELDS: { name: Field; label: string; type: string; autoComplete: string }[] = [
@@ -232,6 +232,7 @@ export function BookingPicker({ booker, heading = "Pick a time for your call." }
                           type={f.type}
                           autoComplete={f.autoComplete}
                           required
+                          defaultValue={booker.kind === "new" ? booker.details?.[f.name] : undefined}
                           aria-invalid={Boolean(error)}
                           aria-describedby={error ? `book-${f.name}-error` : undefined}
                           onChange={(e) => {

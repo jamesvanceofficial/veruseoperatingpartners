@@ -4,8 +4,9 @@
 const WINDOW_MS = 60 * 60_000;
 const hits = new Map<string, number[]>();
 
-export function tooMany(request: Request, limit: number): boolean {
-  const who = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+/** `what` keeps one endpoint's count apart from another's. */
+export function tooMany(request: Request, limit: number, what = ""): boolean {
+  const who = what + ((request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown");
   const now = Date.now();
   for (const [key, times] of hits) if (now - times[times.length - 1] > WINDOW_MS) hits.delete(key);
   const recent = (hits.get(who) ?? []).filter((t) => now - t < WINDOW_MS);

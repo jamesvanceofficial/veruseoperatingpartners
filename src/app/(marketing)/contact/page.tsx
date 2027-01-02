@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SixLinesBand, Split } from "@/modules/marketing/blocks";
-import { ContactForm } from "@/modules/marketing/ContactForm";
 import { FREE_SCAN_HREF } from "@/modules/marketing/links";
+import { LeadForm } from "@/modules/marketing/LeadForm";
 import { HeroCompass } from "@/modules/marketing/HeroCompass";
 import { pageMetadata } from "@/modules/marketing/seo";
 
@@ -50,11 +50,11 @@ export default function ContactPage() {
             </Link>
           </p>
         </div>
-        <ContactForm />
+        <LeadForm />
         </div>
       </section>
 
-      <Split tone="light" photo="partner-meeting" title="After you press submit" items={NEXT_STEPS} />
+      <Split tone="light" photo="partner-meeting" title="After you send it" items={NEXT_STEPS} />
 
       <SixLinesBand tone="dark" title="What we can take on." />
     </div>

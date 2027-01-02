@@ -14,6 +14,7 @@ const SECTIONS: LegalSection[] = [
       "What you give us:",
       [
         "On our forms: your name, company, email, phone number, role, team size, kind of business, website if you add one, and what you write to us.",
+        "If you type your email or phone number on the last step of our form and leave before sending it: what you typed so far, so a person can reach out to you. Nothing automatic is sent to you from it.",
         "In the free assessment: your answers and the score they produce. Answers are saved as you go, so you can finish later.",
         "In the website chat: what you type, and the details you enter there.",
         "When you book a call: the time you pick, your time zone and your contact details.",

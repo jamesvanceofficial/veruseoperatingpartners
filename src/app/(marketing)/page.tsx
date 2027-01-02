@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LinkButton } from "@/shared/ui/LinkButton";
 import { FREE_ASSESSMENT_LABEL, FREE_SCAN_HREF } from "@/modules/marketing/links";
 import { Band, BandHeading, BookACall, CaseStudyLink, HomeHero, SixLineCards } from "@/modules/marketing/blocks";
+import { heroVideoFiles } from "@/modules/marketing/heroVideoFiles";
 import { hasVideo, PlatformShot } from "@/modules/marketing/home/PlatformShot";
 import { Photo } from "@/modules/marketing/Photo";
 import { Marquee } from "@/modules/marketing/home/Marquee";
@@ -71,7 +72,7 @@ const SHOWN = [...PLATFORMS].sort((a, b) => Number(hasVideo(b.slug)) - Number(ha
 export default function HomePage() {
   return (
     <div className="flex flex-col">
-      <HomeHero secondary={{ href: "#what-we-do", label: "See what we do" }} />
+      <HomeHero secondary={{ href: "#what-we-do", label: "See what we do" }} video={heroVideoFiles()} />
 
       {/* 2. WHICH ONE OF THESE */}
       <Band id="how-we-help" tone="raised">

@@ -3,7 +3,7 @@ import type { FunnelRow } from "../funnel";
 import { percent, plural } from "../format";
 
 /** The funnel as stepped bars: how many reached each step, and how many the step lost. */
-export function FunnelBars({ rows }: { rows: FunnelRow[] }) {
+export function FunnelBars({ rows }: { rows: (Omit<FunnelRow, "step"> & { step: string })[] }) {
   const top = Math.max(1, ...rows.map((r) => r.count));
   return (
     <ol className="flex flex-col gap-3">

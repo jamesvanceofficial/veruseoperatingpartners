@@ -6,6 +6,8 @@ import { countSteps, funnelRows, questionRows, resultStats } from "@/modules/mar
 import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
 import { inPeriod, oneParam } from "@/modules/marketingOps/period";
 import { AutoSubmitFilters } from "@/modules/marketingOps/ui/AutoSubmitFilters";
+import { formByAd, formCounts } from "@/modules/marketingOps/formFunnel";
+import { FormFunnel } from "@/modules/marketingOps/ui/FormFunnel";
 import { FunnelBars } from "@/modules/marketingOps/ui/FunnelBars";
 import { LoadFailed, Panel, Quiet, Screen, TrackingNote } from "@/modules/marketingOps/ui/Screen";
 
@@ -34,6 +36,7 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
   const source = ({ outreach: "outreach", ads: "ads" } as const)[oneParam(ctx.params.source) ?? ""] ?? null;
   const report = filterReport(bySource(all, source, catalog), catalog, { campaign: campaign || null, ad: ad || null });
 
+  const form = formCounts(report.people);
   const asked = questionRows(report.people, questions.length);
   const started = asked[0]?.reached ?? 0;
   const results = resultStats(report.people, bands.map((b) => b.label));
@@ -52,6 +55,10 @@ export default async function FunnelsPage({ searchParams }: { searchParams: Sear
           { name: "ad", label: "Ad", all: "All ads", value: ad, options: choices(catalog.ads.filter((a) => !campaign || a.campaignId === campaign)) },
         ]}
       />
+
+      <Panel title="The form, step by step" note="How many people reached each question, and how many left before the next one. Someone without a business skips three of them and still counts as having come that far. Counted from the day the form became step by step.">
+        {form.reached[0] ? <FormFunnel all={form} ads={formByAd(report.people, catalog)} /> : <Quiet>Nobody has seen the form {inPeriod(ctx.period)}{campaign || ad ? " from this campaign or ad" : ""}.</Quiet>}
+      </Panel>
 
       <Panel title="The free assessment funnel" note="Some people skip a step, for example by booking a call without the assessment, so a step can be larger than the one before it.">
         <FunnelBars rows={funnelRows(countSteps(report))} />

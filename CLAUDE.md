@@ -2811,6 +2811,32 @@ from inside the container. Under 15% free, the owner's "Do next" shows it second
 hourly check. What uses the space can only be seen from the server, so it is measured at each deploy and the line says
 when. Names come from `plainName()`, never a folder or a code.
 
+## Lead form, one question per screen (Stage 74)
+
+Supersedes older notes on the hero `LeadForm`, /contact's own form (`ContactForm.tsx` is unused), and where a sent form goes (it now
+shows the next step instead of opening `/scan`).
+
+*Form* (`marketing/LeadForm.tsx`, rules in `modules/leadForm/steps.ts`, pure): the one form on every page that has one. Seven steps;
+someone without a business skips 3 to 5. Each answer to the first four has one reply line there: true, plain, no figure, no promise,
+never that VERUS runs the company (a test checks). Who qualifies did not change. Answers are kept in the browser for 7 days
+(`saved.ts`). For someone from an ad, `/api/public/form-order` says which answer of question 1 comes first, by the ad's saved name
+(`hurtOfAd()`); nothing is preselected. The wrapper `#lead-form` must stay one element: the phone call bar watches it.
+
+*Started, did not finish* (`starts.ts`, table `form_starts`, `/api/public/form-start`): nothing is saved before a full phone or email is
+typed on step 7. Then the business, contact and pipeline record are made WITHOUT a row in `leads`. Everything automatic runs on `leads`,
+so nothing can reach them: never give them one before they send the form. Place `started` in `v_businesses`, outside every open count.
+`submitContactInquiry()` is where anyone who comes back, by form, booking, chat or phone, lands on the same record. Someone who is a
+lead already is only noted on their page.
+
+*After it* (`NextStep.tsx`): assessment or call; no call for anyone who isn't offered one. `/book` knows who just sent a form
+(`ThankYouPicker`), without their private link in the address.
+
+*Funnel*: `funnel_events` `form_step` (1 to 7, 8 = sent), `next_assessment`, `next_booking`. Reaching a step counts the ones before it
+(`marketingOps/formFunnel.ts`).
+
+*Entry video*: put `entry.mp4`, `entry.webm` and `entry.jpg` in `public/videos/hero/` and deploy: Home plays it behind the headline and the
+form in place of the compass. Without both videos the hero stays as it is.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3367,5 +3393,8 @@ other table below is still staff-write-only, no exceptions.
   `v_timeline`, `v_needs` and `fn_today`.
 - Stage 73, migration `0080`: `disk_checks` (one row an hour, plus one per deploy with `biggest`; **staff-only read, no
   write policy**).
+- Stage 74, migration `0081`: `form_starts` (**staff-only read, no write policy**; its `token` can't be read by any login, so name the
+  columns), three more steps in `funnel_events`, and new versions of `v_businesses` (place `started`, `hurts`, `started_at`), `v_timeline`,
+  `v_needs`, `fn_today`, `fn_followup_outlook` and `fn_marketing_report`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

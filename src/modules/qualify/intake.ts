@@ -4,6 +4,7 @@
 // they qualify, who is told.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { captureLead, queueInstantReply, type Lead } from "@/modules/automation/leads";
+import { finishStart } from "@/modules/leadForm/starts";
 import { submitContactInquiry, type ContactInquiryInput } from "@/modules/marketing/data";
 import { notifyNewLead } from "@/modules/marketing/notify";
 import { sortLead } from "@/modules/opportunities/disqualify";
@@ -31,6 +32,8 @@ export type IntakeFrom = {
   /** Stage 67: they ticked the agreement to texts and emails on this form. */
   consent?: Consent | null;
   timeZone?: unknown;
+  /** Runs the owner's alert once the visitor has their answer. Left out: it is sent on the spot. */
+  later?: (work: () => Promise<void>) => void;
 };
 export type IntakeResult = {
   /** Null only when the inquiry was saved but its lead record couldn't be. */
@@ -46,15 +49,17 @@ export type IntakeResult = {
 
 export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: IntakeFrom): Promise<IntakeResult> {
   const { answers } = form;
+  const later = from.later ?? ((work: () => Promise<void>) => work());
   const qualified = isQualified(answers.role);
   const repeat = await findRepeat(admin, { email: form.email, phone: form.phone, role: answers.role });
 
   if (repeat.decision === "attach") {
     const message = [form.biggestProblem && `Slowing them down: ${form.biggestProblem}`, form.whatTheyWantBuilt && `Wants built: ${form.whatTheyWantBuilt}`, form.revenueRange && `Revenue range: ${form.revenueRange}`, form.timeline && `Timeline: ${form.timeline}`].filter(Boolean).join("\n");
-    const submission = await attachForm(admin, repeat.lead, { origin: from.origin, fullName: form.fullName, companyName: form.companyName, email: form.email, phone: form.phone, answers, message, visitId: from.visitId, consent: from.consent, timeZone: from.timeZone });
+    const submission = await attachForm(admin, repeat.lead, { origin: from.origin, fullName: form.fullName, companyName: form.companyName, email: form.email, phone: form.phone, answers, hurts: form.biggestProblem, message, visitId: from.visitId, consent: from.consent, timeZone: from.timeZone });
+    await finishStart(admin, form.startToken, repeat.lead);
     await optInQuietly(admin, from.ref ?? null, repeat.lead);
     const canBook = qualified !== false && repeat.state === "live";
-    if (canBook && !from.quiet) await notifyNewLead(form, `${from.siteOrigin}/organizations/${repeat.lead.org_id}`, await adLineFor(admin, repeat.lead), { stage: STAGE_LABELS[repeat.stage as PipelineStage] ?? null });
+    if (canBook && !from.quiet) await later(async () => notifyNewLead(form, `${from.siteOrigin}/organizations/${repeat.lead.org_id}`, await adLineFor(admin, repeat.lead), { stage: STAGE_LABELS[repeat.stage as PipelineStage] ?? null }));
     return { lead: repeat.lead, submission, qualified, review: false, canBook, emailId: null };
   }
 
@@ -81,10 +86,11 @@ export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: In
   } catch (err) {
     console.error("[automation] contact lead not captured:", err instanceof Error ? err.message : JSON.stringify(err));
   }
+  await finishStart(admin, form.startToken, lead);
   await optInQuietly(admin, from.ref ?? null, lead);
   const review = repeat.decision === "review";
   // Not qualified: saved and sorted, with no alert and no email. Waiting for review: one alert, and nothing to them.
-  if (!from.quiet && qualified !== false && !(review && lead)) await notifyNewLead(form, `${from.siteOrigin}/organizations/${organizationId}`, await adLineFor(admin, lead));
+  if (!from.quiet && qualified !== false && !(review && lead)) await later(async () => notifyNewLead(form, `${from.siteOrigin}/organizations/${organizationId}`, await adLineFor(admin, lead)));
   let emailId: string | null = null;
   if (lead) {
     try {
