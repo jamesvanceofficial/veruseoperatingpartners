@@ -33,6 +33,7 @@ import { moveToStep, reconcilePath, transitionStage } from "@/modules/opportunit
 import { listEvents, moveWords } from "@/modules/organizations/timeline";
 import { addNote, giveBack, markAnswered, readKey, take } from "@/modules/thread/actions";
 import { countThreads, getThreadRow, listItems } from "@/modules/thread/data";
+import { callFlows } from "./flows.calls";
 import { listFlows } from "./flows.lists";
 import { wholeFetch } from "./supabase/wholeFetch";
 
@@ -510,4 +511,5 @@ test("flows", { skip }, async (t) => {
   });
 
   await t.test("lists, and an AI that builds them", (inner) => listFlows(inner, db, mails));
+  await t.test("prospects with a phone number, an email, or both, and calling them", (inner) => callFlows(inner, db, mails, staff, phone));
 });

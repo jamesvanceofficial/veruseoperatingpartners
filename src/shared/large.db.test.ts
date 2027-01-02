@@ -25,10 +25,10 @@ import { CLOSE_STEPS } from "@/modules/opportunities/path";
 import { countSteps, listBusinesses, listSources } from "@/modules/opportunities/pipeline";
 import { listOrganizations, listOrgOptions } from "@/modules/organizations/data";
 import { listEvents } from "@/modules/organizations/timeline";
-import { getFigures } from "@/modules/outreach/campaigns";
+import { getFigures, previewEnroll } from "@/modules/outreach/campaigns";
 import { listProspects } from "@/modules/outreach/data";
 import { listAiCalls } from "@/modules/integrations/ai/connections";
-import { getList, listOutreachLists, listPeople } from "@/modules/outreach/lists";
+import { listCalls as callList, getList, listOutreachLists, listPeople } from "@/modules/outreach/lists";
 import { listResults } from "@/modules/outreach/results";
 import { listProjects } from "@/modules/projects/data";
 import { listProposals } from "@/modules/proposals/data";
@@ -87,6 +87,19 @@ test("large: a list of 3,412 people is whole: on its page, in its file, in its r
   assert.equal(r.lists.length, await count("outreach_lists"));
   assert.equal(r.lists.find((l) => l.id === LIST)!.people, 3412);
   assert.equal((await listPeople(db, LIST, { q: "x3412@example" })).total, 1);
+});
+
+test("large: 1,300 people with a phone number only: true totals, the whole Call list, and none of them in an email campaign", { skip }, async () => {
+  const id = (await db.from("outreach_lists").select("id").eq("name", "ZZ phones").single()).data!.id as string;
+  const l = (await getList(db, id))!;
+  assert.deepEqual([l.people, l.can_email, l.can_call, l.both_ways, l.phone_only, l.blocked], [1300, 0, 1300, 0, 1300, 0]);
+  const calls = await callList(db, id, {});
+  assert.deepEqual([calls.total, calls.rows.length, new Set(calls.rows.map((p) => p.id)).size], [1300, 1300, 1300]);
+  assert.deepEqual([(await callList(db, id, { page: 26 })).rows.length, (await callList(db, id, { show: "call_back", page: 1 })).total, (await callList(db, id, { show: "new" })).total], [50, 1250, 50]);
+  const campaign = (await db.from("outreach_campaigns").select("id").eq("status", "draft").order("name").limit(1).single()).data!.id as string;
+  assert.deepEqual(await previewEnroll(db, campaign, { listId: id }), { emailed: 0, phoneOnly: 1300, others: 0 });
+  const r = (await listResults(db, false)).lists.find((x) => x.id === id)!;
+  assert.deepEqual([r.calls, r.reached, r.walkthroughs], [1250, 1250, 0]);
 });
 
 test("large: every list shows the true total and reaches the last record", { skip, concurrency: 4 }, async (t) => {

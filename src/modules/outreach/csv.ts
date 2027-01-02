@@ -70,7 +70,7 @@ const KNOWN: Record<ImportField, string[]> = {
   full_name: ["name", "fullname", "contactname", "contact", "personname"],
   title: ["title", "jobtitle", "position", "role"],
   company: ["companyname", "company", "companynameforemails", "organization", "organizationname", "accountname", "account", "business", "businessname"],
-  phone: ["workdirectphone", "phone", "phonenumber", "firstphone", "mobilephone", "mobile", "corporatephone", "companyphone", "telephone"],
+  phone: ["workdirectphone", "phone", "phonenumber", "firstphone", "mobilephone", "mobile", "corporatephone", "companyphone", "telephone", "phone1", "cell", "cellphone", "businessphone", "officephone", "tel"],
   industry: ["industry", "companyindustry", "sector"],
   employee_count: ["employees", "numberofemployees", "employeecount", "noofemployees", "companysize", "headcount", "estimatednumemployees"],
   city: ["city", "personcity", "companycity"],

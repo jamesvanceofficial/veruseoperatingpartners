@@ -6,14 +6,15 @@ import { buttonClassName } from "@/shared/ui/buttonStyles";
 import { Card } from "@/shared/ui/Card";
 import { FormField, Input, Select } from "@/shared/ui/FormField";
 import { useAction } from "@/shared/ui/useAction";
-import { enrollText, type EnrollResult } from "./CampaignControls";
+import { attachList, enrollText } from "./CampaignControls";
 
 type List = { id: string; name: string; builtFor: string | null; archived: boolean; needsReview: boolean; /** What was on the screen: people added later still need a look. */ seenUpTo: string | null; people: number };
 const noun = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
 
 /** Everything that can be done with a list. None of it sends anything. */
 export function ListActions({ list, campaigns, lists }: { list: List; campaigns: { id: string; name: string; running: boolean }[]; lists: { id: string; name: string }[] }) {
-  const { busy, message, run } = useAction();
+  const action = useAction();
+  const { busy, message, run } = action;
   const url = `/api/outreach/lists/${list.id}`;
   const act = <T,>(action: string, body: Record<string, unknown>, says: (r: T) => string) => run<T>(action, "POST", url, { action, ...body }, says);
   const value = (e: React.FormEvent<HTMLFormElement>, key: string) => String(new FormData(e.currentTarget).get(key) ?? "");
@@ -31,7 +32,7 @@ export function ListActions({ list, campaigns, lists }: { list: List; campaigns:
       </div>
       {list.archived ? null : (
         <div className="grid grid-cols-1 gap-5 border-t border-[var(--hairline)] pt-5 lg:grid-cols-2">
-          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void act<EnrollResult>("attach", { campaign: value(e, "campaign") }, (r) => `${enrollText(r)} Nothing is sent until the campaign is launched.`); }}>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void attachList(action, url, { action: "attach", campaign: value(e, "campaign") }, (r) => `${enrollText(r)} Nothing is sent until the campaign is launched.`); }}>
             <div className="min-w-0 flex-1 basis-56">
               <FormField label="Attach to a campaign" htmlFor="attach" hint="This sends nothing. Launching stays your click. A running campaign has to be paused first.">
                 <Select id="attach" name="campaign" required defaultValue="">
@@ -55,7 +56,7 @@ export function ListActions({ list, campaigns, lists }: { list: List; campaigns:
           </form>
           <form className="flex flex-wrap items-end gap-3 lg:col-span-2" onSubmit={(e) => { e.preventDefault(); void act("rename", { name: value(e, "name"), built_for: value(e, "built_for") }, () => "Saved."); }}>
             <div className="min-w-0 flex-1 basis-56"><FormField label="Name" htmlFor="list-name"><Input id="list-name" name="name" required maxLength={80} defaultValue={list.name} /></FormField></div>
-            <div className="min-w-0 flex-[2] basis-56"><FormField label="What it was built for" htmlFor="list-for"><Input id="list-for" name="built_for" maxLength={300} defaultValue={list.builtFor ?? ""} placeholder="Roofers, 2 to 20 people, Indiana and Ohio" /></FormField></div>
+            <div className="min-w-0 flex-[2] basis-56"><FormField label="What it was built for" htmlFor="list-for" hint="The call script says it out loud: &quot;I work with roofing owners on ...&quot;"><Input id="list-for" name="built_for" maxLength={300} defaultValue={list.builtFor ?? ""} placeholder="missed calls and slow follow-up" /></FormField></div>
             <Button type="submit" loading={busy === "rename"} disabled={off}>Save</Button>
           </form>
         </div>

@@ -1,6 +1,7 @@
 export type Prospect = {
   id: string;
-  email: string;
+  /** null: known by their phone number only. */
+  email: string | null;
   first_name: string | null;
   last_name: string | null;
   title: string | null;
@@ -28,6 +29,13 @@ export type Prospect = {
   unsubscribed_at: string | null;
   bounced_at: string | null;
   complained_at: string | null;
+  not_a_fit_at: string | null;
+  not_a_fit_reason: string | null;
+  /** Turned out to be someone else's second record: that person's ID. */
+  merged_into: string | null;
+  /** Somebody else with the same phone number, to sort out. */
+  phone_of: string | null;
+  call_notes: Partial<Record<"hurts" | "number" | "wants" | "deciders" | "saved_at", string>> | null;
   created_at: string;
 };
 export type Campaign = { id: string; slug: string; name: string; status: "draft" | "running" | "paused"; pause_reason: string | null; paused_at: string | null; launched_at: string | null; created_at: string };

@@ -19,7 +19,7 @@ export default async function BookForLeadPage({ params }: { params: Promise<{ to
   const lead = await getLeadByToken(admin, token);
   // An old or mistyped link still gets them to a call.
   if (!lead) redirect("/book");
-  const upcoming = await getUpcomingBooking(admin, lead.email);
+  const upcoming = await getUpcomingBooking(admin, lead.email, lead.id);
   if (upcoming) redirect(`/call/${upcoming.manage_token}`);
   const phone = await getLeadPhone(admin, lead);
   const first = firstName(lead.full_name);

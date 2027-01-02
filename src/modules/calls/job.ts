@@ -36,10 +36,14 @@ export async function finishCalls(admin: SupabaseClient, deps: Deps, now = Date.
 
 /** Fills the blanks of the call script from what was said, for a person to confirm. The notes stand without it. */
 async function suggestFields(admin: SupabaseClient, deps: Deps, call: Call & { organization: { name: string } | null }): Promise<void> {
-  if (!call.org_id || !call.transcript) return;
+  if ((!call.org_id && !call.prospect_id) || !call.transcript) return;
   try {
     const heard = await writeCallFields(admin, deps, { business: call.organization?.name ?? "someone", transcript: call.transcript });
-    if (Object.values(heard).some(Boolean)) rows(await admin.from("call_sheets").upsert({ org_id: call.org_id, heard: { ...heard, call_id: call.id, at: call.started_at } }, { onConflict: "org_id" }));
+    if (!Object.values(heard).some(Boolean)) return;
+    if (!call.org_id) {
+      const [p] = rows<{ call_notes: Record<string, unknown> | null }>(await admin.from("outreach_prospects").select("call_notes").eq("id", call.prospect_id!));
+      rows(await admin.from("outreach_prospects").update({ call_notes: { ...(p?.call_notes ?? {}), heard: { ...heard, at: call.started_at } } }).eq("id", call.prospect_id!));
+    } else rows(await admin.from("call_sheets").upsert({ org_id: call.org_id, heard: { ...heard, call_id: call.id, at: call.started_at } }, { onConflict: "org_id" }));
   } catch (err) {
     if (!(err instanceof WriteError)) throw err;
     console.error("[calls] script fields not filled:", err.message);

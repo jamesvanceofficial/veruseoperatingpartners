@@ -72,7 +72,7 @@ async function queueReminders(admin: SupabaseClient, s: AutomationSettings, now:
         content: staffCallSoon({
           name: booking.visitor_name,
           company: lead.company_name,
-          email: booking.visitor_email,
+          email: booking.visitor_email || "Not given",
           phone: booking.visitor_phone,
           startsAt: booking.starts_at,
           timeZone: s.booking_time_zone,
@@ -102,7 +102,7 @@ async function queueOutcomeQuestions(admin: SupabaseClient, s: AutomationSetting
       content: staffCallQuestion({
         name: booking.visitor_name,
         company: lead.company_name,
-        email: booking.visitor_email,
+        email: booking.visitor_email || "Not given",
         phone: booking.visitor_phone,
         startsAt: booking.starts_at,
         timeZone: s.booking_time_zone,

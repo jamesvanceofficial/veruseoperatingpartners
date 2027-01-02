@@ -73,6 +73,7 @@ async function pass(admin: SupabaseClient, provider: OutreachProvider | null, no
 
 /** Why this person gets no more email, or null. Asked again right before each one: they may have become a lead since. */
 async function noLonger(admin: SupabaseClient, p: Prospect): Promise<string | null> {
+  if (!p.email) return "There is no email address on file for them.";
   if (isTestAddress(p.email)) return "A test address. Nothing is ever sent to it.";
   if (isDone(p)) return "They already answered or stopped.";
   const why = (await knownAddresses(admin, [p.email])).get(p.email);
@@ -127,7 +128,7 @@ async function sendStep(admin: SupabaseClient, provider: OutreachProvider, e: En
   let providerId: string;
   try {
     ({ id: providerId } = await provider.send({
-      to: p.email,
+      to: p.email!,
       subject: message.subject,
       text: message.body,
       replyTo: (await replyAddress(admin)) ?? (await adminContact(admin)).email,

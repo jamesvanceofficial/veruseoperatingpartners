@@ -2869,6 +2869,36 @@ it (`readAgreement()`).
 
 *Tests*: `integrations/ai/ai.test.ts`; `shared/flows.lists.ts`, run by `flows.db.test.ts`.
 
+## Prospects with a phone number, an email, or both (Stage 77)
+
+Supersedes Stage 64 and 76 where they say a prospect needs an email, and that an AI fills in only where somebody was
+found and why they fit.
+
+*Who comes in*: a phone number or an email is enough; only neither is refused. `readPhone()` (`shared/phone.ts`) is the
+one reader of phone numbers: American unless a country code is given, stored as "+16625550196", shown through
+`formatPhone()`. The database has the same rule in `fn_phone_clean()`; change them together. A number or an address that
+isn't real is left out and the person stays when the other one is good (`unused`).
+
+*One person, one record* (`sortProspects()`, `fn_outreach_match`): by email first, then by phone. A match fills blanks and
+never replaces or empties anything; another number or address is kept in `extra`. When the email is one person's and the
+number another's, the email wins and `phone_of` notes the other for staff: Merge (`fn_prospect_merge`; the other record
+stays with `merged_into`, so old links work) or "They are two people". Read prospects with `merged_into is null`.
+
+*Do not call*: `call_stops` is keyed by the NUMBER, so it holds on every list. Nothing in the app lifts it. It ends calls
+only; "Not a fit" and an unsubscribe end calls and emails. Whether somebody can be emailed or called is `can_email` and
+`can_call` in `v_list_people`: never work it out again elsewhere.
+
+*Campaigns*: `enroll()` takes only people with an email; `previewEnroll()` says so before anyone confirms.
+
+*Call list* (`/marketing/outreach/lists/[id]/calls`, view `v_call_list`, in the order people were given) opens
+`/marketing/outreach/prospects/[id]/call`: the same nine steps with the `*_cold` words in `callScript/script.ts`. What a
+list was built for is read aloud there. `callScript/cold.ts` has the outcomes. "Walkthrough booked" makes the lead (origin
+`call`, source the list by its name, no `consent_at`), with or without an email: a lead may now have an EMPTY email, so
+never look one up by it, and no visitor email is queued without one. The assistant never calls or texts a prospect; the
+Text button opens only when the number belongs to a lead who ticked the agreement and Twilio is approved.
+
+*Tests*: `outreach.test.ts`, `callScript.test.ts`, `shared/flows.calls.ts` (run by `flows.db.test.ts`).
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3431,5 +3461,8 @@ other table below is still staff-write-only, no exceptions.
 - Stage 76, migration `0082`: `ai_connections`, `ai_calls`, `ai_connection_days`, `outreach_list_members` (**staff-only read, no write
   policy**), the builder and review columns on `outreach_lists`, more fields on `outreach_prospects`, `outreach_enrollments.list_id`,
   `leads.list_id`/`warm`, `api_keys.connection_id`, and new versions of `v_businesses`, `v_timeline`, `v_needs` and `fn_marketing_report`.
+- Stage 77, migration `0083`: `call_stops` (**staff-only read, no write policy**), `calls.prospect_id`/`list_id`,
+  `outreach_prospects.email` may be empty, `merged_into`, `phone_of`, `not_a_fit_at`/`_reason`, `call_notes`, `solo_phone` (a unique
+  number for those without an email), the view `v_call_list`, and new versions of the list, match, merge and results functions.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

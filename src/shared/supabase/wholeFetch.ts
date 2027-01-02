@@ -21,6 +21,8 @@ const KEYS: Record<string, string[]> = {
   business_threads: ["org_id"],
   ad_names: ["key"],
   call_sheets: ["org_id"],
+  call_stops: ["phone"],
+  v_call_list: ["list_id", "id"],
   v_businesses: ["org_id"],
   v_billing: ["org_id"],
   v_threads: ["thread_key"],

@@ -16,6 +16,7 @@ import { Button } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { FormField, Input, Select } from "@/shared/ui/FormField";
 import { LinkButton } from "@/shared/ui/LinkButton";
+import { formatPhone } from "@/shared/phone";
 import { Table } from "@/shared/ui/Table";
 
 const PATH = "/marketing/outreach/prospects";
@@ -40,10 +41,11 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
   return (
     <Screen title="Prospects" subtitle="People who haven't written to us yet. They are kept apart from leads and the pipeline." path={PATH}>
       <OutreachTabs now="prospects" />
+      <LinkButton href={`${PATH}/new`} className="min-h-11 self-start">Add one by hand</LinkButton>
       {total || filtered ? (
         <form action={PATH} className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3 xl:grid-cols-6">
           <FormField label="Search" htmlFor="q">
-            <Input id="q" name="q" type="search" defaultValue={f.q} placeholder="Name, company, email or city" />
+            <Input id="q" name="q" type="search" defaultValue={f.q} placeholder="Name, company, email, phone or city" />
           </FormField>
           {filters.map((x) => (
             <FormField key={x.name} label={x.label} htmlFor={x.name}>
@@ -73,7 +75,8 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
               { key: "name", header: "Name", sort: (p) => prospectName(p), render: (p) => <Link href={`${PATH}/${p.id}`} className="text-link font-semibold">{prospectName(p)}</Link> },
               { key: "title", header: "Job title", sort: (p) => p.title, render: (p) => p.title ?? "—" },
               { key: "company", header: "Company", sort: (p) => p.company, render: (p) => p.company ?? "—" },
-              { key: "email", header: "Email", sort: (p) => p.email, render: (p) => <span className="break-all">{p.email}</span> },
+              { key: "email", header: "Email", sort: (p) => p.email, render: (p) => <span className="break-all">{p.email ?? "—"}</span> },
+              { key: "phone", header: "Phone", render: (p) => (p.phone ? <span className="whitespace-nowrap">{formatPhone(p.phone)}</span> : "—") },
               { key: "place", header: "Place", sort: (p) => p.state, render: (p) => [p.city, p.state].filter(Boolean).join(", ") || "—" },
               { key: "list", header: "Lists", sort: (p) => p.lists[0] ?? null, render: (p) => p.lists.join(", ") || "—" },
               { key: "tags", header: "Tags", render: (p) => p.tags.join(", ") || "—" },

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
-const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"], outreach_prospects: ["email"], outreach_lists: ["name"], stripe_payments: ["id"], assistant_conversations: ["token"], assistant_messages: ["provider_id"], text_stops: ["phone_key"], assessment_drafts: ["token", "form_token"] };
+const UNIQUE: Record<string, string[]> = { automated_emails: ["dedupe_key"], build_packages: ["proposal_id"], email_stops: ["email"], outreach_prospects: ["email", "solo_phone"], call_stops: ["phone"], outreach_lists: ["name"], stripe_payments: ["id"], assistant_conversations: ["token"], assistant_messages: ["provider_id"], text_stops: ["phone_key"], assessment_drafts: ["token", "form_token"] };
 /** Rules over more than one column. */
 const UNIQUE_TOGETHER: Record<string, string[]> = { client_payments: ["proposal_id", "number"], outreach_enrollments: ["campaign_id", "prospect_id"], outreach_messages: ["enrollment_id", "step"], outreach_list_members: ["list_id", "prospect_id"], inbound_calls: ["webhook_id", "dedupe_key"], webhook_deliveries: ["endpoint_id", "event_key"] };
 /** Column defaults the database fills in. */

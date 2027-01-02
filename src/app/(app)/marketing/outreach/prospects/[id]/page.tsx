@@ -10,10 +10,12 @@ import { plainLabel, prospectName, prospectStatus } from "@/modules/outreach/rul
 import { ProspectActions } from "@/modules/outreach/ui/ProspectActions";
 import { isWebAddress, tidyWebsite } from "@/modules/qualify/rules";
 import { createClient } from "@/shared/supabase/server";
+import { OUTCOME_WORDS } from "@/modules/callScript/script";
+import { LinkButton } from "@/shared/ui/LinkButton";
 import { Badge } from "@/shared/ui/Badge";
 import { LocalTime } from "@/shared/ui/LocalTime";
 
-const HAPPENED: Record<string, string> = { added: "Added", enrolled: "Put in the campaign", removed: "Taken out of the campaign", replied: "Replied", opted_in: "Sent a form from their link", unsubscribed: "Unsubscribed", note: "Note", bounced: "Their address bounced", complained: "Reported the email as spam" };
+const HAPPENED: Record<string, string> = { called: "Called", do_not_call: "Marked do not call", not_a_fit: "Marked as not a fit", merged: "Two records became one", added: "Added", enrolled: "Put in the campaign", removed: "Taken out of the campaign", replied: "Replied", opted_in: "Sent a form from their link", unsubscribed: "Unsubscribed", note: "Note", bounced: "Their address bounced", complained: "Reported the email as spam" };
 
 function Web({ value }: { value: string | null }) {
   const address = tidyWebsite(value);
@@ -27,13 +29,13 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
   const supabase = await createClient();
   const [found, campaigns] = await Promise.all([isUuid(id) ? getProspectPage(supabase, id) : null, listCampaigns(supabase)]);
   if (!found) notFound();
-  const { prospect: p, messages, events, enrollments, lists } = found;
+  const { sharesPhone, callStop, calls, prospect: p, messages, events, enrollments, lists } = found;
   const names = new Map(campaigns.map((c) => [c.id, c.name]));
   const now = enrollments.find((e) => e.status === "active");
   const status = prospectStatus(p, now ? (names.get(now.campaign_id) ?? null) : null);
   const facts: [string, React.ReactNode][] = [
-    ["Email", <a key="e" href={`mailto:${p.email}`} className="text-link break-all">{p.email}</a>],
-    ["Phone", p.phone ? <a key="p" href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="text-link">{formatPhone(p.phone)}</a> : "—"],
+    ["Email", p.email ? <a key="e" href={`mailto:${p.email}`} className="text-link break-all">{p.email}</a> : "—"],
+    ["Phone", callStop && p.phone ? `${formatPhone(p.phone)}${callStop === "do_not_call" ? ". Do not call" : ""}` : p.phone ? <a key="p" href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="text-link">{formatPhone(p.phone)}</a> : "—"],
     ["Business type", p.industry ?? "—"],
     ["Team size", p.team_size ?? p.employee_count ?? "—"],
     ["Place", [p.city, p.state].filter(Boolean).join(", ") || "—"],
@@ -50,6 +52,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
         <Badge tone={status.tone}>{status.label}</Badge>
         {p.lead_id ? <Link href={`/marketing/leads/${p.lead_id}`} className="text-link text-[14px]">Open the business</Link> : null}
       </div>
+      {p.phone && !callStop && !p.lead_id && !p.unsubscribed_at && !p.complained_at && !p.not_a_fit_at ? <LinkButton href={`/marketing/outreach/prospects/${p.id}/call`} className="min-h-11 self-start">Open the call script</LinkButton> : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Panel title="Details">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[14.5px]">
@@ -75,8 +78,23 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
           ) : null}
           {p.notes ? <p className="whitespace-pre-wrap text-[14.5px]">{p.notes}</p> : null}
         </Panel>
-        <ProspectActions id={p.id} tags={p.tags} replied={Boolean(p.replied_at)} unsubscribed={Boolean(p.unsubscribed_at)} inCampaign={Boolean(now)} />
+        <ProspectActions sharesPhone={sharesPhone && { id: sharesPhone.id, name: prospectName(sharesPhone) }} id={p.id} tags={p.tags} replied={Boolean(p.replied_at)} unsubscribed={Boolean(p.unsubscribed_at)} inCampaign={Boolean(now)} />
       </div>
+      <Panel title="Calls">
+        {calls.length ? (
+          <ul className="flex flex-col gap-3 text-[14.5px]">
+            {calls.map((c) => (
+              <li key={c.id}>
+                {c.outcome ? OUTCOME_WORDS[c.outcome] : c.status === "completed" ? "Talked" : "Didn't connect"}
+                {c.call_back_at ? <>, <LocalTime value={c.call_back_at} /></> : null} <span className="text-[var(--muted)]">Called <LocalTime value={c.started_at} /></span>
+                {c.breakdown ? <p className="mt-1 max-w-[80ch] whitespace-pre-wrap text-[var(--muted)]">{c.breakdown}</p> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Quiet>Nobody has called them.</Quiet>
+        )}
+      </Panel>
       <Panel title="Emails">
         {messages.length ? (
           <ul className="flex flex-col divide-y divide-[var(--hairline)]">

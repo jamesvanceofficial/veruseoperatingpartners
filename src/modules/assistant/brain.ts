@@ -46,7 +46,7 @@ export async function personOf(admin: SupabaseClient, c: Conversation): Promise<
 
 /** The call this conversation may see and change: the lead's own, or one booked right here. */
 async function callOf(admin: SupabaseClient, c: Conversation, p: Person, now: Date): Promise<Booking | null> {
-  if (c.verified && p.lead) return getUpcomingBooking(admin, p.lead.email);
+  if (c.verified && p.lead) return getUpcomingBooking(admin, p.lead.email, p.lead.id);
   if (!c.booking_id) return null;
   const { data, error } = await admin.from("call_bookings").select("*").eq("id", c.booking_id).eq("status", "booked").maybeSingle();
   if (error) throw error;

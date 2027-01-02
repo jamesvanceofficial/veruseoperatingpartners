@@ -53,7 +53,7 @@ function recordsOf(input: ContactInquiryInput): Records {
       pain_points: input.biggestProblem || null,
       business_goals: input.whatTheyWantBuilt || null,
       notes: input.timeline ? `Timeline: ${input.timeline}` : null,
-      next_action: input.unfinished ? null : source === "webhook" || source === "api" ? "Follow up on this lead" : "Follow up on website inquiry",
+      next_action: input.unfinished ? null : source === "webhook" || source === "api" || source === "phone call" ? "Follow up on this lead" : "Follow up on website inquiry",
     },
   };
 }

@@ -67,21 +67,22 @@ export async function listFlows(t: TestContext, db: SupabaseClient, mails: Mail[
   };
   await t.test("an AI builds a list: new, known and refused, each told apart; nothing is sent", async () => {
     need(await db.from("email_stops").insert({ email: email("stop"), reason: "asked" }).select());
-    need(await db.from("outreach_prospects").insert({ email: email("old"), first_name: "Old", phone: "1", link_token: "zz76-old-link-token-padding", stop_token: "zz76-old-stop-token-padding" }).select());
+    need(await db.from("outreach_prospects").insert({ email: email("old"), first_name: "Old", phone: "+13055557609", link_token: "zz76-old-link-token-padding", stop_token: "zz76-old-stop-token-padding" }).select());
     list = (await api<{ id: string }>("POST", "lists", { name: "ZZ Roofers", built_for: "roofers, Ohio" })).id;
     assert.equal(await waiting(), undefined, "an empty list is nothing to review");
     await assert.rejects(api("POST", "lists", { name: "ZZ Roofers" }), /already is a list/);
     const r = await api<AddedAnswer>("POST", `lists/${list}/people`, { people: [
       { email: email(1).toUpperCase(), company: "ZZ Roofing LLC", title: "Owner", state: "Ohio", business_type: "Roofing", phone: "(305) 555-7601", website: "https://www.zz76.example.com/", found_at: "https://x.example.com", why_fit: "Fits", yearsInBusiness: 12, other_details: { crew_size: "4" } },
-      { email: email("old"), first_name: "Other", phone: "2", why_fit: "Also fits" }, { email: email("stop") }, { email: "nope" }, { first_name: "No address" }, { email: email(1) }, { email: "info@example.com" },
+      { email: email("old"), first_name: "Other", phone: "(305) 555-7608", why_fit: "Also fits" }, { email: email("stop") }, { email: "nope" }, { first_name: "No address" }, { email: email(1) }, { email: "info@example.com" },
     ] });
     assert.deepEqual([r.sent, r.added, r.already_known, r.refused], [7, 1, 1, 5]);
     assert.match(r.refused_people.find((p) => p.email === email("stop"))!.why, /do not contact/);
     assert.ok(r.refused_people.every((p) => p.why.length > 5));
+    assert.equal(r.refused_people.find((p) => p.name === "No address")!.why, "No phone number or email.");
     const people = (await listPeople(db, list, {})).rows;
     const [fresh, old] = [people.find((p) => p.email === email(1))!, people.find((p) => p.email === email("old"))!];
     assert.deepEqual([fresh.title, fresh.company, fresh.was_known, fresh.extra], ["Owner", "ZZ Roofing LLC", false, { yearsInBusiness: "12", crew_size: "4" }]);
-    assert.deepEqual([old.first_name, old.phone, old.why_fit, old.was_known], ["Old", "1", "Also fits", true], "nothing on file is replaced");
+    assert.deepEqual([old.first_name, old.phone, old.why_fit, old.was_known, old.extra["Another phone number"]], ["Old", "+13055557609", "Also fits", true, "(305) 555-7608"], "nothing on file is replaced");
     assert.equal(await total("outreach_prospects"), 2, "one record each");
     const again = await api<AddedAnswer>("POST", `lists/${list}/people`, { people: [{ email: email(1) }] });
     assert.deepEqual([again.added, again.already_known, (await getList(db, list))!.people], [0, 1, 2]);
@@ -110,7 +111,7 @@ export async function listFlows(t: TestContext, db: SupabaseClient, mails: Mail[
     assert.deepEqual([mine.you_can_change_them, old.you_can_change_them], [true, false]);
     await api("PATCH", `people/${mine.id}`, { phone: "937-555-0101", team_size: "12", other_details: ["Trucks: 3"] });
     const now = (await getProspectPage(db, mine.id))!.prospect;
-    assert.deepEqual([now.phone, now.team_size, now.employee_count, now.extra.Trucks, now.extra.crew_size, now.title], ["937-555-0101", "12", 12, "3", "4", "Owner"]);
+    assert.deepEqual([now.phone, now.team_size, now.employee_count, now.extra.Trucks, now.extra.crew_size, now.title], ["+19375550101", "12", 12, "3", "4", "Owner"]);
     await assert.rejects(api("PATCH", `people/${old.id}`, { phone: "9" }), /knew this person before/);
     await assert.rejects(api("PATCH", `people/${mine.id}`, { email: "x@example.com" }), /email/);
     await api("POST", `people/${old.id}/notes`, { note: "Hiring" });
@@ -195,7 +196,7 @@ export async function listFlows(t: TestContext, db: SupabaseClient, mails: Mail[
     const clicker = (await getProspect(db, { id: two[1].prospect_id }))!;
     const ref = (await readRef(db, `${clicker.link_token}.1`))!;
     assert.equal(ref.listId, list);
-    const came = await takeLead(db, { fullName: "Pat ZZ", companyName: "ZZ Seventy Six", email: clicker.email, phone: "(305) 555-7699", biggestProblem: "", revenueRange: "", employeeCount: null, whatTheyWantBuilt: "", timeline: "", answers: { role: "owner", teamSize: "2-5", businessType: "construction", businessTypeOther: null, website: null } }, { origin: "contact_form", siteOrigin: "http://127.0.0.1", ref });
+    const came = await takeLead(db, { fullName: "Pat ZZ", companyName: "ZZ Seventy Six", email: clicker.email!, phone: "(305) 555-7699", biggestProblem: "", revenueRange: "", employeeCount: null, whatTheyWantBuilt: "", timeline: "", answers: { role: "owner", teamSize: "2-5", businessType: "construction", businessTypeOther: null, website: null } }, { origin: "contact_form", siteOrigin: "http://127.0.0.1", ref });
     await reconcileFunnel(db);
     const results = await listResults(db, true);
     const x = results.lists.find((l) => l.id === list)!;

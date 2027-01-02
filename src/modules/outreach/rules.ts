@@ -5,17 +5,22 @@ import { isFederalHoliday } from "@/modules/automation/holidays";
 import { firstName, safeText } from "@/modules/automation/templates";
 import { dateIn, zonedParts } from "@/modules/automation/time";
 import { SITE_ADDRESS } from "@/modules/marketing/positioning";
+import { formatPhone, PHONE_PROBLEMS, readPhone, type PhoneProblem } from "@/shared/phone";
 import type { RawProspect } from "./csv";
 
 // ---------- who may be a prospect ----------
 
 export type ProspectInput = {
+  /** Empty: none was given. */
   email: string;
   first_name: string | null;
   last_name: string | null;
   title: string | null;
   company: string | null;
+  /** In the one clean form, "+16624757196". */
   phone: string | null;
+  /** What was given instead of a real number. */
+  bad_phone: { given: string; why: PhoneProblem } | null;
   industry: string | null;
   employee_count: number | null;
   city: string | null;
@@ -66,6 +71,7 @@ export function plainLabel(key: string): string {
 
 export function toProspect(raw: { [K in keyof RawProspect]?: unknown } & { extra?: Record<string, string> }): ProspectInput {
   const full = clean(raw.full_name, 160);
+  const phone = readPhone(raw.phone);
   const count = String(raw.employee_count ?? "").replace(/[,\s]/g, "");
   return {
     email: String(raw.email ?? "").trim().toLowerCase().replace(/^mailto:/, "").slice(0, 300),
@@ -73,7 +79,8 @@ export function toProspect(raw: { [K in keyof RawProspect]?: unknown } & { extra
     last_name: clean(raw.last_name, 80) ?? (full?.split(" ").slice(1).join(" ") || null),
     title: clean(raw.title, 160),
     company: clean(raw.company, 160),
-    phone: clean(raw.phone, 40)?.replace(/^'/, "") ?? null,
+    phone: phone?.phone ?? null,
+    bad_phone: phone?.problem ? { given: clean(raw.phone, 60) ?? "", why: phone.problem } : null,
     industry: clean(raw.industry, 120),
     // "11-50" is a range, not a count: it is left empty instead of guessed.
     employee_count: /^\d{1,7}$/.test(count) ? Number(count) : null,
@@ -85,18 +92,21 @@ export function toProspect(raw: { [K in keyof RawProspect]?: unknown } & { extra
     facebook: clean(raw.facebook, 300),
     found_at: clean(raw.found_at, 500),
     why_fit: clean(raw.why_fit, 500),
-    extra: raw.extra ?? {},
+    extra: { ...(phone?.extension ? { Extension: phone.extension } : {}), ...raw.extra },
   };
 }
 
 export const REMOVED_LABELS = {
-  no_email: "No email address",
+  no_contact: "No phone number or email",
+  ...PHONE_PROBLEMS,
   bad_format: "Not a real email address",
   role_address: "Shared address, like info@ or sales@",
   no_mail_server: "Their domain has no mail server",
   duplicate: "Twice in this file",
   prospect: "Already a prospect",
   stopped: "On the stop list",
+  email_bounced: "Emails to their address bounced",
+  do_not_call: "Marked do not call",
   disqualified: "Marked as not a fit before",
   client: "Already a client",
   lead: "Already a lead",
@@ -104,27 +114,76 @@ export const REMOVED_LABELS = {
 } as const;
 export type RemovedReason = keyof typeof REMOVED_LABELS;
 
-export type Sorted = { kept: ProspectInput[]; removed: { email: string; name: string; reason: RemovedReason }[] };
+/** What the database says about one person who comes in (fn_outreach_match): by their address, and by their number. */
+export type Match = { email_why: RemovedReason | "bounced" | null; phone_why: RemovedReason | null; do_not_call: boolean; /** The prospect with this address. */ email_id: string | null; /** The prospect with this number. */ phone_id: string | null };
+export const NO_MATCH: Match = { email_why: null, phone_why: null, do_not_call: false, email_id: null, phone_id: null };
 
-/**
- * Who stays and who goes. `known` is what the database says about an address
- * (fn_outreach_known); `noMail` the domains with no mail server.
- */
-export function sortProspects(rows: ProspectInput[], known: Map<string, RemovedReason>, noMail: Set<string>): Sorted {
-  const out: Sorted = { kept: [], removed: [] };
-  const seen = new Set<string>();
-  for (const p of rows) {
-    const reason: RemovedReason | null = !p.email
-      ? "no_email"
-      : !isEmailAddress(p.email)
-        ? "bad_format"
-        : seen.has(p.email)
-          ? "duplicate"
-          : (known.get(p.email) ?? (isRoleAddress(p.email) ? "role_address" : noMail.has(domainOf(p.email)) ? "no_mail_server" : null));
-    if (p.email) seen.add(p.email);
-    if (reason) out.removed.push({ email: p.email, name: [p.first_name, p.last_name].filter(Boolean).join(" "), reason });
-    else out.kept.push(p);
-  }
+/** `id`: who they are already. `clash`: somebody else who has their number too, in COMPASS or earlier in the same file. */
+export type Kept = { person: ProspectInput; id: string | null; clash: string | Kept | null };
+export type Removed = { email: string; phone?: string | null; name: string; reason: RemovedReason };
+/** `rows[i]` is where row i ended up: one of `kept`, or null when it was refused. `unused`: a number or address that wasn't real, on somebody who stayed. */
+export type Sorted = { kept: Kept[]; rows: (Kept | null)[]; removed: Removed[]; unused: { name: string; given: string; why: RemovedReason }[] };
+
+/** What `from` knows and `to` doesn't. Nothing that is filled in is replaced. */
+function fillBlanks(to: ProspectInput, from: ProspectInput): void {
+  const { email, extra, ...rest } = from;
+  to.email ||= email;
+  for (const [k, v] of Object.entries(rest)) (to as Record<string, unknown>)[k] ??= v;
+  to.extra = { ...extra, ...(from.phone && from.phone !== to.phone ? { "Another phone number": formatPhone(from.phone) } : {}), ...(email && email !== to.email ? { "Another email": email } : {}), ...to.extra };
+}
+
+/** Who stays and who goes. Somebody needs a phone number or an email address. `matches` has one answer for each row; `noMail` the domains with no mail server. */
+export function sortProspects(rows: ProspectInput[], matches: Match[], noMail: Set<string>): Sorted {
+  const out: Sorted = { kept: [], rows: [], removed: [], unused: [] };
+  const seen = new Set<Kept>();
+  const byEmail = new Map<string, Kept>();
+  const byId = new Map<string, Kept>();
+  const byPhone = new Map<string, Kept[]>();
+  const sortOne = (p: ProspectInput, m: Match): Kept | RemovedReason => {
+    if (!p.email && !p.phone && !p.bad_phone) return "no_contact";
+    if (m.email_why && m.email_why !== "prospect" && m.email_why !== "bounced") return m.email_why;
+    const badEmail: RemovedReason | null = !p.email ? null : !isEmailAddress(p.email) ? "bad_format" : m.email_why === "bounced" ? "email_bounced" : m.email_id ? null : isRoleAddress(p.email) ? "role_address" : noMail.has(domainOf(p.email)) ? "no_mail_server" : null;
+    const email = badEmail ? "" : p.email;
+    if (!email && !p.phone) return badEmail === "email_bounced" ? "stopped" : (badEmail ?? p.bad_phone!.why);
+    if (m.phone_why && !m.email_id) return m.phone_why;
+    if (!email && m.do_not_call) return "do_not_call";
+
+    const name = [p.first_name, p.last_name].filter(Boolean).join(" ");
+    const extra = { ...p.extra };
+    if (badEmail) {
+      out.unused.push({ name, given: p.email, why: badEmail });
+      extra["Email not used"] = p.email;
+    }
+    if (p.bad_phone) {
+      out.unused.push({ name, ...p.bad_phone });
+      extra["Phone number not used"] = p.bad_phone.given;
+    }
+    const person: ProspectInput = { ...p, email, extra };
+
+    const id = m.email_id ?? m.phone_id;
+    const sharing = p.phone ? (byPhone.get(p.phone) ?? []) : [];
+    const twice = (email && byEmail.get(email)) || (id && byId.get(id)) || (!m.email_id && sharing[0]) || null;
+    if (twice) {
+      fillBlanks(twice.person, person);
+      twice.id ??= id;
+      return twice;
+    }
+    return { person, id, clash: m.phone_id && m.phone_id !== id ? m.phone_id : (sharing.find((k) => k.id === null || k.id !== id) ?? null) };
+  };
+  rows.forEach((p, i) => {
+    const got = sortOne(p, matches[i] ?? NO_MATCH);
+    const refused = typeof got === "string" ? got : seen.has(got) ? "duplicate" : null;
+    if (refused) out.removed.push({ email: p.email, phone: p.phone, name: [p.first_name, p.last_name].filter(Boolean).join(" "), reason: refused });
+    out.rows.push(typeof got === "string" ? null : got);
+    if (typeof got === "string") return;
+    if (!refused) {
+      out.kept.push(got);
+      seen.add(got);
+    }
+    if (got.person.email) byEmail.set(got.person.email, got);
+    if (got.id) byId.set(got.id, got);
+    if (got.person.phone && !byPhone.get(got.person.phone)?.includes(got)) byPhone.set(got.person.phone, [...(byPhone.get(got.person.phone) ?? []), got]);
+  });
   return out;
 }
 export const domainOf = (email: string): string => email.split("@")[1] ?? "";
@@ -218,10 +277,11 @@ export function pauseReason(lastSends: { bounced: boolean; complained: boolean }
 
 // ---------- names ----------
 
-export type ProspectState = { unsubscribed_at: string | null; bounced_at: string | null; complained_at: string | null; opted_in_at: string | null; replied_at: string | null };
+export type ProspectState = { not_a_fit_at?: string | null; unsubscribed_at: string | null; bounced_at: string | null; complained_at: string | null; opted_in_at: string | null; replied_at: string | null };
 /** Where a prospect stands, the last word first. */
 export function prospectStatus(p: ProspectState, inCampaign: string | null): { label: string; tone: "neutral" | "accent" | "green" | "yellow" | "red" } {
   if (p.complained_at) return { label: "Reported as spam", tone: "red" };
+  if (p.not_a_fit_at) return { label: "Not a fit", tone: "red" };
   if (p.unsubscribed_at) return { label: "Unsubscribed", tone: "red" };
   if (p.bounced_at) return { label: "Bounced", tone: "red" };
   if (p.opted_in_at) return { label: "Opted in", tone: "green" };
@@ -229,5 +289,5 @@ export function prospectStatus(p: ProspectState, inCampaign: string | null): { l
   return inCampaign ? { label: `In ${inCampaign}`, tone: "accent" } : { label: "Not contacted", tone: "neutral" };
 }
 /** Nothing more may be sent to them. */
-export const isDone = (p: ProspectState): boolean => Boolean(p.unsubscribed_at || p.bounced_at || p.complained_at || p.opted_in_at || p.replied_at);
-export const prospectName = (p: { first_name: string | null; last_name: string | null; email: string }): string => [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email;
+export const isDone = (p: ProspectState): boolean => Boolean(p.not_a_fit_at || p.unsubscribed_at || p.bounced_at || p.complained_at || p.opted_in_at || p.replied_at);
+export const prospectName = (p: { first_name: string | null; last_name: string | null; email: string | null; company?: string | null; phone?: string | null }): string => [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || p.company || formatPhone(p.phone ?? "");

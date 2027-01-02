@@ -27,7 +27,7 @@ export function needWords(n: NeedRow): Need {
   const hurts = n.hurts ? `What hurts: ${n.hurts.length > 120 ? `${n.hurts.slice(0, 117).trimEnd()}...` : n.hurts}${/[.!?]$/.test(n.hurts) && n.hurts.length <= 120 ? "" : "."} ` : "";
   switch (n.kind) {
     case "call": return make(`You have a call with ${n.name} today.`, "Booked for", n.org_id ? "Open the call script" : "Open the call", n.org_id ? page("script") : `/meetings/${n.ref}`, n.at);
-    case "callback": return make(`Call ${n.name} back.`, `${hurts}You agreed on`, call, page("script"), n.at);
+    case "callback": return make(`Call ${n.name} back.`, `${hurts}You agreed on`, call, n.extra === "prospect" ? `/marketing/outreach/prospects/${n.ref}/call` : page("script"), n.at);
     case "reply": return make(`${n.name} is waiting for a reply.`, "They wrote", "Reply", `/conversations?open=${encodeURIComponent(n.ref ?? "")}`, n.at);
     case "payment": return make(`${n.name} has a late payment${n.extra ? ` of ${n.extra.replace(/\.00$/, "")}` : ""}.`, "It was due", "See the payments", page("payments"), n.at);
     case "ticket": return make(`${n.name}'s support request is late for a reply.`, `${n.extra}. An answer was due`, "Open the request", `/support-tickets/${n.ref}`, n.at);
@@ -53,8 +53,12 @@ export async function listNeeds(admin: SupabaseClient, page: number): Promise<Pa
   const callable = paged.rows.filter((r) => (r.kind === "lead" || r.kind === "callback") && r.org_id).map((r) => r.org_id!);
   const { data, error } = callable.length ? await admin.from("v_businesses").select("org_id, phone, score, hurts").in("org_id", callable).order("org_id") : { data: [], error: null };
   if (error) throw error;
+  const cold = paged.rows.filter((r) => r.kind === "callback" && r.extra === "prospect").map((r) => r.ref!);
+  const people = cold.length ? await admin.from("outreach_prospects").select("id, phone").in("id", cold) : { data: [], error: null };
+  if (people.error) throw people.error;
+  const numbers = new Map((people.data ?? []).map((p) => [p.id as string, p.phone as string | null]));
   const of = new Map((data ?? []).map((b) => [b.org_id as string, b]));
-  return mapPage(paged, paged.rows.map((r) => needWords({ ...r, phone: of.get(r.org_id ?? "")?.phone ?? null, score: of.get(r.org_id ?? "")?.score ?? null, hurts: of.get(r.org_id ?? "")?.hurts ?? null })));
+  return mapPage(paged, paged.rows.map((r) => needWords({ ...r, phone: of.get(r.org_id ?? "")?.phone ?? numbers.get(r.ref ?? "") ?? null, score: of.get(r.org_id ?? "")?.score ?? null, hurts: of.get(r.org_id ?? "")?.hurts ?? null })));
 }
 
 export const NEXT_MAX = 7;
@@ -80,7 +84,7 @@ export async function listSetup(admin: SupabaseClient, owner: boolean, noCosts =
     getModel(admin), readTwilio(admin), textNotReady(admin, settings), callsNotReady(admin), getMarketingSettings(admin), listPlans(admin),
     admin.from("outreach_campaigns").select("id, name, outreach_steps(id), outreach_enrollments(id)").limit(1, { referencedTable: "outreach_steps" }).limit(1, { referencedTable: "outreach_enrollments" }),
     getSyncState(admin), getRecentSyncRuns(admin), getDataQualityIssues(admin),
-    countOf(admin.from("outreach_prospects").select("id", { count: "exact", head: true })),
+    countOf(admin.from("outreach_prospects").select("id", { count: "exact", head: true }).is("merged_into", null)),
   ]);
   if (campaigns.error) throw campaigns.error;
   const written = (campaigns.data as unknown as { id: string; name: string; outreach_steps: unknown[]; outreach_enrollments: unknown[] }[]).filter((c) => c.outreach_steps.length && !c.outreach_enrollments.length);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatPhone } from "@/shared/phone";
 import type { ImportSummary } from "../importer";
 import { REMOVED_LABELS, type RemovedReason } from "../rules";
 
@@ -21,6 +22,16 @@ export function ImportResult({ r }: { r: ImportSummary }) {
           ))}
         </ul>
       ) : null}
+      {r.unused.length ? (
+        <details>
+          <summary className="cursor-pointer py-1 font-medium">{r.unused.length} came in without a number or address that wasn&apos;t real</summary>
+          <ul className="mt-2 max-h-72 overflow-y-auto text-[14px] text-[var(--muted)]">
+            {r.unused.map((u, i) => (
+              <li key={i} className="break-all">{[u.name, u.given].filter(Boolean).join(", ")}: {REMOVED_LABELS[u.why]}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {r.unchecked ? <p className="text-[var(--muted)]">{r.unchecked} kept without checking their mail server, because it didn&apos;t answer just now.</p> : null}
       {r.examples.length ? (
         <details>
@@ -28,7 +39,7 @@ export function ImportResult({ r }: { r: ImportSummary }) {
           <ul className="mt-2 max-h-72 overflow-y-auto text-[14px] text-[var(--muted)]">
             {r.examples.map((e, i) => (
               <li key={i} className="break-all">
-                {[e.name, e.email || "(no address)"].filter(Boolean).join(", ")}: {REMOVED_LABELS[e.reason]}
+                {[e.name, e.email, e.phone && formatPhone(e.phone)].filter(Boolean).join(", ") || "Nobody named"}: {REMOVED_LABELS[e.reason]}
               </li>
             ))}
           </ul>

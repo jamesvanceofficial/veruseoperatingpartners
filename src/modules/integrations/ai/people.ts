@@ -7,7 +7,8 @@ const str = (description: string, maxLength: number): Field => ({ type: "string"
 
 /** The exact names, in the order the instructions show them. */
 export const PERSON_FIELDS: Record<string, Field> = {
-  email: str("Their own work email. Needed. Shared addresses like info@ are refused.", 200),
+  email: str("Their own work email. Needed when there is no phone number. Shared addresses like info@ aren't used.", 200),
+  phone: str("Phone number, written any common way, for example (937) 555-0100. Needed when there is no email. A number outside the US needs its country code, for example +44 20 7946 0958.", 60),
   first_name: str("First name.", 80),
   last_name: str("Last name.", 80),
   job_title: str("Job title, for example Owner.", 160),
@@ -16,7 +17,6 @@ export const PERSON_FIELDS: Record<string, Field> = {
   team_size: str("How many people work there: a number or a range, for example 2 to 20.", 40),
   city: str("City.", 80),
   state: str("State.", 80),
-  phone: str("Phone number.", 40),
   website: str("Website of the business.", 200),
   linkedin: str("LinkedIn page.", 300),
   facebook: str("Facebook page.", 300),
@@ -34,7 +34,7 @@ export function readPerson(raw: Record<string, unknown>): ProspectInput {
     const plain = key.trim().toLowerCase().replace(/[\s-]+/g, "_");
     const to = Object.hasOwn(ALSO, plain) ? ALSO[plain] : plain;
     if (plain === "other_details" && value && typeof value === "object" && !Array.isArray(value)) Object.assign(other, value);
-    else if ((to === "name" || Object.hasOwn(PERSON_FIELDS, to)) && known[to] === undefined && (typeof value === "string" || typeof value === "number" || value === null)) known[to] = value;
+    else if ((to === "name" || Object.hasOwn(PERSON_FIELDS, to)) && (known[to] ?? "") === "" && (typeof value === "string" || typeof value === "number" || value === null)) known[to] = value;
     else other[key] = value;
   }
   const size = String(known.team_size ?? "").trim();
@@ -47,7 +47,7 @@ export function readPerson(raw: Record<string, unknown>): ProspectInput {
 /** The reason someone was refused, for the AI. It never learns whether someone is a lead, a client or a contact: only that they are here. */
 export function refusal(reason: RemovedReason): string {
   if (reason === "lead" || reason === "client" || reason === "contact" || reason === "prospect") return "Already in COMPASS, and not for outreach.";
-  if (reason === "stopped" || reason === "disqualified") return "Marked do not contact in COMPASS.";
+  if (reason === "stopped" || reason === "disqualified" || reason === "do_not_call") return "Marked do not contact in COMPASS.";
   if (reason === "duplicate") return "Twice in this call.";
   return `${REMOVED_LABELS[reason]}.`;
 }

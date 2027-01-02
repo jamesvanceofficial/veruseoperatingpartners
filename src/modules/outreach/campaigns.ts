@@ -51,11 +51,13 @@ export async function saveSteps(admin: SupabaseClient, campaignId: string, input
   }
 }
 
-type Person = Pick<Prospect, "id" | "email" | "replied_at" | "opted_in_at" | "unsubscribed_at" | "bounced_at" | "complained_at">;
-const PERSON = "id, email, replied_at, opted_in_at, unsubscribed_at, bounced_at, complained_at";
+type Person = Pick<Prospect, "id" | "email" | "not_a_fit_at" | "replied_at" | "opted_in_at" | "unsubscribed_at" | "bounced_at" | "complained_at">;
+const PERSON = "id, email, not_a_fit_at, replied_at, opted_in_at, unsubscribed_at, bounced_at, complained_at";
 
-/** Puts prospects in a campaign. Nothing is sent by it. Anyone who is in one already, has answered, or has become a lead or been stopped since, is left out, and counted by reason. */
-export async function enroll(admin: SupabaseClient, campaignId: string, who: { prospectIds: string[] } | { listId: string }): Promise<{ added: number; left: Record<string, number> }> {
+type Who = { prospectIds: string[] } | { listId: string };
+export const PHONE_ONLY = "with a phone number only, for the Call list";
+/** Who would get a campaign's emails, and who is left out: nobody without an address, and anyone who is in a campaign already, has answered, or has become a lead or been stopped since. */
+async function sortForCampaign(admin: SupabaseClient, campaignId: string, who: Who): Promise<{ ready: string[]; left: Record<string, number> }> {
   const campaign = (await getCampaign(admin, campaignId))?.campaign;
   if (!campaign) throw new OutreachError("That campaign is no longer there. Reload the page.");
   const listId = "listId" in who ? who.listId : null;
@@ -70,24 +72,47 @@ export async function enroll(admin: SupabaseClient, campaignId: string, who: { p
   if (error) throw error;
   const people = (data ?? []) as Person[];
   if (!people.length) throw new OutreachError("There is nobody to add.");
-  const known = await knownAddresses(admin, people.map((p) => p.email));
+  const [known, { data: taken, error: takenError }] = await Promise.all([
+    knownAddresses(admin, people.flatMap((p) => p.email ?? [])),
+    admin.from("outreach_enrollments").select("id, prospect_id").or(`status.eq.active,campaign_id.eq.${campaignId}`),
+  ]);
+  if (takenError) throw takenError;
+  const busy = new Set((taken ?? []).map((e) => e.prospect_id as string));
   const left: Record<string, number> = {};
   const skip = (why: string, n = 1) => n && (left[why] = (left[why] ?? 0) + n);
   const ready = people.filter((p) => {
-    const why = known.get(p.email);
-    if (isDone(p)) skip("already answered or stopped");
+    const why = known.get(p.email ?? "");
+    if (!p.email) skip(PHONE_ONLY);
+    else if (isDone(p)) skip("already answered or stopped");
     else if (why && why !== "prospect") skip("now a lead, client or contact, or on the stop list");
+    else if (busy.has(p.id)) skip(BUSY);
     else return true;
     return false;
   });
+  return { ready: ready.map((p) => p.id), left };
+}
+const BUSY = "already in a campaign, or was in this one before";
+
+/** What adding them would do, before anyone confirms it. Changes nothing. */
+export async function previewEnroll(admin: SupabaseClient, campaignId: string, who: Who): Promise<{ emailed: number; phoneOnly: number; others: number }> {
+  const { ready, left } = await sortForCampaign(admin, campaignId, who);
+  const { [PHONE_ONLY]: phoneOnly = 0, ...rest } = left;
+  return { emailed: ready.length, phoneOnly, others: Object.values(rest).reduce((n, x) => n + x, 0) };
+}
+
+/** Puts prospects in a campaign. Nothing is sent by it. Whoever is left out is counted by reason. */
+export async function enroll(admin: SupabaseClient, campaignId: string, who: Who): Promise<{ added: number; left: Record<string, number> }> {
+  const { ready, left } = await sortForCampaign(admin, campaignId, who);
+  const listId = "listId" in who ? who.listId : null;
   let added = 0;
   for (let i = 0; i < ready.length; i += 500) {
-    const part = ready.slice(i, i + 500).map((p) => p.id);
+    const part = ready.slice(i, i + 500);
     const { data: n, error: addError } = await admin.rpc("fn_outreach_enroll", { p_campaign: campaignId, p_list: listId, p_prospects: part });
     if (addError) throw addError;
     added += Number(n);
   }
-  skip("already in a campaign, or was in this one before", ready.length - added);
+  // Somebody else put them in one just now.
+  if (ready.length > added) left[BUSY] = (left[BUSY] ?? 0) + ready.length - added;
   return { added, left };
 }
 

@@ -43,7 +43,7 @@ export async function missedEmailBlocked(admin: SupabaseClient, booking: Booking
   if (!(await getAutomationSettings(admin)).missed_enabled) return "off";
   if (await hasStopped(admin, booking.visitor_email)) return "stopped";
   if (await dealMovedOn(admin, opportunityId)) return "moved_on";
-  if (await getUpcomingBooking(admin, booking.visitor_email)) return "rebooked";
+  if (await getUpcomingBooking(admin, booking.visitor_email, booking.lead_id)) return "rebooked";
   return null;
 }
 

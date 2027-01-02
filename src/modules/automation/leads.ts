@@ -246,6 +246,9 @@ export const needsReview = (lead: Pick<Lead, "review_reason" | "reviewed_at">): 
 /** A requalified or approved lead starts the follow-ups over, counted from that day. */
 export const followUpStart = (lead: Pick<Lead, "created_at" | "requalified_at">): string => lead.requalified_at ?? lead.created_at;
 
+/** Their bookings: made for this lead, or since then with the same address. No address matches nobody else's. */
+export const bookedBy = (lead: Pick<Lead, "id" | "email" | "created_at">): string => `lead_id.eq.${lead.id}${lead.email ? `,and(visitor_email.eq."${lead.email.replace(/["\\]/g, "")}",created_at.gte."${lead.created_at}")` : ""}`;
+
 /**
  * Whether the no-booking follow-ups still apply. They end the moment the
  * lead books, uses the stop link, sends a newer form, or the opportunity
@@ -255,8 +258,8 @@ export async function isStillWaiting(admin: SupabaseClient, lead: Lead): Promise
   if (!lead.opportunity_id || lead.quiet || isUnsorted(lead) || needsReview(lead)) return false;
   const [opportunity, newer, booked, stopped] = await Promise.all([
     admin.from("opportunities").select("stage").eq("id", lead.opportunity_id).maybeSingle(),
-    admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).gt("created_at", lead.created_at),
-    admin.from("call_bookings").select("id", { count: "exact", head: true }).or(`lead_id.eq.${lead.id},and(visitor_email.eq."${lead.email.replace(/["\\]/g, "")}",created_at.gte."${lead.created_at}")`),
+    admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).neq("email", "").gt("created_at", lead.created_at),
+    admin.from("call_bookings").select("id", { count: "exact", head: true }).or(bookedBy(lead)),
     hasStopped(admin, lead.email),
   ]);
   for (const r of [opportunity, newer, booked]) if (r.error) throw r.error;

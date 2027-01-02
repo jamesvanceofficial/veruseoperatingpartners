@@ -35,7 +35,7 @@ export function ImportForm({ lists }: { lists: string[] }) {
     <Card className="flex flex-col gap-5">
       <div>
         <h2 className="text-[18px] font-semibold">From a CSV file</h2>
-        <p className="max-w-[80ch] text-[14px] text-[var(--muted)]">An Apollo export is matched by itself. For any other file, check the columns below. People COMPASS knows already join the list without a second record. Duplicates, bad or shared addresses, and anyone who is already a lead, client or contact, disqualified or on the stop list are left out.</p>
+        <p className="max-w-[80ch] text-[14px] text-[var(--muted)]">An Apollo export is matched by itself. For any other file, check the columns below. People COMPASS knows already join the list without a second record. Each person needs a phone number or an email, or both. Duplicates, bad or shared addresses, and anyone who is already a lead, client or contact, disqualified or on the stop list are left out.</p>
       </div>
       <FormField label="File" htmlFor="import-file">
         <input id="import-file" type="file" accept=".csv,text/csv" className="text-[14px] file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-[var(--hairline)] file:bg-transparent file:px-4 file:font-semibold file:text-[var(--text)]" onChange={(e) => choose(e.target.files?.[0])} />
@@ -61,7 +61,7 @@ export function ImportForm({ lists }: { lists: string[] }) {
                 const at = mapping[f.key];
                 const example = at === undefined ? null : file.rows.map((r) => r[at]).find(Boolean);
                 return (
-                  <FormField key={f.key} label={f.key === "email" ? "Email (needed)" : f.label} htmlFor={`map-${f.key}`} hint={at === undefined ? undefined : example ? `For example: ${example.slice(0, 60)}` : "This column is empty."}>
+                  <FormField key={f.key} label={f.key === "email" || f.key === "phone" ? `${f.label} (one of these two is needed)` : f.label} htmlFor={`map-${f.key}`} hint={at === undefined ? undefined : example ? `For example: ${example.slice(0, 60)}` : "This column is empty."}>
                     <Select id={`map-${f.key}`} value={at ?? ""} onChange={(e) => setMapping((m) => ({ ...m, [f.key]: e.target.value === "" ? undefined : Number(e.target.value) }))}>
                       <option value="">Not in the file</option>
                       {file.headers.map((h, i) => (
@@ -76,7 +76,7 @@ export function ImportForm({ lists }: { lists: string[] }) {
             </div>
           </fieldset>
           <ListFields lists={lists} id="csv" suggested={file.name.replace(/\.csv$/i, "")} />
-          <Button type="submit" variant="primary" className="self-start" loading={busy === "import"} disabled={busy !== null || mapping.email === undefined}>
+          <Button type="submit" variant="primary" className="self-start" loading={busy === "import"} disabled={busy !== null || (mapping.email === undefined && mapping.phone === undefined)}>
             Import
           </Button>
           {busy === "import" ? <p className="text-[14px] text-[var(--muted)]">Checking every address. A large file can take a minute or two.</p> : null}

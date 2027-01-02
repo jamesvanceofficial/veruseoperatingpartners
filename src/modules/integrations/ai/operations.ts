@@ -7,7 +7,8 @@ import { addPeople, listName } from "@/modules/outreach/importer";
 import { renameList } from "@/modules/outreach/lists";
 import { OutreachError } from "@/modules/outreach/campaigns";
 import { listResults } from "@/modules/outreach/results";
-import { readExtra } from "@/modules/outreach/rules";
+import { readExtra, REMOVED_LABELS } from "@/modules/outreach/rules";
+import { formatPhone } from "@/shared/phone";
 import { recordEvent } from "@/modules/outreach/state";
 import type { Consent } from "@/modules/qualify/consent";
 import { findRepeat } from "@/modules/qualify/repeat";
@@ -55,20 +56,20 @@ async function ownList(admin: SupabaseClient, ai: AiCaller, listId: unknown, wri
   return data as OwnList;
 }
 /** Someone on one of this connection's lists. */
-async function onMyLists(admin: SupabaseClient, ai: AiCaller, personId: unknown): Promise<{ id: string; connection_id: string | null; extra: Record<string, string> }> {
-  const { data, error } = await admin.from("outreach_prospects").select("id, connection_id, extra, on:outreach_list_members!inner(list:outreach_lists!inner(connection_id))").eq("id", personId as string).eq("on.list.connection_id", ai.id).maybeSingle();
+async function onMyLists(admin: SupabaseClient, ai: AiCaller, personId: unknown): Promise<{ id: string; email: string | null; connection_id: string | null; extra: Record<string, string> }> {
+  const { data, error } = await admin.from("outreach_prospects").select("id, email, connection_id, extra, on:outreach_list_members!inner(list:outreach_lists!inner(connection_id))").eq("id", personId as string).eq("on.list.connection_id", ai.id).maybeSingle();
   if (error) throw error;
   if (!data) throw new RecordError("There is nobody with that ID on your lists.", 404);
-  return data as unknown as { id: string; connection_id: string | null; extra: Record<string, string> };
+  return data as unknown as { id: string; email: string | null; connection_id: string | null; extra: Record<string, string> };
 }
 
-const SHOWN = "id, email, first_name, last_name, title, company, industry, team_size, city, state, phone, website, linkedin, facebook, found_at, why_fit, extra, was_known, blocked, added_at, connection_id";
+const SHOWN = "id, email, first_name, last_name, title, company, industry, team_size, city, state, phone, website, linkedin, facebook, found_at, why_fit, extra, was_known, blocked, can_email, can_call, added_at, connection_id";
 const shown = (ai: AiCaller, p: Record<string, unknown>) => ({
   id: p.id, email: p.email, first_name: p.first_name, last_name: p.last_name, job_title: p.title, business_name: p.company, business_type: p.industry, team_size: p.team_size, city: p.city, state: p.state, phone: p.phone, website: p.website, linkedin: p.linkedin, facebook: p.facebook,
-  found_at: p.found_at, why_fit: p.why_fit, other_details: p.extra, already_known: p.was_known, do_not_contact: p.blocked, you_can_change_them: p.connection_id === ai.id, added_at: p.added_at,
+  found_at: p.found_at, why_fit: p.why_fit, other_details: p.extra, already_known: p.was_known, do_not_contact: p.blocked, can_be_emailed: p.can_email, can_be_called: p.can_call, you_can_change_them: p.connection_id === ai.id, added_at: p.added_at,
 });
 
-export type AddedAnswer = { list_id: string; list: string; sent: number; added: number; already_known: number; refused: number; refused_people: { email: string; name: string; why: string }[]; people: { id: string; email: string; already_known: boolean }[] };
+export type AddedAnswer = { list_id: string; list: string; sent: number; added: number; already_known: number; refused: number; refused_people: { email: string; phone: string; name: string; why: string }[]; /** They came in, without this. */ not_used: { name: string; given: string; why: string }[]; people: { id: string; email: string | null; phone: string | null; already_known: boolean }[] };
 /** People onto one of its lists, by the same checks as an import. Nobody is put in a campaign and nothing is sent. */
 export async function addToList(admin: SupabaseClient, ai: AiCaller, list: Pick<OwnList, "id" | "name">, sent: Record<string, unknown>[]): Promise<AddedAnswer> {
   const r = await addPeople(admin, sent.map(readPerson), { source: "ai", listName: null, listId: list.id, from: { name: ai.name, connectionId: ai.id } });
@@ -76,12 +77,12 @@ export async function addToList(admin: SupabaseClient, ai: AiCaller, list: Pick<
     const { error } = await admin.from("outreach_lists").update({ ai_added_at: new Date().toISOString() }).eq("id", list.id);
     if (error) throw error;
   }
-  return { list_id: list.id, list: list.name, sent: r.total, added: r.kept, already_known: r.known, refused: r.examples.length, refused_people: r.examples.map((x) => ({ email: x.email, name: x.name, why: refusal(x.reason) })), people: r.people.map((p) => ({ id: p.id, email: p.email, already_known: p.known })) };
+  return { list_id: list.id, list: list.name, sent: r.total, added: r.kept, already_known: r.known, refused: r.examples.length, refused_people: r.examples.map((x) => ({ email: x.email, phone: x.phone ? formatPhone(x.phone) : "", name: x.name, why: refusal(x.reason) })), not_used: r.unused.map((x) => ({ name: x.name, given: x.given, why: refusal(x.why) })), people: r.people.map((p) => ({ id: p.id, email: p.email, phone: p.phone, already_known: p.known })) };
 }
 export const saysAdded = (r: AddedAnswer) => ({
   what: `Added people to the list "${r.list}"`, people: r.added + r.already_known,
   message: [`${r.added.toLocaleString("en-US")} new`, `${r.already_known.toLocaleString("en-US")} already known`, `${r.refused.toLocaleString("en-US")} refused`].join(", ") + ".",
-  refusals: r.refused_people.map((p) => ({ who: [p.name, p.email || "no address"].filter(Boolean).join(", "), why: p.why })),
+  refusals: r.refused_people.map((p) => ({ who: [p.name, p.email, p.phone].filter(Boolean).join(", ") || "Nobody named", why: p.why })),
 });
 
 /** Makes a list in this connection's name. */
@@ -135,11 +136,11 @@ export const AI_OPERATIONS: AiOperation[] = ([
     says: (_, r) => ({ what: `Changed the list "${(r as OwnList).name}"` }),
   },
   {
-    name: "add_people", title: "Add people to a list", description: `Adds 1 to ${MAX_PEOPLE} people to one of your lists. Only the email is needed. Someone COMPASS knows already joins the list without a second record. Bad addresses and people who may not be contacted are refused, with the reason. Nobody is emailed by this. Any other field you send is kept under other details.`, method: "POST", path: "/lists/{id}/people",
-    fields: { id: LIST_ID, people: people(`1 to ${MAX_PEOPLE} people.`, PERSON_FIELDS, true, ["email"]) }, required: ["id", "people"],
+    name: "add_people", title: "Add people to a list", description: `Adds 1 to ${MAX_PEOPLE} people to one of your lists. Each one needs a phone number or an email address, or both. Everything else is optional. Someone COMPASS knows already, by email or by phone number, joins the list without a second record, and what was missing about them is filled in. People with neither, and people who may not be contacted are refused, with the reason. Nobody is emailed, called or texted by this. Any other field you send is kept under other details.`, method: "POST", path: "/lists/{id}/people",
+    fields: { id: LIST_ID, people: people(`1 to ${MAX_PEOPLE} people.`, PERSON_FIELDS, true) }, required: ["id", "people"],
     example: {
-      send: { id: EX_LIST, people: [{ email: "pat@roofing.example.com", first_name: "Pat", last_name: "Example", job_title: "Owner", business_name: "Example Roofing", business_type: "Roofing", team_size: "2 to 20", city: "Dayton", state: "Ohio", phone: "937-555-0100", website: "https://roofing.example.com", linkedin: "https://linkedin.com/in/example", found_at: "https://roofing.example.com/about", why_fit: "Owner-run roofing company with one crew and no office staff.", years_in_business: "12" }, { email: "info@other.example.com", business_name: "Other Roofing" }] },
-      back: { list_id: EX_LIST, list: "Roofers, Indiana and Ohio", sent: 2, added: 1, already_known: 0, refused: 1, refused_people: [{ email: "info@other.example.com", name: "", why: "Shared address, like info@ or sales@." }], people: [{ id: EX_PERSON, email: "pat@roofing.example.com", already_known: false }] },
+      send: { id: EX_LIST, people: [{ email: "pat@roofing.example.com", first_name: "Pat", last_name: "Example", job_title: "Owner", business_name: "Example Roofing", business_type: "Roofing", team_size: "2 to 20", city: "Dayton", state: "Ohio", phone: "937-555-0100", website: "https://roofing.example.com", linkedin: "https://linkedin.com/in/example", found_at: "https://roofing.example.com/about", why_fit: "Owner-run roofing company with one crew and no office staff.", years_in_business: "12" }, { phone: "(937) 555-0102", first_name: "Sam", business_name: "Sample Roofing", why_fit: "Only a phone number on their page." }, { first_name: "Lee", business_name: "Other Roofing" }] },
+      back: { list_id: EX_LIST, list: "Roofers, Indiana and Ohio", sent: 3, added: 2, already_known: 0, refused: 1, refused_people: [{ email: "", phone: "", name: "Lee", why: "No phone number or email." }], not_used: [], people: [{ id: EX_PERSON, email: "pat@roofing.example.com", phone: "+19375550100", already_known: false }, { id: EX_PERSON.replace(/2$/, "3"), email: null, phone: "+19375550102", already_known: false }] },
     },
     run: async (admin, a, c) => { const ai = me(c); return addToList(admin, ai, await ownList(admin, ai, a.id, true), a.people as Record<string, unknown>[]); },
     says: (_, r) => saysAdded(r as AddedAnswer),
@@ -155,6 +156,8 @@ export const AI_OPERATIONS: AiOperation[] = ([
       const { other_details, ...sent } = a;
       delete sent.id;
       const clean = readPerson(sent);
+      if (clean.bad_phone) throw new RecordError(`${REMOVED_LABELS[clean.bad_phone.why]}. Nothing was changed.`, 400);
+      if ("phone" in sent && !clean.phone && !p.email) throw new RecordError("They need a phone number or an email. Nothing was changed.", 400);
       const changed = Object.keys(sent).filter((k) => k in COLUMN);
       const change: Record<string, unknown> = Object.fromEntries(changed.map((k) => [COLUMN[k], clean[COLUMN[k]]]));
       if ("team_size" in sent) change.employee_count = clean.employee_count;
@@ -165,20 +168,21 @@ export const AI_OPERATIONS: AiOperation[] = ([
       }
       if (!changed.length) throw new RecordError("There is nothing to change.", 400);
       const { error } = await admin.from("outreach_prospects").update(change).eq("id", p.id);
+      if (error?.code === "23505") throw new RecordError("Somebody else in COMPASS has that phone number already. Nothing was changed.", 409);
       if (error) throw error;
       return { id: p.id, changed };
     },
     says: () => ({ what: "Changed a person's details", people: 1 }),
   },
   {
-    name: "my_lists", title: "Your lists", description: "Shows the lists you made, newest first, with how many people are on each.", method: "GET", path: "/lists", fields: { limit: LIMIT, offset: OFFSET },
-    example: { send: { limit: 1 }, back: { total: 3, lists: [{ id: EX_LIST, name: "Roofers, Indiana and Ohio", built_for: "Roofers, 2 to 20 people, Indiana and Ohio", status: "new", people: 212, new: 198, already_known: 14, with_phone: 160, do_not_contact: 2 }] } },
+    name: "my_lists", title: "Your lists", description: "Shows the lists you made, newest first, with how many people are on each, and how many of them can be emailed, called, or both.", method: "GET", path: "/lists", fields: { limit: LIMIT, offset: OFFSET },
+    example: { send: { limit: 1 }, back: { total: 3, lists: [{ id: EX_LIST, name: "Roofers, Indiana and Ohio", built_for: "Roofers, 2 to 20 people, Indiana and Ohio", status: "new", people: 212, new: 198, already_known: 14, with_email: 170, with_phone: 160, can_be_emailed: 168, can_be_called: 159, both: 117, do_not_contact: 2 }] } },
     run: async (admin, a, c) => {
       const ai = me(c);
       const [from, n] = [(a.offset as number) ?? 0, (a.limit as number) ?? 100];
-      const { data, error, count: total } = await admin.from("v_outreach_lists").select("id, name, built_for, status, people, known, new, with_phone, blocked, created_at", { count: "exact" }).eq("connection_id", ai.id).order("created_at", { ascending: false }).order("id").range(from, from + n - 1);
+      const { data, error, count: total } = await admin.from("v_outreach_lists").select("id, name, built_for, status, people, known, new, with_email, with_phone, can_email, can_call, both_ways, blocked, created_at", { count: "exact" }).eq("connection_id", ai.id).order("created_at", { ascending: false }).order("id").range(from, from + n - 1);
       if (error && error.code !== "PGRST103") throw error;
-      return { total: total ?? 0, lists: (data ?? []).map((l) => ({ id: l.id, name: l.name, built_for: l.built_for, status: l.status, people: l.people, new: l.new, already_known: l.known, with_phone: l.with_phone, do_not_contact: l.blocked })) };
+      return { total: total ?? 0, lists: (data ?? []).map((l) => ({ id: l.id, name: l.name, built_for: l.built_for, status: l.status, people: l.people, new: l.new, already_known: l.known, with_email: l.with_email, with_phone: l.with_phone, can_be_emailed: l.can_email, can_be_called: l.can_call, both: l.both_ways, do_not_contact: l.blocked })) };
     },
     says: () => ({ what: "Looked at its lists" }),
   },
@@ -222,12 +226,12 @@ export const AI_OPERATIONS: AiOperation[] = ([
     says: () => ({ what: "Added a note to a person", people: 1 }),
   },
   {
-    name: "my_results", title: "Results of your lists", description: "What came of each list you made, and of all of them together: emails sent and delivered, replies, unsubscribes, opt-ins, leads, real owners, calls booked and clients. Use it to learn which lists work.", method: "GET", path: "/results", fields: {},
-    example: { send: {}, back: { all_lists: { people: 212, emails_sent: 120, delivered: 118, replies: 9, unsubscribes: 2, opt_ins: 6, leads: 6, real_owners: 5, calls_booked: 3, clients: 1 }, lists: [{ id: EX_LIST, name: "Roofers, Indiana and Ohio", campaigns: ["Leads dried up"], people: 212, emails_sent: 120 }] } },
+    name: "my_results", title: "Results of your lists", description: "What came of each list you made, and of all of them together: emails sent and delivered, replies, unsubscribes, opt-ins, calls made, people reached by phone, walkthroughs booked by phone, leads, real owners, calls booked and clients. Use it to learn which lists work.", method: "GET", path: "/results", fields: {},
+    example: { send: {}, back: { all_lists: { people: 212, emails_sent: 120, delivered: 118, replies: 9, unsubscribes: 2, opt_ins: 6, calls_made: 40, reached_by_phone: 14, walkthroughs_booked_by_phone: 2, leads: 6, real_owners: 5, calls_booked: 3, clients: 1 }, lists: [{ id: EX_LIST, name: "Roofers, Indiana and Ohio", campaigns: ["Leads dried up"], people: 212, emails_sent: 120 }] } },
     run: async (admin, _a, c) => {
       const ai = me(c);
       const r = await listResults(admin, false);
-      const plain = (x: Omit<(typeof r)["total"], "money">) => ({ people: x.people, emails_sent: x.sent, delivered: x.delivered, replies: x.replies, unsubscribes: x.unsubscribes, opt_ins: x.optIns, leads: x.leads, real_owners: x.owners, calls_booked: x.booked, clients: x.clients });
+      const plain = (x: Omit<(typeof r)["total"], "money">) => ({ people: x.people, emails_sent: x.sent, delivered: x.delivered, replies: x.replies, unsubscribes: x.unsubscribes, opt_ins: x.optIns, calls_made: x.calls, reached_by_phone: x.reached, walkthroughs_booked_by_phone: x.walkthroughs, leads: x.leads, real_owners: x.owners, calls_booked: x.booked, clients: x.clients });
       const all = r.byConnection.get(ai.id);
       return { all_lists: all ? plain(all) : null, lists: r.lists.filter((l) => l.connectionId === ai.id).map((l) => ({ id: l.id, name: l.name, campaigns: l.campaigns, ...plain(l) })) };
     },
@@ -246,7 +250,7 @@ export const AI_OPERATIONS: AiOperation[] = ([
       if (!ai.warmLeads) throw new RecordError("Adding warm leads is switched off for this connection.", 403);
       const list = await ownList(admin, ai, a.list_id, true);
       const [email, phone] = [text(a.email) ?? "", text(a.phone) ?? ""];
-      const { data: known, error } = await admin.rpc("fn_ai_known", { p_asked: [{ email }] });
+      const { data: known, error } = await admin.rpc("fn_ai_known", { p_asked: [{ email, phone }] });
       if (error) throw error;
       if ((known as { do_not_contact: boolean }[] | null)?.[0]?.do_not_contact) throw new RecordError("They are marked do not contact in COMPASS.", 409);
       // Someone who is a lead already is left exactly as they are.

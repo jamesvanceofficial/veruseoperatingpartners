@@ -156,3 +156,21 @@ test("names: no screen writes a campaign, ad set or ad code from a link as text"
 test("phones: one way to write them", () => {
   for (const v of ["16625550196", "+1 662-555-0196", "6625550196", "(662) 555-0196"]) assert.equal(formatPhone(v), "(662) 555-0196");
 });
+
+test("somebody on a list: the cold opening, the same nine steps, and nothing about a form or an assessment", () => {
+  const cold: Facts = { ...base, company: "Acme Roofing", cameAt: null, ad: null, adSetId: null, score: null, band: null, assessed: false, weakest: [], hurts: null, businessType: "home_services", businessTypeLabel: "Roofing", cold: { list: "Ohio roofers", forWhat: "Missed calls and slow follow-up.", whyFit: null, place: null } };
+  const s = buildScript(DEFAULT_WORDS, cold, NOW);
+  assert.equal(s.steps[0].lines[0].say, "Hi Dana, this is James Vance with VERUS Operating Partners. I work with roofing owners on missed calls and slow follow-up. Did I catch you at a bad time?");
+  assert.deepEqual(s.steps.map((x) => x.title), buildScript(DEFAULT_WORDS, base, NOW).steps.map((x) => x.title));
+  assert.doesNotMatch(all(s), /assessment|your details|our form|reach out|\[(?!problem|their)/i);
+  const bare2 = buildScript(DEFAULT_WORDS, { ...cold, contactName: null, company: "", businessTypeLabel: null, times: [], cold: { list: null, forWhat: "Plans from $500", whyFit: null, place: null } }, NOW);
+  assert.match(bare2.steps[0].lines[0].say, /^Hi there, .* I work with business owners on the systems and processes that keep the company running without them\. Did/);
+  assert.ok(!hasPrice(all(bare2)));
+  assert.equal(buildScript(DEFAULT_WORDS, { ...cold, businessTypeLabel: "HVAC and Plumbing" }, NOW).steps[0].lines[0].say.includes("HVAC and plumbing owners"), true);
+  assert.ok(parseWords({ open_cold: "Hello [name], about [what the list was built for]?" }).ok);
+});
+
+test("Do next: a call back to somebody on a list opens their own script", () => {
+  const n = needWords({ id: "callback:1", rank: 1, kind: "callback", org_id: null, name: "Dana", ref: "p1", at: null, extra: "prospect", phone: "+16625550196" });
+  assert.deepEqual([n.button, n.href], ["Call (662) 555-0196", "/marketing/outreach/prospects/p1/call"]);
+});

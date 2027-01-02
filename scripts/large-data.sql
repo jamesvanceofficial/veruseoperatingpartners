@@ -50,3 +50,8 @@ insert into stripe_sync_runs(id,trigger,status,started_at,finished_at) select md
 -- Stage 72: what came of a call, and call backs that are due.
 update calls set outcome=case when x.i%3=0 then 'call_back' else 'no_answer' end, outcome_at=started_at, call_back_at=case when x.i%3=0 then now()-interval '1 hour' end from (select md5('ca'||i)::uuid as id, i from generate_series(1,1300) i) x where x.id=calls.id and x.i%2=1;
 set session_replication_role = default;
+-- Stage 77: 1,300 people with a phone number only, on a list of their own.
+insert into outreach_lists(id,name,built_for) values (md5('olp')::uuid,'ZZ phones','missed calls');
+insert into outreach_prospects(id,phone,first_name,company,link_token,stop_token) select md5('opp'||i)::uuid,'+1305'||(6000000+i),'P'||i,'Phone Co '||i,'plink'||lpad(i::text,20,'0'),'pstop'||lpad(i::text,20,'0') from generate_series(1,1300) i;
+insert into outreach_list_members(list_id,prospect_id,was_known) select md5('olp')::uuid,md5('opp'||i)::uuid,false from generate_series(1,1300) i;
+insert into calls(id,prospect_id,list_id,direction,phone,status,outcome,outcome_at,call_back_at,own_phone,started_at) select md5('opc'||i)::uuid,md5('opp'||i)::uuid,md5('olp')::uuid,'out','305'||(6000000+i),'completed','call_back',now()-interval '2 days',now()-interval '1 hour',true,now()-interval '2 days' from generate_series(1,1250) i;

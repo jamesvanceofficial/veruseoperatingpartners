@@ -41,10 +41,10 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
           partial
           rows={paged?.rows ?? []}
           columns={[
-            { key: "name", header: "List", render: (l) => <div><Link href={`${PATH}/${l.id}`} className="text-link font-semibold [overflow-wrap:anywhere]">{l.name}</Link>{l.built_for ? <span className="block text-[14px] text-[var(--muted)] [overflow-wrap:anywhere]">{l.built_for}</span> : null}</div> },
+            { key: "name", header: "List", render: (l) => <div className="min-w-[160px]"><Link href={`${PATH}/${l.id}`} className="text-link font-semibold [overflow-wrap:anywhere]">{l.name}</Link>{l.can_call ? <Link href={`${PATH}/${l.id}/calls`} className="text-link flex min-h-11 items-center text-[14px]">Call list</Link> : null}{l.built_for ? <span className="block text-[14px] text-[var(--muted)] [overflow-wrap:anywhere]">{l.built_for}</span> : null}</div> },
             { key: "builder", header: "Built by", render: (l) => <div>{l.builder}<span className="block text-[14px] text-[var(--muted)]"><LocalTime value={l.created_at} /></span></div> },
             { key: "status", header: "Status", render: (l) => <Badge tone={LIST_TONE[l.status]}>{LIST_STATUS[l.status]}</Badge> },
-            ...listCounts().map((c) => ({ key: c.key, header: c.label, align: "right" as const, render: (l: NonNullable<typeof paged>["rows"][number]) => l[c.key].toLocaleString("en-US") })),
+            ...listCounts().filter((c) => c.key !== "new" && c.key !== "known").map((c) => ({ key: c.key, header: <span className="inline-block max-w-[9em] whitespace-normal">{c.label}</span>, align: "right" as const, render: (l: NonNullable<typeof paged>["rows"][number]) => l[c.key].toLocaleString("en-US") })),
           ]}
         />
       </ListScreen>

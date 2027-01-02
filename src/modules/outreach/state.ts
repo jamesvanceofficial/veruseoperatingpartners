@@ -7,11 +7,12 @@ import { isToken, stopAddresses, type StopReason } from "@/modules/automation/le
 import { renderEmail } from "@/modules/automation/templates";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import type { ProviderEvent } from "./provider";
+import { formatPhone } from "@/shared/phone";
 import { pauseReason, PAUSE_WINDOW, prospectName } from "./rules";
 import { getOutreachSettings } from "./settings";
 import type { Prospect } from "./types";
 
-type EventKind = "added" | "enrolled" | "removed" | "replied" | "opted_in" | "unsubscribed" | "bounced" | "complained" | "note";
+type EventKind = "added" | "enrolled" | "removed" | "replied" | "opted_in" | "unsubscribed" | "bounced" | "complained" | "note" | "called" | "do_not_call" | "not_a_fit" | "merged";
 const now = () => new Date().toISOString();
 
 export async function recordEvent(admin: SupabaseClient, prospectId: string, campaignId: string | null, kind: EventKind, detail: string | null = null): Promise<void> {
@@ -19,11 +20,20 @@ export async function recordEvent(admin: SupabaseClient, prospectId: string, cam
   if (error) throw error;
 }
 
-export async function getProspect(admin: SupabaseClient, by: { id: string } | { email: string } | { link_token: string } | { stop_token: string }): Promise<Prospect | null> {
+/** A record that was merged into another one leads to that one, unless `asIs`. */
+export async function getProspect(admin: SupabaseClient, by: { id: string } | { email: string } | { link_token: string } | { stop_token: string }, asIs = false): Promise<Prospect | null> {
   const [[column, value]] = Object.entries(by);
   const { data, error } = await admin.from("outreach_prospects").select("*").eq(column, value).maybeSingle();
   if (error) throw error;
-  return (data as Prospect) ?? null;
+  const p = (data as Prospect) ?? null;
+  return p?.merged_into && !asIs ? getProspect(admin, { id: p.merged_into }) : p;
+}
+
+/** Every address of theirs, those of records merged into this one included. */
+async function addressesOf(admin: SupabaseClient, p: Prospect): Promise<string[]> {
+  const { data, error } = await admin.from("outreach_prospects").select("email").eq("merged_into", p.id);
+  if (error) throw error;
+  return [p.email, ...(data ?? []).map((x) => x.email as string | null)].filter((e): e is string => Boolean(e));
 }
 
 /** The campaign they are in, or were in last: what happens next counts for that one. */
@@ -42,9 +52,10 @@ export async function stopSequence(admin: SupabaseClient, prospectId: string, re
 }
 
 /** Marks one thing on a prospect, once. The sequence ends first, so nothing slips out if a later step fails. False: it was already marked. */
-async function mark(admin: SupabaseClient, p: Prospect, column: "replied_at" | "opted_in_at" | "unsubscribed_at" | "bounced_at" | "complained_at", reason: string, stop: StopReason | null): Promise<boolean> {
+export async function mark(admin: SupabaseClient, p: Prospect, column: "not_a_fit_at" | "replied_at" | "opted_in_at" | "unsubscribed_at" | "bounced_at" | "complained_at", reason: string, stop: StopReason | null): Promise<boolean> {
   await stopSequence(admin, p.id, reason);
-  if (stop) await stopAddresses(admin, [p.email], stop);
+  // A bounce is about the one address; anything they asked for is about them.
+  if (stop) await stopAddresses(admin, stop === "bounced" ? [p.email ?? ""] : await addressesOf(admin, p), stop);
   const { data, error } = await admin.from("outreach_prospects").update({ [column]: now() }).eq("id", p.id).is(column, null).select("id");
   if (error) throw error;
   return Boolean(data?.length);
@@ -58,7 +69,7 @@ export async function markReplied(admin: SupabaseClient, p: Prospect, text: stri
   await recordEvent(admin, p.id, campaign?.id ?? null, "replied", text);
   if (!tellOwner) return;
   const subject = `Reply from ${prospectName(p)}${p.company ? `, ${p.company}` : ""}`;
-  const { html, text: plain } = renderEmail({ subject, body: ["A prospect replied. Their outreach emails have stopped.", text ?? ""].filter(Boolean), facts: [["Email", p.email], ["Phone", p.phone ?? "Not on file"], ["Campaign", campaign?.name ?? "None"]], button: { label: "Open the prospect", url: `${SITE_URL}/marketing/outreach/prospects/${p.id}` } }, null);
+  const { html, text: plain } = renderEmail({ subject, body: ["A prospect replied. Their outreach emails have stopped.", text ?? ""].filter(Boolean), facts: [["Email", p.email ?? "Not on file"], ["Phone", p.phone ? formatPhone(p.phone) : "Not on file"], ["Campaign", campaign?.name ?? "None"]], button: { label: "Open the prospect", url: `${SITE_URL}/marketing/outreach/prospects/${p.id}` } }, null);
   const failure = await notifyOwner(admin, `outreach-reply-${p.id}-${Date.now()}`, { subject, html, text: plain });
   if (failure) console.error(`[outreach] reply notice not sent: ${failure}`);
 }
@@ -113,7 +124,7 @@ export async function handleEvents(admin: SupabaseClient, events: ProviderEvent[
     const { data: fresh, error: saveError } = await admin.from("outreach_messages").update({ [column]: now() }).eq("id", m.id).is(column, null).select("id");
     if (saveError) throw saveError;
     if (e.type === "delivered") continue;
-    const p = await getProspect(admin, { id: m.prospect_id as string });
+    const p = await getProspect(admin, { id: m.prospect_id as string }, e.type === "bounced");
     if (p) {
       const first = await mark(admin, p, column as "bounced_at" | "complained_at", e.type === "bounced" ? "Their address bounced" : "They reported it as spam", e.type === "bounced" ? "bounced" : "complained");
       if (first) await recordEvent(admin, p.id, m.campaign_id as string, e.type, e.type === "bounced" ? e.detail : null);
@@ -130,7 +141,7 @@ export const PROSPECT_COOKIE = "verus_ref";
 export type ProspectRef = { prospect: Prospect; campaign: { id: string; name: string; slug: string } | null; step: string | null; /** The list that led to this, which a lead made from it belongs to. */ listId?: string | null };
 
 /** The list that put them in the campaign they were in last, else the first one they were on. */
-async function listOf(admin: SupabaseClient, prospectId: string): Promise<string | null> {
+export async function listOf(admin: SupabaseClient, prospectId: string): Promise<string | null> {
   const { data: put, error } = await admin.from("outreach_enrollments").select("list_id").eq("prospect_id", prospectId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
   if (put?.list_id) return put.list_id as string;

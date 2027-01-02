@@ -28,8 +28,10 @@ function operation(o: AiOperation, site: string): Block[] {
   ];
 }
 
+const PHONE_ONLY = { phone: "(937) 555-0102", first_name: "Sam", business_name: "Sample Roofing", state: "Ohio", found_at: "https://sample.example.com", why_fit: "Only a phone number on their page." };
+
 export function connectGuide(c: Pick<AiConnection, "name" | "per_minute" | "per_day" | "warm_leads">, site: string): Block[] {
-  const post = { list: "Roofers, Indiana and Ohio", built_for: "Roofers, 2 to 20 people, Indiana and Ohio", people: [{ email: "pat@roofing.example.com", first_name: "Pat", business_name: "Example Roofing", state: "Ohio", found_at: "https://roofing.example.com/about", why_fit: "Owner-run, one crew." }] };
+  const post = { list: "Roofers, Indiana and Ohio", built_for: "Roofers, 2 to 20 people, Indiana and Ohio", people: [{ email: "pat@roofing.example.com", phone: "(937) 555-0100", first_name: "Pat", business_name: "Example Roofing", state: "Ohio", found_at: "https://roofing.example.com/about", why_fit: "Owner-run, one crew." }, PHONE_ONLY] };
   return [
     h1(`How ${c.name} connects to COMPASS`),
     p(`COMPASS is the CRM of VERUS Operating Partners. ${c.name} builds lists of prospects in it. A person at VERUS looks at every list and decides what happens with it. Nothing sent here ever sends anything to anyone.`),
@@ -46,11 +48,16 @@ export function connectGuide(c: Pick<AiConnection, "name" | "per_minute" | "per_
     p("2. Check who is known already with check_known, so you don't spend effort on them."),
     p(`3. Add people with add_people, up to ${MAX_PEOPLE} in one call. Send more in more calls.`),
     p("4. Look at my_results later to learn which lists work."),
-    p("For every person send the link where you found them (found_at) and one sentence on why they fit (why_fit). Only add real people you found in a public place, with their own work email."),
+    p("For every person send the link where you found them (found_at) and one sentence on why they fit (why_fit). Only add real people you found in a public place, with their own work email or phone number."),
+    h1("What a person needs"),
+    p("A phone number or an email address, or both. Everything else is optional. Somebody with neither is refused, with the reason \"No phone number or email\". Somebody with only a phone number goes on VERUS's call list, so send them too:"),
+    code(json(PHONE_ONLY)),
+    p("Write phone numbers any common way. They are American unless you give a country code. COMPASS keeps one clean form, and refuses only numbers that can't be real: too short, too long, or one digit over and over."),
+    p("COMPASS recognizes somebody by their email, or else by their phone number. Then it adds what it didn't know yet to the person it has, and makes no second one."),
     h1("About a person: the exact field names"),
     { kind: "fields", rows: [...Object.entries(PERSON_FIELDS).map(([name, f]) => ({ name, about: f.description })), { name: "anything else", about: "Kept and shown under Other details, with the name you gave it." }] },
     h1("What comes back when you add people"),
-    { kind: "fields", rows: [{ name: "added", about: "How many are new to COMPASS." }, { name: "already_known", about: "How many COMPASS had already. They are on the list now, without a second record." }, { name: "refused", about: "How many were not added." }, { name: "refused_people", about: "Who was refused and why: no email address, not a valid address, a shared address like info@, a mail server that doesn't exist, twice in one call, already in COMPASS and not for outreach, or marked do not contact. Don't send them again." }, { name: "people", about: "The ID of everyone who is on the list." }] },
+    { kind: "fields", rows: [{ name: "added", about: "How many are new to COMPASS." }, { name: "already_known", about: "How many COMPASS had already. They are on the list now, without a second record." }, { name: "refused", about: "How many were not added." }, { name: "refused_people", about: "Who was refused and why: no phone number or email, a phone number that can't be real, not a valid email address, a shared address like info@, a mail server that doesn't exist, twice in one call, already in COMPASS and not for outreach, or marked do not contact. Don't send them again." }, { name: "not_used", about: "People who came in, without a number or address that wasn't real: what you sent, and why it wasn't used." }, { name: "people", about: "The ID of everyone who is on the list." }] },
     h1("The post address, with an example"),
     p("Send one person, or a batch under people. The list is found by its name among the ones you made; a new name makes a new list."),
     code([`POST ${site}/api/hooks/ai`, `Authorization: Bearer ${KEY}`, "Content-Type: application/json", "", json(post)].join("\n")),

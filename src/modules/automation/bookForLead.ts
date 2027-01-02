@@ -9,12 +9,12 @@ import { getAutomationSettings } from "./settings";
 import { isTimeZone } from "./time";
 
 /** The lead, or a sentence about why no call can be booked for them. */
-export async function bookable(admin: SupabaseClient, leadId: string | null): Promise<Lead> {
+export async function bookable(admin: SupabaseClient, leadId: string | null, /** Said yes on the phone, so they can do without the invite. */ noInvite = false): Promise<Lead> {
   const lead = leadId ? await getLead(admin, leadId) : null;
   if (!lead) throw new StaffError("That lead is no longer there. Reload the page.");
   if (needsReview(lead)) throw new StaffError("Approve them first. Nothing is sent to someone who waits for your review.");
   if (await isTurnedAway(admin, lead)) throw new StaffError("They are marked as not a fit. Bring them back first.");
-  if (!lead.email) throw new StaffError("There is no email address for the invite. Add one under About this business, or schedule the call by hand.");
+  if (!lead.email && !noInvite) throw new StaffError("There is no email address for the invite. Add one under About this business, or schedule the call by hand.");
   return lead;
 }
 

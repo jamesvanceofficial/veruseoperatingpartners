@@ -1,5 +1,5 @@
 import { isUuid } from "@/modules/automation/leads";
-import { enroll } from "@/modules/outreach/campaigns";
+import { enroll, previewEnroll } from "@/modules/outreach/campaigns";
 import { markReviewed, mergeLists, removeFromList, renameList, setArchived } from "@/modules/outreach/lists";
 import { handle, problem } from "@/modules/outreach/route";
 
@@ -26,7 +26,7 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
       case "merge":
         return isUuid(body.into) ? mergeLists(admin, id, body.into) : problem("Choose the list to merge it into.");
       case "attach":
-        return isUuid(body.campaign) ? enroll(admin, body.campaign, { listId: id }) : problem("Choose a campaign.");
+        return isUuid(body.campaign) ? (body.preview ? previewEnroll : enroll)(admin, body.campaign, { listId: id }) : problem("Choose a campaign.");
       default:
         return problem("Choose what to do.");
     }

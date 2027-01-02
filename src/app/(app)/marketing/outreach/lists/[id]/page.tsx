@@ -19,6 +19,7 @@ import { createClient } from "@/shared/supabase/server";
 import { Badge } from "@/shared/ui/Badge";
 import { ListScreen } from "@/shared/ui/ListScreen";
 import { LocalTime } from "@/shared/ui/LocalTime";
+import { LinkButton } from "@/shared/ui/LinkButton";
 import { Table } from "@/shared/ui/Table";
 
 const name = (p: ListPerson) => <Link href={`/marketing/outreach/prospects/${p.id}`} className="text-link font-semibold">{prospectName(p)}</Link>;
@@ -49,13 +50,14 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   if (!list) notFound();
   const owner = profile?.role === "verus_admin";
   const path = `/marketing/outreach/lists/${id}`;
-  const [summary, people, results, campaigns, lists, into] = await Promise.all([
+  const [summary, people, results, campaigns, lists, into, callOnly] = await Promise.all([
     summarize(supabase, id),
     listPeople(supabase, id, { q: query.q, show: query.show, page: pageNumber(query.page) }),
     listResults(createAdminClient(), owner),
     listCampaigns(supabase),
     listLists(supabase),
     list.merged_into ? getList(supabase, list.merged_into) : null,
+    listPeople(supabase, id, { show: "phone_only", page: 1 }),
   ]);
   const r = results.lists.find((l) => l.id === id);
   return (
@@ -63,10 +65,12 @@ export default async function ListPage({ params, searchParams }: { params: Promi
       <div className="flex flex-wrap items-center gap-3 text-[14.5px]">
         <Badge tone={LIST_TONE[list.status]}>{LIST_STATUS[list.status]}</Badge>
         <span>Built by {list.builder}, <LocalTime value={list.created_at} /></span>
+        <LinkButton href={`${path}/calls`} className="min-h-11">Call list, {list.can_call.toLocaleString("en-US")}</LinkButton>
+        {list.archived_at ? null : <LinkButton href={`/marketing/outreach/prospects/new?list=${id}`} className="min-h-11">Add a person</LinkButton>}
         {into ? <span>Merged into <Link href={`/marketing/outreach/lists/${into.id}`} className="text-link">{into.name}</Link></span> : null}
       </div>
       <Panel title={list.needs_review ? "Look it over" : "Summary"} note={list.needs_review ? "An AI added these people. That sent nothing to anyone. Mark it reviewed when you have looked at it, and it leaves Do next." : undefined}>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-7">
           {listCounts().map((c) => (
             <div key={c.key}>
               <dt className="text-[14px] text-[var(--muted)]">{c.label}</dt>
@@ -104,8 +108,19 @@ export default async function ListPage({ params, searchParams }: { params: Promi
           </dl>
         ) : null}
       </Panel>
+      {r?.campaigns.length && callOnly.total ? (
+        <Panel title="Call only" note={`${callOnly.total.toLocaleString("en-US")} ${callOnly.total === 1 ? "person has" : "people have"} a phone number only, so no campaign emails them. They are on the Call list.`}>
+          <ul className="flex flex-col gap-2 text-[14.5px]">
+            {callOnly.rows.slice(0, 10).map((p) => <li key={p.id}>{name(p)}{p.company ? `, ${p.company}` : ""} <span className="whitespace-nowrap text-[var(--muted)]">{p.phone ? formatPhone(p.phone) : ""}</span></li>)}
+          </ul>
+          <div className="flex flex-wrap gap-3">
+            <LinkButton href={`${path}/calls`} className="min-h-11">Open the Call list</LinkButton>
+            {callOnly.total > 10 ? <LinkButton href={`${path}?show=phone_only`} className="min-h-11">See all of them</LinkButton> : null}
+          </div>
+        </Panel>
+      ) : null}
       <h2 className="text-[20px] leading-tight">People</h2>
-      <ListScreen path={path} params={query} paged={people} search="Search by name, business, email or city" filters={[{ name: "show", label: "Show", all: "Everyone", options: Object.entries(PEOPLE_FILTERS).map(([value, label]) => ({ value, label })) }]} empty={{ title: "Nobody is on this list", description: list.merged_into ? "They moved to the list it was merged into." : undefined }}>
+      <ListScreen path={path} params={query} paged={people} search="Search by name, business, email, phone or city" filters={[{ name: "show", label: "Show", all: "Everyone", options: Object.entries(PEOPLE_FILTERS).map(([value, label]) => ({ value, label })) }]} empty={{ title: "Nobody is on this list", description: list.merged_into ? "They moved to the list it was merged into." : undefined }}>
         <RemoveFromList id={id}>
           <Table
             label="People on the list"
@@ -115,7 +130,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
               { key: "tick", header: <span className="sr-only">Tick</span>, render: (p) => <input type="checkbox" name="person" value={p.id} aria-label={`Tick ${prospectName(p)}`} className="h-5 w-5 accent-[var(--mark)]" /> },
               { key: "name", header: "Name", render: name },
               { key: "company", header: "Business", render: (p) => <div>{p.company ?? "—"}{p.title ? <span className="block text-[14px] text-[var(--muted)]">{p.title}</span> : null}</div> },
-              { key: "email", header: "Email", render: (p) => <span className="break-all">{p.email}</span> },
+              { key: "email", header: "Email", render: (p) => <span className="break-all">{p.email ?? "—"}</span> },
               { key: "phone", header: "Phone", render: (p) => (p.phone ? <span className="whitespace-nowrap">{formatPhone(p.phone)}</span> : "—") },
               { key: "place", header: "Place", render: place },
               { key: "was_known", header: "To COMPASS", render: (p) => (p.was_known ? "Already known" : "New") },

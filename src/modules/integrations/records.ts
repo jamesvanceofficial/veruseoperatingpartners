@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { deliverEmail } from "@/modules/automation/email";
 import { isUuid } from "@/modules/automation/leads";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
-import { importProspects, type ImportSource } from "@/modules/outreach/importer";
+import { addPeople, type ImportSource } from "@/modules/outreach/importer";
 import { readTags, REMOVED_LABELS, toProspect, type RemovedReason } from "@/modules/outreach/rules";
 import type { Consent } from "@/modules/qualify/consent";
 import { takeLead, type IntakeFrom } from "@/modules/qualify/intake";
@@ -57,13 +57,10 @@ export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: 
 }
 
 export async function addProspect(admin: SupabaseClient, f: Fields, from: { source: Extract<ImportSource, "webhook" | "api">; listName: string }): Promise<{ id: string }> {
-  const p = toProspect(f);
-  const summary = await importProspects(admin, [p], { source: from.source, listName: from.listName, from: { name: from.source === "webhook" ? from.listName : "An API key" }, tags: readTags(f.tags) });
+  const summary = await addPeople(admin, [toProspect(f)], { source: from.source, listName: from.listName, from: { name: from.source === "webhook" ? from.listName : "An API key" }, tags: readTags(f.tags) });
   const [reason] = Object.keys(summary.removed) as RemovedReason[];
   if (reason) throw new RecordError(`Not added. ${REMOVED_LABELS[reason]}.`);
-  const { data, error } = await admin.from("outreach_prospects").select("id").eq("email", p.email).single();
-  if (error) throw error;
-  return { id: data.id as string };
+  return { id: summary.rowIds[0]! };
 }
 
 export async function addNote(admin: SupabaseClient, orgId: string, note: string, subject: string | null): Promise<{ id: string }> {

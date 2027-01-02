@@ -9,7 +9,7 @@ import { addMessage, getForLead, startConversation, whyNot } from "@/modules/ass
 import { textNotReady, whyNoText } from "@/modules/assistant/texts";
 import { textsStopped } from "@/modules/assistant/textStops";
 import { hasStopped } from "@/modules/automation/email";
-import { bookUrl, followUpStart, isUnsorted, needsReview, type Lead } from "@/modules/automation/leads";
+import { bookedBy, bookUrl, followUpStart, isUnsorted, needsReview, type Lead } from "@/modules/automation/leads";
 import { getAutomationSettings } from "@/modules/automation/settings";
 import { firstName, followUp, safeText } from "@/modules/automation/templates";
 import { isTimeZone } from "@/modules/automation/time";
@@ -44,11 +44,10 @@ export async function whyOver(admin: SupabaseClient, lead: Lead, since: string):
   if (!at || at.organization?.is_demo) return other("They aren't a real lead");
   if (at.stage === "nurture") return other("You parked them for later");
   if (at.stage === "client" || at.path_step >= 5) return other("They said yes");
-  const email = lead.email.replace(/["\\]/g, "");
   const [replies, booked, newer, noEmail, noText] = await Promise.all([
     // The chat in which they left their details is how they came in, not an answer to us.
     count(admin.from("v_thread_items").select("id", { count: "exact", head: true }).eq("org_id", lead.org_id).eq("sender", "lead").or(`and(kind.neq.chat,at.gt."${since}"),at.gt."${new Date(Date.parse(since) + HOUR).toISOString()}"`)),
-    count(admin.from("call_bookings").select("id", { count: "exact", head: true }).or(`lead_id.eq.${lead.id},and(visitor_email.eq."${email}",created_at.gte."${lead.created_at}")`)),
+    count(admin.from("call_bookings").select("id", { count: "exact", head: true }).or(bookedBy(lead))),
     lead.email ? count(admin.from("leads").select("id", { count: "exact", head: true }).eq("email", lead.email).gt("created_at", lead.created_at)) : 0,
     lead.email ? hasStopped(admin, lead.email) : false,
     lead.phone_key ? textsStopped(admin, lead.phone_key) : false,

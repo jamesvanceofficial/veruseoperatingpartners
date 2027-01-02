@@ -8,12 +8,13 @@ import { submitContactInquiry } from "@/modules/marketing/data";
 import { queueReviewAlert } from "@/modules/opportunities/review";
 import { deliverEmail } from "@/modules/automation/email";
 import type { Outcome } from "@/modules/callScript/script";
+import { prospectName } from "@/modules/outreach/rules";
 import { phoneKey } from "@/modules/qualify/rules";
 import { askOwner, askToTake, connectLead, endStatus, noticeToLead, respond, ringOwner, showPhone, sorry, type CallOptions, type CallStatus, type Step } from "./twiml";
 
 export type CallSettings = { my_phone: string | null; twilio_number: string | null; record_on: boolean; notice_on: boolean };
 export type Call = {
-  id: string; org_id: string | null; lead_id: string | null; direction: "in" | "out"; phone: string; status: CallStatus; error: string | null; twilio_sid: string | null;
+  id: string; org_id: string | null; /** Stage 77: somebody on a list, and the list. */ prospect_id: string | null; list_id: string | null; lead_id: string | null; direction: "in" | "out"; phone: string; status: CallStatus; error: string | null; twilio_sid: string | null;
   recorded: boolean; recording_sid: string | null; recording_seconds: number | null;
   words_status: "off" | "waiting" | "done" | "failed"; words_problem: string | null; transcript: string | null;
   breakdown: string | null; breakdown_status: "none" | "waiting" | "done" | "failed"; breakdown_problem: string | null; notes: string | null;
@@ -57,18 +58,26 @@ export async function callsNotReady(admin: SupabaseClient): Promise<string | nul
 
 // ---------- calling a lead ----------
 
+/** Who is called: a business, or somebody on a list. */
+type Callee = { org_id: string | null; lead_id: string | null; prospect_id: string | null; list_id: string | null };
+
 export async function startCall(admin: SupabaseClient, orgId: string, userId: string, send?: Fetch): Promise<Call> {
-  const problem = await callsNotReady(admin);
-  if (problem) throw new StaffError(problem);
   const business = need<{ name: string; phone: string | null; lead_id: string | null } | null>(await admin.from("v_businesses").select("name, phone, lead_id").eq("org_id", orgId).maybeSingle());
   if (!business) throw new StaffError("That business is no longer there. Reload the page.");
-  const key = phoneKey(business.phone);
+  return dial(admin, { org_id: orgId, lead_id: business.lead_id, prospect_id: null, list_id: null }, business.phone, userId, send);
+}
+
+export async function dial(admin: SupabaseClient, who: Callee, phone: string | null, userId: string, send?: Fetch): Promise<Call> {
+  const problem = await callsNotReady(admin);
+  if (problem) throw new StaffError(problem);
+  // The last ten digits of a foreign number would ring a stranger.
+  const key = phone?.startsWith("+") && !phone.startsWith("+1") ? null : phoneKey(phone);
   if (!key) throw new StaffError("There is no US or Canadian phone number on file for them.");
   const open = need<unknown[]>(await admin.from("calls").select("id").in("status", ["starting", "ringing", "in_progress"]).eq("direction", "out").gte("started_at", new Date(Date.now() - 60_000).toISOString()).limit(1));
   if (open.length) throw new StaffError("A call is already being connected. Your phone should be ringing.");
   const s = await getCallSettings(admin);
   const account = (await readTwilio(admin))!;
-  const call = need<Call>(await admin.from("calls").insert({ org_id: orgId, lead_id: business.lead_id, direction: "out", phone: key, started_by: userId, recorded: s.record_on, words_status: s.record_on ? "waiting" : "off" }).select("*").single());
+  const call = need<Call>(await admin.from("calls").insert({ ...who, direction: "out", phone: key, started_by: userId, recorded: s.record_on, words_status: s.record_on ? "waiting" : "off" }).select("*").single());
   try {
     const sid = await startVoiceCall(account, { to: s.my_phone!, from: s.twilio_number!, url: stepUrl(call.id, "owner"), callback: stepUrl(call.id, "status") }, send);
     await admin.from("calls").update({ twilio_sid: sid }).eq("id", call.id);
@@ -88,6 +97,10 @@ const optionsFor = (call: Pick<Call, "id" | "recorded">, s: CallSettings): CallO
 type Params = Record<string, string>;
 
 async function nameOf(admin: SupabaseClient, call: Call): Promise<string> {
+  if (call.prospect_id && !call.org_id) {
+    const p = need<Parameters<typeof prospectName>[0] | null>(await admin.from("outreach_prospects").select("first_name, last_name, email, company, phone").eq("id", call.prospect_id).maybeSingle());
+    return p ? [[p.first_name, p.last_name].filter(Boolean).join(" "), p.company].filter(Boolean).join(", ") || prospectName(p) : "someone on a list";
+  }
   const org = call.org_id ? need<{ name: string } | null>(await admin.from("organizations").select("name").eq("id", call.org_id).maybeSingle()) : null;
   return org?.name ?? "an unknown number";
 }

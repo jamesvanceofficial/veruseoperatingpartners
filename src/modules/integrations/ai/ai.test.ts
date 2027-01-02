@@ -88,7 +88,7 @@ test("limits and switches: whole numbers inside the range", () => {
 });
 
 test("totals: a business that came from two lists is paid for once", () => {
-  const list = (id: string, orgs: string[], connectionId: string | null = "c"): ListResult => ({ id, name: id, builder: "B", connectionId, archived: false, campaigns: [], people: 10, sent: 1, delivered: 1, replies: 0, unsubscribes: 0, optIns: 0, leads: 1, owners: 1, booked: 0, clients: 0, money: null, orgs });
+  const list = (id: string, orgs: string[], connectionId: string | null = "c"): ListResult => ({ id, name: id, builder: "B", connectionId, archived: false, campaigns: [], people: 10, sent: 1, delivered: 1, replies: 0, unsubscribes: 0, optIns: 0, calls: 0, reached: 0, walkthroughs: 0, leads: 1, owners: 1, booked: 0, clients: 0, money: null, orgs });
   const entries = [{ kind: "in", orgId: "o1", amount: 100 }, { kind: "out", orgId: "o1", amount: 30 }, { kind: "in", orgId: "zz", amount: 7 }] as Pick<Entry, "kind" | "orgId" | "amount">[];
   const r = sumResults([list("a", ["o1"]), list("b", ["o1"]), list("x", [], null)], entries, { c: 15 }, true);
   assert.deepEqual([r.byConnection.get("c")!.money, r.byConnection.get("c")!.people, r.byConnection.get("c")!.sent, r.total.sent], [100, 15, 2, 3]);

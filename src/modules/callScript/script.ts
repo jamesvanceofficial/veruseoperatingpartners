@@ -8,13 +8,14 @@ import { adPair, BY_AREA, closestExample, PLAIN, type Pair } from "./lines";
 // ---------- the master script ----------
 
 /** Blanks filled from the record, then the three that fill in during the call. */
-export const BLANKS = ["name", "company", "when", "opening reason", "first question", "one system", "closest example", "time one", "time two", "problem", "their number", "their words"] as const;
+export const BLANKS = ["name", "company", "when", "opening reason", "first question", "one system", "closest example", "business type", "what the list was built for", "time one", "time two", "problem", "their number", "their words"] as const;
 
 const part = (key: string, title: string, text: string, note?: string) => ({ key, title, text, note });
 export const PARTS = [
   part("goal", "Goal", "A set day and time to walk them through a proposal."),
   part("open", "1. Open, when they took the assessment", "Hi [name], this is James Vance with VERUS Operating Partners. You took our business assessment for [company] [when]. I have your results in front of me. Do you have a few minutes?"),
   part("open_new", "1. Open, when they didn't finish the assessment", "Hi [name], this is James Vance with VERUS Operating Partners. You sent us your details for [company] [when]. Do you have a few minutes?"),
+  part("open_cold", "1. Open, when you call someone from a list", "Hi [name], this is James Vance with VERUS Operating Partners. I work with [business type] owners on [what the list was built for]. Did I catch you at a bad time?", "For the Call list. What a list was built for is written on the list's own page."),
   part("bad_time", "1. If it's a bad time", "No problem. Is [time one] or [time two] better?"),
   part("reason", "1. When they say yes", "[opening reason]"),
   part("frame", "2. Frame", "I will ask a few questions about how the company runs day to day, tell you what I would fix first, and if it makes sense we will talk about a next step. Fair?"),
@@ -31,12 +32,15 @@ export const PARTS = [
   part("push_busy", "\"Too busy\"", "That is the reason to do it. The walkthrough is 20 minutes. When is your slowest hour this week?"),
   part("push_software", "\"We already have software\"", "Good, we keep what works. What is it not doing that made you take the assessment?"),
   part("push_software_new", "\"We already have software\", without an assessment", "Good, we keep what works. What is it not doing that made you reach out?"),
+  part("push_software_cold", "\"We already have software\", from a list", "Good, we keep what works. What is it not doing that you still do by hand?"),
   part("push_partner", "\"I have to talk to my partner\"", "Let us put them on the walkthrough. What time works for both of you?"),
   part("push_failed", "\"We tried this and it failed\"", "What went wrong? That is the part we fix."),
   part("voicemail", "No answer: voicemail", "Hi [name], James Vance with VERUS Operating Partners. You took our assessment for [company] and I have your results. One thing stood out that I would fix first. Call or text me back at this number."),
   part("voicemail_new", "No answer: voicemail, without an assessment", "Hi [name], James Vance with VERUS Operating Partners. You sent us your details for [company] [when]. I would like to hear how things run today. Call or text me back at this number."),
+  part("voicemail_cold", "No answer: voicemail, from a list", "Hi [name], James Vance with VERUS Operating Partners. I work with [business type] owners on [what the list was built for], and I have one question about how [company] handles it. Call me back at this number."),
   part("text", "No answer: text", "Hi [name], James with VERUS. Just left you a voicemail about your assessment for [company]. Is there a good time today or tomorrow for a 10 minute call?"),
   part("text_new", "No answer: text, without an assessment", "Hi [name], James with VERUS. Just left you a voicemail about [company]. Is there a good time today or tomorrow for a 10 minute call?"),
+  part("text_cold", "No answer: text, from a list", "Hi [name], James Vance with VERUS. I just left you a voicemail. Is there a good time today or tomorrow for a 10 minute call?", "Only for someone who agreed to texts."),
 ] as const;
 export type PartKey = (typeof PARTS)[number]["key"];
 export type Words = Record<string, string>;
@@ -90,6 +94,8 @@ export type Facts = {
   times: string[];
   phone: string | null;
   email: string | null;
+  /** Somebody on a list who never wrote to us: nothing may speak of a form or an assessment. */
+  cold?: { list: string | null; forWhat: string | null; whyFit: string | null; place: string | null } | null;
 };
 export type Step = { title: string; lines: { /** When it is said. */ when?: string; say: string }[] };
 export type Script = { goal: string; steps: Step[]; push: { they: string; say: string }[]; voicemail: string; text: string; lines: Pair; /** The question from their ad, when the assessment already gave the first one. */ also: string | null };
@@ -140,6 +146,14 @@ const swap = (text: string, has: RegExp, by: string) => {
 /** Starts a sentence with a capital when a blank opened it. */
 const tidy = (s: string) => s.replace(/(^|[.!?:]\s+)([a-z])(?=\w* at \d)/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/[ \t]{2,}/g, " ").trim();
 
+/** "HVAC" stays, "Roofing" is said "roofing", and nothing known is "business". */
+const spoken = (v: string) => v.replace(/\p{L}+/gu, (w) => (w.length > 1 && w === w.toUpperCase() && w.length < 5 ? w : w.toLowerCase()));
+/** What the list was built for, as the end of a sentence. Nothing written down, or a price in it: what VERUS does. */
+const purpose = (v: string | null | undefined) => {
+  const clean = (v ?? "").replace(/\s+/g, " ").trim().replace(/[.!?\s]+$/, "");
+  return !clean || hasPrice(clean) ? "the systems and processes that keep the company running without them" : clean.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase());
+};
+
 export function buildScript(words: Words, f: Facts, now: Date, written: Pair | null = null): Script {
   const own = preparedLines(f);
   const lines = written ?? { reason: own.reason, question: own.question };
@@ -148,6 +162,7 @@ export function buildScript(words: Words, f: Facts, now: Date, written: Pair | n
     company: safeText(properName(f.company)) ?? "your company",
     when: f.cameAt ? whenWords(f.cameAt, f.zone, now) : "",
     "opening reason": lines.reason, "first question": lines.question, "one system": own.system, "closest example": closestExample(f.businessType),
+    "business type": spoken(f.businessTypeLabel ?? "") || "business", "what the list was built for": purpose(f.cold?.forWhat),
     "time one": f.times[0] ? sayTime(f.times[0], f.zone, now) : "", "time two": f.times[1] ? sayTime(f.times[1], f.zone, now) : "",
   };
   const fill = (key: string): string => {
@@ -159,14 +174,14 @@ export function buildScript(words: Words, f: Facts, now: Date, written: Pair | n
     return tidy(text.replace(/\[([^\]]+)\]/g, (whole, k: string) => blanks[k.toLowerCase()] ?? whole));
   };
   const asked = (key: string) => fill(key).split("\n").filter((l) => l.trim()).map((say) => ({ say }));
-  const one = (key: PartKey) => (f.assessed || !(`${key}_new` in DEFAULT_WORDS) ? key : `${key}_new`);
+  const one = (key: PartKey) => (f.cold ? `${key}_cold` : f.assessed ? key : `${key}_new`);
   const step = (title: string, ...l: Step["lines"]): Step => ({ title, lines: l });
   const hurts = asked("hurts");
   if (own.also && !hurts.some((l) => l.say === own.also)) hurts.splice(1, 0, { when: "From the ad they clicked", say: own.also } as Step["lines"][number]);
   return {
     goal: fill("goal"),
     steps: [
-      step("Open", { say: fill(one("open")) }, { when: "If it's a bad time", say: fill("bad_time") }, { when: "When they say yes", say: fill("reason") }),
+      step("Open", { say: fill(one("open")) }, { when: "If it's a bad time", say: fill("bad_time") }, { when: f.cold ? "If they have a minute" : "When they say yes", say: fill("reason") }),
       step("Frame", ...asked("frame")),
       step("Find what hurts", ...hurts),
       step("Put a number on it", ...asked("number")),
@@ -211,8 +226,8 @@ export const liveParts = (say: string, sheet: Sheet): { text: string; blank?: st
 
 // ---------- after the call ----------
 
-export type Outcome = "booked" | "call_back" | "no_answer" | "not_a_fit";
-export const OUTCOME_WORDS: Record<Outcome, string> = { booked: "Walkthrough booked", call_back: "Call back", no_answer: "No answer", not_a_fit: "Not a fit" };
+export type Outcome = "booked" | "call_back" | "no_answer" | "not_a_fit" | "do_not_call";
+export const OUTCOME_WORDS: Record<Outcome, string> = { booked: "Walkthrough booked", call_back: "Call back", no_answer: "No answer", not_a_fit: "Not a fit", do_not_call: "Do not call" };
 export const TRIES = 3;
 /** Tries since the last time something came of a call, newest first in `calls`. `days`: on how many different days. */
 export function countTries(calls: { outcome: Outcome | null; outcome_at: string | null }[], zone: string): { tries: number; days: number } {

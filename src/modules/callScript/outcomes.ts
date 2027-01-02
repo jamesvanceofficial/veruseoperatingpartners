@@ -32,6 +32,19 @@ async function log(admin: SupabaseClient, b: { org_id: string; lead_id: string |
   return need<{ id: string }>(await admin.from("calls").insert(row).select("id").single()).id;
 }
 
+/** The same checks for a lead and for somebody on a list. */
+export function readCallBack(body: Record<string, unknown>, now: Date): string {
+  const at = typeof body.at === "string" ? Date.parse(body.at) : NaN;
+  if (Number.isNaN(at) || at <= now.getTime()) throw new StaffError("Pick a day and time that is still to come.");
+  if (at > now.getTime() + 90 * 24 * HOUR) throw new StaffError("Pick a day within the next 90 days.");
+  return new Date(at).toISOString();
+}
+export function readReason(body: Record<string, unknown>): string {
+  const reason = typeof body.reason === "string" ? body.reason.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  if (!reason) throw new StaffError("Say in a few words why they aren't a fit.");
+  return reason;
+}
+
 export type Recorded = { message: string; emails: string[] };
 export async function recordOutcome(admin: SupabaseClient, orgId: string, userId: string, body: Record<string, unknown>, now = new Date()): Promise<Recorded> {
   const b = need<{ org_id: string; name: string; lead_id: string | null; phone: string | null; place: string } | null>(await admin.from("v_businesses").select("org_id, name, lead_id, phone, place").eq("org_id", orgId).maybeSingle());
@@ -46,15 +59,12 @@ export async function recordOutcome(admin: SupabaseClient, orgId: string, userId
     return { message: `Booked for ${formatDateTime(booked.startsAt)}. The invite is on its way.`, emails: booked.emails };
   }
   if (body.outcome === "call_back") {
-    if (Number.isNaN(at) || at <= now.getTime()) throw new StaffError("Pick a day and time that is still to come.");
-    if (at > now.getTime() + 90 * 24 * HOUR) throw new StaffError("Pick a day within the next 90 days.");
-    const when = new Date(at).toISOString();
+    const when = readCallBack(body, now);
     await log(admin, b, userId, "call_back", when, now);
     return { message: `Saved. They will be under Do next on your Dashboard: ${formatDateTime(when)}.`, emails: [] };
   }
   if (body.outcome === "not_a_fit") {
-    const reason = typeof body.reason === "string" ? body.reason.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-    if (!reason) throw new StaffError("Say in a few words why they aren't a fit.");
+    const reason = readReason(body);
     try {
       await disqualify(admin, { orgId }, reason, userId);
     } catch (err) {

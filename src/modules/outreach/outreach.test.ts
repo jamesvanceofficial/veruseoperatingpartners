@@ -8,7 +8,8 @@ import { cleanMapping, matchColumns, parseCsv, rowToProspect } from "./csv";
 import { importProspects } from "./importer";
 import { signature } from "../integrations/signing";
 import { eventOf, NOT_SET_UP, outreachProvider, readResendEvents, type OutreachMail, type OutreachProvider } from "./provider";
-import { countReasons, dailyLimit, fillIn, isEmailAddress, isRoleAddress, isTestAddress, minutesLeft, nextGap, outreachFooter, pauseReason, sortProspects, stepProblem, stepsProblem, toProspect, type RemovedReason } from "./rules";
+import { NO_MATCH, REMOVED_LABELS, countReasons, dailyLimit, fillIn, isEmailAddress, isRoleAddress, isTestAddress, minutesLeft, nextGap, outreachFooter, pauseReason, sortProspects, stepProblem, stepsProblem, toProspect, type Match, type RemovedReason } from "./rules";
+import { formatPhone, readPhone } from "@/shared/phone";
 import { checkReports } from "./reports";
 import { buildEmail, runOutreach } from "./send";
 import { parseOutreachSettings } from "./settings";
@@ -22,9 +23,9 @@ globalThis.fetch = () => Promise.reject(new Error("no network in tests"));
 const HEAD = "First Name,Last Name,Title,Company Name,Email,Work Direct Phone,Industry,# Employees,City,State,Website,Person Linkedin Url";
 
 test("import: an Apollo export matches by itself", () => {
-  const [headers, ...rows] = parseCsv(`\uFEFF${HEAD}\r\nPat,Example,Owner,"Acme, Inc.",Pat@Acme.com,'+1 555 0100,construction,"1,200",Dayton,Ohio,http://acme.com,http://linkedin.com/in/pat\r\n\r\n`);
+  const [headers, ...rows] = parseCsv(`\uFEFF${HEAD}\r\nPat,Example,Owner,"Acme, Inc.",Pat@Acme.com,'937-555-0100,construction,"1,200",Dayton,Ohio,http://acme.com,http://linkedin.com/in/pat\r\n\r\n`);
   assert.equal(rows.length, 1);
-  assert.deepEqual(toProspect(rowToProspect(rows[0], matchColumns(headers))), { email: "pat@acme.com", first_name: "Pat", last_name: "Example", title: "Owner", company: "Acme, Inc.", phone: "+1 555 0100", industry: "construction", employee_count: 1200, city: "Dayton", state: "Ohio", website: "http://acme.com", linkedin: "http://linkedin.com/in/pat", facebook: null, team_size: null, found_at: null, why_fit: null, extra: {} });
+  assert.deepEqual(toProspect(rowToProspect(rows[0], matchColumns(headers))), { email: "pat@acme.com", first_name: "Pat", last_name: "Example", title: "Owner", company: "Acme, Inc.", phone: "+19375550100", bad_phone: null, industry: "construction", employee_count: 1200, city: "Dayton", state: "Ohio", website: "http://acme.com", linkedin: "http://linkedin.com/in/pat", facebook: null, team_size: null, found_at: null, why_fit: null, extra: {} });
 });
 
 test("import: other files are mapped by hand, and odd ones still read", () => {
@@ -45,17 +46,62 @@ test("addresses: format and shared addresses", () => {
   assert.ok(isTestAddress("a@example.com") && isTestAddress("a@mail.example.org") && !isTestAddress("a@notexample.com"));
 });
 
+/** Plays fn_outreach_match: what is known about each address or number. */
+const matcher = (known: Record<string, { [K in keyof Match]?: Match[K] | (() => Match[K]) }>) => (name: string, a: Row) =>
+  name === "fn_outreach_match" ? (a.p_asked as { email: string | null; phone: string | null }[]).map((x) => ({ ...NO_MATCH, ...Object.fromEntries(Object.entries(known[x.email ?? x.phone ?? ""] ?? {}).map(([k, v]) => [k, typeof v === "function" ? (v() ?? null) : v])) })) : 1;
+
+test("phone numbers: the ways people write them, one clean form, and what can't be real", () => {
+  for (const [given, want] of Object.entries({
+    "(662) 555-0196": "+16625550196", "662.555.0196": "+16625550196", "1-662-555-0196": "+16625550196", "+1 (662) 555 0196": "+16625550196", "6625550196": "+16625550196", "6625550196.0": "+16625550196", "'662-555-0196": "+16625550196",
+    "Cell: 662-555-0196": "+16625550196", "tel 662 555 0196": "+16625550196", "662-555-0196 (office)": "+16625550196", "662-555-0196 / 662-555-0197": "+16625550196", "1-800-FLOWERS": "+18003569377",
+    "+44 (0)20 7946 0958": "+442079460958", "011 44 20 7946 0958": "+442079460958", "+49 30 901820": "+4930901820",
+  })) assert.deepEqual([given, readPhone(given)?.phone], [given, want]);
+  assert.deepEqual(readPhone("662-555-0196 ext. 12"), { phone: "+16625550196", extension: "12", problem: null });
+  for (const [given, why] of Object.entries({ "555-0196": "phone_short", "662555019": "phone_short", "66255501961234": "phone_long", "000 000 0000": "phone_same", "+1 222-222-2222": "phone_same", "call me": "phone_words", "+1234": "phone_short" })) assert.deepEqual([given, readPhone(given)?.problem], [given, why]);
+  assert.equal(readPhone("  "), null);
+  assert.equal(formatPhone("+16625550196"), "(662) 555-0196");
+  assert.equal(formatPhone("+442079460958"), "+442079460958");
+});
+
+test("a phone number, an email, or both; only neither is refused", () => {
+  const rows = [{ phone: "662-555-0101" }, { email: "b@a.com" }, { email: "c@a.com", phone: "662-555-0102" }, { first_name: "Nobody" }, { phone: "555" }, { email: "d@a.com", phone: "1111111111" }, { email: "info@a.com", phone: "662-555-0103" }, { email: "nope" }].map((r) => toProspect(r));
+  const s = sortProspects(rows, [], new Set());
+  assert.deepEqual(s.kept.map((k) => [k.person.email, k.person.phone]), [["", "+16625550101"], ["b@a.com", null], ["c@a.com", "+16625550102"], ["d@a.com", null], ["", "+16625550103"]]);
+  assert.deepEqual(countReasons(s.removed), { no_contact: 1, phone_short: 1, bad_format: 1 });
+  assert.equal(REMOVED_LABELS.no_contact, "No phone number or email");
+  assert.deepEqual(s.unused.map((u) => [u.given, u.why]), [["1111111111", "phone_same"], ["info@a.com", "role_address"]], "what wasn't real is told, and kept in their other details");
+  assert.equal(s.kept[3].person.extra["Phone number not used"], "1111111111");
+});
+
+test("duplicates: by email first, then by phone; two different people are noted, never merged by themselves", () => {
+  const at = (email: string, phone: string, first_name = "Pat") => toProspect({ email, phone, first_name });
+  const m = (x: Partial<Match>): Match => ({ ...NO_MATCH, ...x });
+  const one = (p: ReturnType<typeof at>, x: Partial<Match>) => sortProspects([p], [m(x)], new Set());
+  assert.equal(one(at("a@a.com", ""), { email_id: "A" }).kept[0].id, "A");
+  assert.equal(one(at("new@a.com", "662-555-0101", "Lee"), { phone_id: "B" }).kept[0].id, "B", "no email match: the number decides");
+  const both = one(at("a@a.com", "662-555-0101"), { email_id: "A", phone_id: "B" }).kept[0];
+  assert.deepEqual([both.id, both.clash], ["A", "B"]);
+  assert.equal(one(at("a@a.com", "662-555-0101"), { email_id: "A", phone_id: "A" }).kept[0].clash, null);
+  // The same person twice in one file, known by the number the second time: one record with both.
+  const file = sortProspects([at("", "662-555-0101"), at("late@a.com", "(662) 555 0101"), at("", "662-555-0199")], [], new Set());
+  assert.deepEqual([file.kept.length, file.kept[0].person.email, file.removed.map((r) => r.reason)], [2, "late@a.com", ["duplicate"]]);
+  // Do not call.
+  assert.deepEqual(one(at("", "662-555-0101"), { do_not_call: true }).removed.map((r) => r.reason), ["do_not_call"]);
+  assert.equal(one(at("a@a.com", "662-555-0101"), { do_not_call: true }).kept.length, 1, "they can still be emailed");
+  assert.deepEqual(one(at("", "662-555-0101"), { phone_why: "client" }).removed.map((r) => r.reason), ["client"]);
+});
+
 test("import: every reason someone is left out", () => {
-  const known = new Map<string, RemovedReason>([["lead@a.com", "lead"], ["client@a.com", "client"], ["contact@acme.com", "contact"], ["stop@a.com", "stopped"], ["dq@a.com", "disqualified"], ["old@a.com", "prospect"]]);
+  const known = new Map<string, Match["email_why"]>([["lead@a.com", "lead"], ["client@a.com", "client"], ["contact@acme.com", "contact"], ["stop@a.com", "stopped"], ["dq@a.com", "disqualified"]]);
   const rows = ["", "nope", "ok@a.com", "OK@a.com", "info@a.com", "x@nomail.com", ...known.keys()].map((email) => toProspect({ email }));
-  const { kept, removed } = sortProspects(rows, known, new Set(["nomail.com"]));
-  assert.deepEqual(kept.map((k) => k.email), ["ok@a.com"]);
-  assert.deepEqual(countReasons(removed), { no_email: 1, bad_format: 1, duplicate: 1, role_address: 1, no_mail_server: 1, lead: 1, client: 1, contact: 1, stopped: 1, disqualified: 1, prospect: 1 });
+  const { kept, removed } = sortProspects(rows, rows.map((r) => ({ ...NO_MATCH, email_why: known.get(r.email) ?? null })), new Set(["nomail.com"]));
+  assert.deepEqual(kept.map((k) => k.person.email), ["ok@a.com"]);
+  assert.deepEqual(countReasons(removed), { no_contact: 1, bad_format: 1, duplicate: 1, role_address: 1, no_mail_server: 1, lead: 1, client: 1, contact: 1, stopped: 1, disqualified: 1 });
 });
 
 test("import: saves who stays, asks DNS only about them, and keeps a domain that didn't answer", async () => {
   const asked: string[] = [];
-  const { db, tables } = testDb({}, (name) => (name === "fn_outreach_known" ? [{ email: "lead@known.com", why: "lead" }] : null));
+  const { db, tables } = testDb({}, matcher({ "lead@known.com": { email_why: "lead" } }));
   const s = await importProspects(db, ["pat@acme.com", "lead@known.com", "x@none.com", "y@slow.com"].map((email) => toProspect({ email })), { source: "csv", listName: " My  list ", tags: ["vip"] }, async (d) => {
     asked.push(d);
     return d === "none.com" ? "no" : d === "slow.com" ? "unknown" : "yes";
@@ -70,7 +116,7 @@ test("import: saves who stays, asks DNS only about them, and keeps a domain that
 
 test("import: someone we have already joins the list without a second record, and the list says who built it", async () => {
   const filled: Row[] = [];
-  const { db, tables } = testDb({ outreach_prospects: [{ id: "old", email: "old@acme.com", first_name: "Pat" }], profiles: [{ id: "u", full_name: "James Vance" }] }, (name, a) => (name === "fn_outreach_known" ? [{ email: "old@acme.com", why: "prospect" }, { email: "gone@acme.com", why: "stopped" }] : (filled.push(...((a.p_people as Row[]) ?? [])), 1)));
+  const { db, tables } = testDb({ outreach_prospects: [{ id: "old", email: "old@acme.com", first_name: "Pat" }], profiles: [{ id: "u", full_name: "James Vance" }] }, (name, a) => (name === "fn_outreach_match" ? matcher({ "old@acme.com": { email_id: "old" }, "gone@acme.com": { email_why: "stopped" }, "new@acme.com": { email_id: () => tables.outreach_prospects.find((p) => p.email === "new@acme.com")?.id as string } })(name, a) : (filled.push(...((a.p_people as Row[]) ?? [])), 1)));
   const people = ["old@acme.com", "new@acme.com", "gone@acme.com"].map((email) => toProspect({ email }));
   const s = await importProspects(db, people, { source: "apollo", listName: "A", by: "u" }, async () => "yes");
   assert.deepEqual([s.kept, s.known, s.removed], [1, 1, { stopped: 1 }]);

@@ -37,7 +37,7 @@ type SheetRow = { hurts: string | null; number: string | null; wants: string | n
 export type SavedSheet = { sheet: Sheet; savedAt: string | null; /** From a recorded call, waiting to be confirmed. */ heard: (Sheet & { at: string | null }) | null };
 
 const readSheetRow = async (db: SupabaseClient, orgId: string) => need<SheetRow | null>(await db.from("call_sheets").select("hurts, number, wants, deciders, saved_at, heard, opening_reason, first_question, lines_for").eq("org_id", orgId).maybeSingle());
-const fields = (r: Partial<Record<keyof Sheet, string | null>> | null): Sheet => Object.fromEntries(SHEET_FIELDS.map(({ key }) => [key, r?.[key] ?? ""])) as Sheet;
+export const fields = (r: Partial<Record<keyof Sheet, string | null>> | null): Sheet => Object.fromEntries(SHEET_FIELDS.map(({ key }) => [key, r?.[key] ?? ""])) as Sheet;
 const savedFrom = (r: SheetRow | null): SavedSheet => ({ sheet: r ? fields(r) : EMPTY_SHEET, savedAt: r?.saved_at ?? null, heard: r?.heard ? { ...fields(r.heard), at: r.heard.at ?? null } : null });
 export const getSheet = async (db: SupabaseClient, orgId: string): Promise<SavedSheet> => savedFrom(await readSheetRow(db, orgId));
 

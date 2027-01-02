@@ -11,9 +11,23 @@ import type { Campaign } from "../types";
 export type EnrollResult = { added: number; left: Record<string, number> };
 export const enrollText = (r: EnrollResult) => [`${r.added} added.`, ...Object.entries(r.left).map(([why, n]) => `${n} left out: ${why}.`)].join(" ");
 
+type Preview = { emailed: number; phoneOnly: number; others: number };
+/** What adding a list would do, asked before it is done. */
+export const previewText = (p: Preview) =>
+  [`${p.emailed.toLocaleString("en-US")} will be emailed.`, `${p.phoneOnly.toLocaleString("en-US")} ${p.phoneOnly === 1 ? "has" : "have"} a phone number only and will be skipped.`, p.others ? `${p.others.toLocaleString("en-US")} more ${p.others === 1 ? "is" : "are"} left out: already in a campaign, or not to be emailed.` : ""].filter(Boolean).join(" ");
+/** Looks first, then asks, then adds. */
+export async function attachList({ run, setMessage }: Pick<ReturnType<typeof useAction>, "run" | "setMessage">, url: string, body: Record<string, unknown>, says: (r: EnrollResult) => string) {
+  const look = await run<Preview>("attach", "POST", url, { ...body, preview: true });
+  if (!look.ok) return;
+  setMessage(null);
+  if (!look.data.emailed) return setMessage({ ok: false, text: `Nobody was added. ${previewText(look.data)}` });
+  if (window.confirm(`${previewText(look.data)}\n\nAdd them? Nothing is sent until the campaign is launched.`)) await run<EnrollResult>("attach", "POST", url, body, says);
+}
+
 /** Who is in the campaign, and starting and stopping it. Launching is the owner's alone. */
 export function CampaignControls({ campaign, waiting, lists, problems, isOwner }: { campaign: Pick<Campaign, "id" | "name" | "status">; waiting: number; lists: NamedList[]; problems: string[]; isOwner: boolean }) {
-  const { busy, message, run } = useAction();
+  const action = useAction();
+  const { busy, message, run } = action;
   const status = (action: "launch" | "pause" | "resume") => run(action, "POST", `/api/outreach/campaigns/${campaign.id}/status`, { action });
   const start = campaign.status === "draft" ? "launch" : "resume";
   return (
@@ -22,7 +36,7 @@ export function CampaignControls({ campaign, waiting, lists, problems, isOwner }
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          void run<EnrollResult>("enroll", "POST", `/api/outreach/campaigns/${campaign.id}/enroll`, { list: new FormData(e.currentTarget).get("list") }, enrollText);
+          void attachList(action, `/api/outreach/campaigns/${campaign.id}/enroll`, { list: new FormData(e.currentTarget).get("list") }, enrollText);
         }}
       >
         <div className="w-full sm:w-80">
@@ -39,7 +53,7 @@ export function CampaignControls({ campaign, waiting, lists, problems, isOwner }
             </Select>
           </FormField>
         </div>
-        <Button type="submit" loading={busy === "enroll"} disabled={busy !== null || !lists.length}>
+        <Button type="submit" loading={busy === "attach"} disabled={busy !== null || !lists.length}>
           Add to this campaign
         </Button>
       </form>

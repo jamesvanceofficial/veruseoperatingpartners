@@ -11,7 +11,7 @@ import { parsePeriod, rangeOf } from "@/modules/marketingOps/period";
 import { PIPELINE_STAGES, type PipelineStage } from "@/modules/opportunities/labels";
 import { MoveError, moveByHand } from "@/modules/opportunities/stageTransition";
 import { getFigures } from "@/modules/outreach/campaigns";
-import { readTags, toProspect } from "@/modules/outreach/rules";
+import { readTags, REMOVED_LABELS, toProspect } from "@/modules/outreach/rules";
 import { BUSINESS_TYPES, industryFrom, nameProblem, phoneKey, ROLES, TEAM_SIZES, tidyWebsite } from "@/modules/qualify/rules";
 import { createTask, getTaskById, updateTask } from "@/modules/tasks/data";
 import { isCalendarDate } from "@/shared/validate";
@@ -156,15 +156,24 @@ export const OPERATIONS: Operation[] = [
   },
   {
     name: "create_prospect", title: "Create a prospect", description: "Adds someone to Marketing > Outreach, after the same checks as an import. They are in no campaign and get no email.",
-    permission: "write_records", method: "POST", path: "/prospects", fields: { email: str("Their work email."), ...PROSPECT_FIELDS }, required: ["email"],
+    permission: "write_records", method: "POST", path: "/prospects", fields: { email: str("Their work email. They need this or a phone number, or both."), ...PROSPECT_FIELDS }, required: [],
     run: async (admin, a) => addProspect(admin, { ...(a as Record<string, string>), employee_count: a.employee_count === undefined ? undefined : String(a.employee_count), tags: (a.tags as string[] | undefined)?.join(",") }, { source: "api", listName: "Added with an API key" }),
   },
   {
     name: "update_prospect", title: "Update a prospect", description: "Changes a prospect's details. The email address can't be changed.", permission: "write_records", method: "PATCH", path: "/prospects/{id}", fields: { id: ID, ...PROSPECT_FIELDS, notes: str("Notes.", 5000) }, required: ["id"],
     run: async (admin, a) => {
-      await one(admin, "prospects", a.id);
-      const clean = toProspect(a) as unknown as Record<string, unknown>;
-      await save(admin, "outreach_prospects", a.id as string, Object.fromEntries(Object.keys(PROSPECT_FIELDS).filter((k) => a[k] !== undefined).map((k) => [k, k === "tags" ? readTags(a.tags) : clean[k]]).concat(a.notes === undefined ? [] : [["notes", text(a, "notes") || null]])));
+      const now = (await one(admin, "prospects", a.id)) as { email?: string | null };
+      const read = toProspect(a);
+      if (read.bad_phone) throw new RecordError(`${REMOVED_LABELS[read.bad_phone.why]}. Nothing was changed.`);
+      if (a.phone !== undefined && !read.phone && !now.email) throw new RecordError("They need a phone number or an email. Nothing was changed.");
+      const clean = read as unknown as Record<string, unknown>;
+      const change = Object.fromEntries(Object.keys(PROSPECT_FIELDS).filter((k) => a[k] !== undefined).map((k) => [k, k === "tags" ? readTags(a.tags) : clean[k]]).concat(a.notes === undefined ? [] : [["notes", text(a, "notes") || null]]));
+      try {
+        await save(admin, "outreach_prospects", a.id as string, change);
+      } catch (err) {
+        if ((err as { code?: string }).code === "23505") throw new RecordError("Somebody else in COMPASS has that phone number already. Nothing was changed.", 409);
+        throw err;
+      }
       return one(admin, "prospects", a.id);
     },
   },

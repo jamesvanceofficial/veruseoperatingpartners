@@ -1,7 +1,7 @@
 import { ApolloError, countPeople, pullPeople, readFilters } from "@/modules/integrations/apollo";
 import { audit } from "@/modules/integrations/audit";
 import { readApolloKey, saveBuiltIn } from "@/modules/integrations/connections";
-import { importProspects } from "@/modules/outreach/importer";
+import { addPeople } from "@/modules/outreach/importer";
 import { handle, problem } from "@/modules/outreach/route";
 import { readTags, toProspect } from "@/modules/outreach/rules";
 
@@ -30,11 +30,11 @@ export const POST = (request: Request) =>
         if (error) throw error;
         return new Set((data ?? []).map((r) => r.apollo_id as string));
       });
-      const summary = await importProspects(admin, people.map(toProspect), { source: "apollo", listName: list, tags: readTags(body.tags), by: userId });
-      for (const p of people) if (p.email) await admin.from("outreach_prospects").update({ apollo_id: p.apollo_id }).eq("email", p.email.trim().toLowerCase()).is("apollo_id", null);
+      const { rowIds, ...summary } = await addPeople(admin, people.map(toProspect), { source: "apollo", listName: list, tags: readTags(body.tags), by: userId });
+      for (const [i, p] of people.entries()) if (rowIds[i]) await admin.from("outreach_prospects").update({ apollo_id: p.apollo_id }).eq("id", rowIds[i]!).is("apollo_id", null);
       await saveBuiltIn(admin, "apollo", { last_ok_at: new Date().toISOString(), last_error: null });
       await audit(admin, { id: userId, label: "VERUS admin" }, "Pulled people from Apollo", list, `${people.length} people, ${summary.kept} kept`);
-      return summary;
+      return { ...summary, people: undefined };
     } catch (err) {
       if (!(err instanceof ApolloError)) throw err;
       await saveBuiltIn(admin, "apollo", { last_error: err.message });

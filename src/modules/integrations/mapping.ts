@@ -28,7 +28,7 @@ export const TARGET_FIELDS: Record<Purpose, TargetField[]> = {
     { key: "message", label: "Message", also: ["message", "notes", "comments", "question", "details"] },
   ],
   create_prospect: [
-    ...PERSON,
+    ...PERSON.map((f) => (f.key === "email" ? { ...f, required: false, hint: "They need an email or a phone number, or both" } : f)),
     { key: "title", label: "Job title", also: ["title", "jobtitle", "position"] },
     { key: "industry", label: "Industry", also: ["industry"] },
     { key: "employee_count", label: "Employee count", also: ["employees", "employeecount", "headcount"] },

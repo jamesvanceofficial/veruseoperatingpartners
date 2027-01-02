@@ -94,11 +94,12 @@ export async function getBookingByToken(admin: SupabaseClient, token: string): P
 }
 
 /** The call this address already has coming up, if any. */
-export async function getUpcomingBooking(admin: SupabaseClient, email: string): Promise<Booking | null> {
+export async function getUpcomingBooking(admin: SupabaseClient, email: string, /** Somebody without an address is known by their lead. */ leadId: string | null = null): Promise<Booking | null> {
+  if (!email && !leadId) return null;
   const { data, error } = await admin
     .from("call_bookings")
     .select("*")
-    .eq("visitor_email", normalizeEmail(email))
+    .eq(email ? "visitor_email" : "lead_id", email ? normalizeEmail(email) : leadId!)
     .eq("status", "booked")
     .gt("starts_at", new Date().toISOString())
     .order("starts_at", { ascending: true })
@@ -120,6 +121,7 @@ export type BookInput = {
   page: unknown;
   /** Stage 64: they came through an outreach email's private link. */
   ref?: ProspectRef | null;
+  byStaff?: boolean;
 };
 
 /** Books a call. Returns the booking and the emails to deliver once the visitor has their answer. */
@@ -135,7 +137,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
     lead = await getLatestLeadByEmail(admin, input.email);
   }
 
-  const existing = await getUpcomingBooking(admin, lead?.email ?? input.email);
+  const existing = await getUpcomingBooking(admin, lead?.email ?? input.email, lead?.id);
   if (existing) {
     // Only someone holding their own private link is shown the way to change it.
     throw new BookingError(
@@ -181,7 +183,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
       title: `Discovery Call: ${lead.company_name}`,
       meetingType: "discovery_call",
       scheduledAt: input.startsAt,
-      agenda: `Booked online by ${lead.full_name}.\nPhone: ${phone ? formatPhone(phone) : "not given"}\nEmail: ${lead.email}`,
+      agenda: `${input.byStaff ? `Booked on the phone with ${lead.full_name}.` : `Booked online by ${lead.full_name}.`}\nPhone: ${phone ? formatPhone(phone) : "not given"}\nEmail: ${lead.email || "not given"}`,
       notes: null,
       decisions: null,
       followUpDate: null,
@@ -351,7 +353,7 @@ async function queueCallEmails(admin: SupabaseClient, what: "booked" | "moved" |
         content: staffCallNotice(what, {
           name: booking.visitor_name,
           company: lead.company_name,
-          email: booking.visitor_email,
+          email: booking.visitor_email || "Not given",
           phone: booking.visitor_phone,
           startsAt: booking.starts_at,
           timeZone: settings.booking_time_zone,
@@ -359,7 +361,7 @@ async function queueCallEmails(admin: SupabaseClient, what: "booked" | "moved" |
         }),
         ...(staff.email && from
           ? {
-              invite: invite(`Call: ${booking.visitor_name}, ${lead.company_name}`, `Phone: ${booking.visitor_phone ?? "not given"}\nEmail: ${booking.visitor_email}\n${meetingUrl}`, from, {
+              invite: invite(`Call: ${booking.visitor_name}, ${lead.company_name}`, `Phone: ${booking.visitor_phone ?? "not given"}\nEmail: ${booking.visitor_email || "not given"}\n${meetingUrl}`, from, {
                 name: "James Vance",
                 email: staff.email,
               }),

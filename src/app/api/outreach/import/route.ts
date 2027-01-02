@@ -15,7 +15,7 @@ export const POST = (request: Request) =>
     if (!list) return problem("Give the list a name.");
     const [headers, ...rows] = parseCsv(csv);
     const mapping = cleanMapping(body.mapping, headers?.length ?? 0);
-    if (mapping.email === undefined) return problem("Choose the column with the email address.");
+    if (mapping.email === undefined && mapping.phone === undefined) return problem("Choose the column with the email address or the phone number.");
     if (!rows.length) return problem("The file has no rows under its headings.");
     return importProspects(admin, rows.map((r) => toProspect(rowToProspect(r, mapping))), { source: "csv", listName: list, tags: readTags(body.tags), fileName: typeof body.file_name === "string" ? body.file_name : null, by: userId });
   });
