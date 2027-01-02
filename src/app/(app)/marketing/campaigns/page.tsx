@@ -1,7 +1,7 @@
 import { buildCatalog, tally } from "@/modules/marketingOps/attribution";
 import { getReport } from "@/modules/marketingOps/data";
 import { loadMarketing, logFailure, type SearchParams } from "@/modules/marketingOps/load";
-import { outreachRows, toRows } from "@/modules/marketingOps/rows";
+import { outreachRows, toRows, warmRows } from "@/modules/marketingOps/rows";
 import { inPeriod } from "@/modules/marketingOps/period";
 import { CampaignTable } from "@/modules/marketingOps/ui/CampaignTable";
 import { LoadFailed, Panel, Quiet, Screen, SyncStatus } from "@/modules/marketingOps/ui/Screen";
@@ -21,7 +21,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Se
       {catalog.campaigns.length || counts.total.visitors || counts.total.leads ? (
         <>
           {/* A new period can bring different campaigns, so the table starts fresh with it. */}
-          <CampaignTable key={ctx.period} rows={[...toRows(catalog, counts, ctx.period), ...outreachRows(counts, catalog)]} unattributed={counts.unattributed} total={counts.total} currency={ctx.settings.meta_currency} fromMeta={catalog.fromMeta} rename />
+          <CampaignTable key={ctx.period} rows={[...toRows(catalog, counts, ctx.period), ...outreachRows(counts, catalog), ...warmRows(counts)]} unattributed={counts.unattributed} total={counts.total} currency={ctx.settings.meta_currency} fromMeta={catalog.fromMeta} rename />
           <p className="max-w-[90ch] text-[14px] leading-relaxed text-[var(--muted)]">
             {catalog.fromMeta
               ? "Leads are counted by COMPASS: people whose details were saved, matched to the ad they clicked. Leads per Meta is Facebook's own count, which also includes people it links to an ad they only saw. Unattributed is everyone whose link named no ad or campaign ticked in Settings."

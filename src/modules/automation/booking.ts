@@ -158,7 +158,7 @@ export async function bookCall(admin: SupabaseClient, input: BookInput): Promise
       timeline: "",
       ...(input.ref ? { source: "outreach" } : {}),
     });
-    lead = await captureLead(admin, { orgId: organizationId, origin: "booking", fullName: input.fullName, email: input.email, companyName: input.companyName, phone: input.phone, visitId: input.visitId, page: input.page, touch: input.ref ? touchOf(input.ref) : undefined });
+    lead = await captureLead(admin, { orgId: organizationId, origin: "booking", fullName: input.fullName, email: input.email, companyName: input.companyName, phone: input.phone, visitId: input.visitId, page: input.page, touch: input.ref ? touchOf(input.ref) : undefined, listId: input.ref?.listId });
   }
 
   await optInQuietly(admin, input.ref ?? null, lead);

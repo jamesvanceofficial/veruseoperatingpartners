@@ -3,7 +3,8 @@
 // Every request carries an API key; there are no sessions.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ApiCaller } from "./apiKeys";
-import { allowed, inputSchema, OPERATIONS, runOperation, type Operation } from "./operations";
+import { AI_INSTRUCTIONS, callOperation, operationsFor, refuseUnknown } from "./ai/call";
+import { inputSchema, type Operation } from "./operations";
 import { RecordError } from "./records";
 
 export const MODERN = "2026-07-28";
@@ -29,7 +30,7 @@ export const toolOf = (op: Operation) => ({
   title: op.title,
   description: op.description,
   inputSchema: inputSchema(op),
-  annotations: { readOnlyHint: op.permission === "read", destructiveHint: false, idempotentHint: op.permission === "read" || op.method === "PATCH", openWorldHint: false },
+  annotations: { readOnlyHint: op.method === "GET", destructiveHint: false, idempotentHint: op.method !== "POST", openWorldHint: false },
 });
 
 /** Another website's page may not use a visitor's browser to call this. Apps and servers send no Origin. */
@@ -71,19 +72,21 @@ export async function handleMcp(admin: SupabaseClient, caller: ApiCaller, header
   const ok = (result: Record<string, unknown>): McpAnswer => ({ status: 200, body: { jsonrpc: "2.0", id, result: legacy ? result : { resultType: "complete", ...result } } });
   const cached = legacy ? {} : { ttlMs: 300_000, cacheScope: "private" };
 
-  if (legacy && method === "initialize") return ok({ protocolVersion: LEGACY.includes(params.protocolVersion as string) ? params.protocolVersion : LEGACY[0], capabilities: { tools: {} }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+  const instructions = caller.ai ? AI_INSTRUCTIONS : INSTRUCTIONS;
+  if (legacy && method === "initialize") return ok({ protocolVersion: LEGACY.includes(params.protocolVersion as string) ? params.protocolVersion : LEGACY[0], capabilities: { tools: {} }, serverInfo: SERVER, instructions });
   if (legacy && method === "ping") return ok({});
-  if (!legacy && method === "server/discover") return ok({ supportedVersions: [MODERN], capabilities: { tools: {} }, _meta: { [`${PREFIX}serverInfo`]: SERVER }, instructions: INSTRUCTIONS, ...cached });
+  if (!legacy && method === "server/discover") return ok({ supportedVersions: [MODERN], capabilities: { tools: {} }, _meta: { [`${PREFIX}serverInfo`]: SERVER }, instructions, ...cached });
   // Only what this key may do.
-  const mine = OPERATIONS.filter((op) => allowed(op, caller));
+  const mine = operationsFor(caller);
   if (method === "tools/list") return params.cursor === undefined ? ok({ tools: mine.map(toolOf), ...cached }) : fail(legacy ? 200 : 400, id, -32602, "Invalid cursor");
   if (method === "tools/call") {
     const op = mine.find((o) => o.name === params.name);
+    if (!op && caller.ai) return ok({ content: [{ type: "text", text: await refuseUnknown(admin, caller.ai, "mcp", String(params.name)) }], isError: true });
     if (!op) return fail(legacy ? 200 : 400, id, -32602, `Unknown tool: ${String(params.name).slice(0, 80)}`);
     const args = params.arguments === undefined ? {} : params.arguments;
     if (!isObject(args)) return fail(legacy ? 200 : 400, id, -32602, "Invalid params: arguments has to be an object");
     try {
-      const result = await runOperation(admin, op, caller, args);
+      const result = await callOperation(admin, op, caller, args, "mcp");
       return ok({ content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false });
     } catch (err) {
       if (!(err instanceof RecordError)) console.error(`[integrations] MCP tool ${op.name} failed:`, err instanceof Error ? err.message : JSON.stringify(err));

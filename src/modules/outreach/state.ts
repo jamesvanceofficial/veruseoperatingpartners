@@ -11,7 +11,7 @@ import { pauseReason, PAUSE_WINDOW, prospectName } from "./rules";
 import { getOutreachSettings } from "./settings";
 import type { Prospect } from "./types";
 
-type EventKind = "added" | "enrolled" | "removed" | "replied" | "opted_in" | "unsubscribed" | "bounced" | "complained";
+type EventKind = "added" | "enrolled" | "removed" | "replied" | "opted_in" | "unsubscribed" | "bounced" | "complained" | "note";
 const now = () => new Date().toISOString();
 
 export async function recordEvent(admin: SupabaseClient, prospectId: string, campaignId: string | null, kind: EventKind, detail: string | null = null): Promise<void> {
@@ -127,14 +127,24 @@ export async function handleEvents(admin: SupabaseClient, events: ProviderEvent[
 /** Set by /go/<token>/<email number> and read when a form is sent. Never seen by the page or by an ad tag. */
 export const PROSPECT_COOKIE = "verus_ref";
 
-export type ProspectRef = { prospect: Prospect; campaign: { id: string; name: string; slug: string } | null; step: string | null };
+export type ProspectRef = { prospect: Prospect; campaign: { id: string; name: string; slug: string } | null; step: string | null; /** The list that led to this, which a lead made from it belongs to. */ listId?: string | null };
+
+/** The list that put them in the campaign they were in last, else the first one they were on. */
+async function listOf(admin: SupabaseClient, prospectId: string): Promise<string | null> {
+  const { data: put, error } = await admin.from("outreach_enrollments").select("list_id").eq("prospect_id", prospectId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  if (put?.list_id) return put.list_id as string;
+  const { data: on, error: onError } = await admin.from("outreach_list_members").select("list_id").eq("prospect_id", prospectId).order("added_at").order("list_id").limit(1).maybeSingle();
+  if (onError) throw onError;
+  return (on?.list_id as string) ?? null;
+}
 export type Touch = { first_source: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; utm_content: string | null };
 
 export async function readRef(admin: SupabaseClient, value: string | null | undefined): Promise<ProspectRef | null> {
   const [token, step] = (value ?? "").split(".");
   if (!isToken(token)) return null;
   const prospect = await getProspect(admin, { link_token: token });
-  return prospect ? { prospect, campaign: await lastCampaign(admin, prospect.id), step: /^[1-9]$/.test(step ?? "") ? step : null } : null;
+  return prospect ? { prospect, campaign: await lastCampaign(admin, prospect.id), listId: await listOf(admin, prospect.id), step: /^[1-9]$/.test(step ?? "") ? step : null } : null;
 }
 
 /** For a public form: a link that can't be read must never fail someone's request. */

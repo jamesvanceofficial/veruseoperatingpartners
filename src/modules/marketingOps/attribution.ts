@@ -23,6 +23,10 @@ export type Catalog = {
 /** Stage 64: they came through an outreach email, which is a source of its own and never an ad. */
 export const isOutreach = (t: Tags): boolean => t.utmSource?.toLowerCase() === "outreach";
 
+/** Stage 76: an AI added them as a warm lead, from a list. Never an ad, though the list's name travels as a campaign. */
+export const isWarm = (t: Tags): boolean => t.utmSource?.toLowerCase() === "list";
+const isOurs = (t: Tags) => isOutreach(t) || isWarm(t);
+
 /** "VOP | Leads | Start" and "vop-leads-start" are the same campaign. */
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -55,7 +59,7 @@ export function buildCatalog(report: Pick<MarketingReport, "campaigns" | "adSets
   // Some clicks lose the ad set tag, so an ad's set is taken from any click on it that has one.
   const setOf = new Map(all.filter((t) => t.utmContent && t.utmTerm).map((t) => [tagAdId(t), tagAdSetId(t)]));
   for (const t of all) {
-    if (isOutreach(t)) continue;
+    if (isOurs(t)) continue;
     if (!t.utmCampaign && !t.utmContent) continue;
     const campaignId = t.utmCampaign ?? NO_CAMPAIGN;
     campaigns.set(campaignId, { id: campaignId, status: null, ...(t.utmCampaign ? called("campaign", t.utmCampaign) : { name: NO_CAMPAIGN_NAME }) });
@@ -75,7 +79,7 @@ export function matcher(catalog: Catalog): (t: Tags) => Match | null {
   }
   const ids = new Set(catalog.campaigns.map((c) => c.id));
   return (t) => {
-    if (isOutreach(t)) return null;
+    if (isOurs(t)) return null;
     const ad = t.utmContent ? ads.get(catalog.fromMeta ? t.utmContent : tagAdId(t)) : undefined;
     if (ad) return { campaignId: ad.campaignId, adSetId: ad.adSetId || null, adId: ad.id };
     const set = t.utmTerm ? adSets.get(catalog.fromMeta ? t.utmTerm : tagAdSetId(t)) : undefined;
@@ -114,7 +118,14 @@ export type Tally = {
   fromAds: Counts;
   /** Everyone from an outreach email. */
   outreach: Counts;
+  /** Everyone an AI added as a warm lead. */
+  warm: Counts;
   unattributed: Counts;
+  /** Everyone from outreach or added as a warm lead whose list we know, and each of those lists. */
+  listed: Counts;
+  lists: Map<string, { name: string; builder: string; counts: Counts }>;
+  /** Outreach without a list: visits, and people from before there were lists. */
+  unlisted: Counts;
   /** Keyed "outreach:<campaign tag>", "campaign:<id>", "adset:<id>" and "ad:<id>". */
   by: Map<string, Counts>;
 };
@@ -122,12 +133,18 @@ export type Tally = {
 /** Every count the Overview and Campaigns screens show, each person counted once. */
 export function tally(report: MarketingReport, catalog: Catalog, range: { from: string | null; to: string }): Tally {
   const match = matcher(catalog);
-  const out: Tally = { total: noCounts(), fromAds: noCounts(), outreach: noCounts(), unattributed: noCounts(), by: new Map() };
+  const out: Tally = { total: noCounts(), fromAds: noCounts(), outreach: noCounts(), warm: noCounts(), unattributed: noCounts(), listed: noCounts(), lists: new Map(), unlisted: noCounts(), by: new Map() };
   const at = (key: string) => {
     if (!out.by.has(key)) out.by.set(key, noCounts());
     return out.by.get(key)!;
   };
-  const from = (t: Tags) => (isOutreach(t) ? [out.total, out.outreach, at(`outreach:${t.utmCampaign ?? NO_CAMPAIGN}`)] : targets(match(t)));
+  const listOf = (l: ReportPerson["list"]) => {
+    if (!l) return [out.unlisted];
+    if (!out.lists.has(l.id)) out.lists.set(l.id, { name: l.name, builder: l.builder, counts: noCounts() });
+    return [out.listed, out.lists.get(l.id)!.counts];
+  };
+  const from = (t: Tags & Pick<ReportPerson, "list">) =>
+    isOutreach(t) ? [out.total, out.outreach, at(`outreach:${t.utmCampaign ?? NO_CAMPAIGN}`), ...listOf(t.list)] : isWarm(t) ? [out.total, out.warm, ...listOf(t.list)] : targets(match(t));
   const targets = (m: Match | null) =>
     m ? [out.total, out.fromAds, at(`campaign:${m.campaignId}`), ...(m.adSetId ? [at(`adset:${m.adSetId}`)] : []), ...(m.adId ? [at(`ad:${m.adId}`)] : [])] : [out.total, out.unattributed];
 
@@ -188,7 +205,7 @@ export function qualifiedFrom(report: MarketingReport, catalog: Catalog, range: 
   const counts = new Map<string, number>();
   for (const p of people) {
     const m = match(p);
-    const name = m ? adLabel(catalog, m) : isOutreach(p) ? "Outreach" : "no ad";
+    const name = m ? adLabel(catalog, m) : isOurs(p) ? (p.list ? `the list ${p.list.name}` : isWarm(p) ? "Warm leads" : "Outreach") : "no ad";
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return [...counts].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));

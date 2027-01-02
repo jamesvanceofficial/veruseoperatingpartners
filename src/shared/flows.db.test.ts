@@ -33,6 +33,7 @@ import { moveToStep, reconcilePath, transitionStage } from "@/modules/opportunit
 import { listEvents, moveWords } from "@/modules/organizations/timeline";
 import { addNote, giveBack, markAnswered, readKey, take } from "@/modules/thread/actions";
 import { countThreads, getThreadRow, listItems } from "@/modules/thread/data";
+import { listFlows } from "./flows.lists";
 import { wholeFetch } from "./supabase/wholeFetch";
 
 const { FLOWS_DB_URL: url, FLOWS_DB_KEY: key } = process.env;
@@ -507,4 +508,6 @@ test("flows", { skip }, async (t) => {
     assert.deepEqual(formCounts(mine), { reached: [1, 1, 1, 1, 1, 1, 1], finished: 1, assessment: 1, booking: 0 });
     assert.deepEqual(mine[0].answers, [], "never taken for answers in the assessment");
   });
+
+  await t.test("lists, and an AI that builds them", (inner) => listFlows(inner, db, mails));
 });

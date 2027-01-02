@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkApiKey } from "@/modules/integrations/apiKeys";
+import { AI_MAX_BYTES } from "@/modules/integrations/ai/call";
 import { handleMcp, originAllowed } from "@/modules/integrations/mcpServer";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { createAdminClient } from "@/shared/supabase/admin";
@@ -11,10 +12,10 @@ export async function POST(request: Request) {
   if (!originAllowed(request.headers, SITE_URL)) return NextResponse.json({ error: "Not allowed from another website." }, { status: 403 });
   try {
     const admin = createAdminClient();
-    const check = await checkApiKey(admin, request.headers);
-    if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status, headers: check.status === 429 ? { "Retry-After": "60" } : { "WWW-Authenticate": "Bearer" } });
+    const check = await checkApiKey(admin, request.headers, Date.now(), "mcp");
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status, headers: check.status === 429 ? { "Retry-After": "60" } : check.status === 401 ? { "WWW-Authenticate": "Bearer" } : undefined });
     const body = await request.text();
-    if (Buffer.byteLength(body) > MAX_BYTES) return NextResponse.json({ error: "That is too much at once." }, { status: 413 });
+    if (Buffer.byteLength(body) > (check.caller.ai ? AI_MAX_BYTES : MAX_BYTES)) return NextResponse.json({ error: "That is too much at once." }, { status: 413 });
     const answer = await handleMcp(admin, check.caller, request.headers, body);
     return answer.body === null ? new NextResponse(null, { status: answer.status }) : NextResponse.json(answer.body, { status: answer.status, headers: { "Cache-Control": "no-store" } });
   } catch (err) {

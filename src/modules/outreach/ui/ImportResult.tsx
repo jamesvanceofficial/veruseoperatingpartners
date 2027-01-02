@@ -1,14 +1,17 @@
+import Link from "next/link";
 import type { ImportSummary } from "../importer";
 import { REMOVED_LABELS, type RemovedReason } from "../rules";
 
 /** What an import kept, what it left out, and why. */
 export function ImportResult({ r }: { r: ImportSummary }) {
-  const out = r.total - r.kept;
+  const out = r.total - r.kept - r.known;
   return (
     <section role="status" className="flex flex-col gap-3 border-t border-[var(--hairline)] pt-5 text-[14.5px]">
       <h3 className="text-[16px] font-semibold">
-        {r.kept} of {r.total} kept
+        {r.kept} new of {r.total}
       </h3>
+      {r.known ? <p>{r.known} {r.known === 1 ? "was" : "were"} in COMPASS already and {r.known === 1 ? "is" : "are"} on the list now.</p> : null}
+      {r.listId ? <Link href={`/marketing/outreach/lists/${r.listId}`} className="text-link self-start">Open the list</Link> : null}
       {out ? (
         <ul className="flex flex-col gap-1">
           {Object.entries(r.removed).map(([reason, n]) => (

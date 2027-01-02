@@ -31,6 +31,10 @@ insert into finance_costs(id,name,category,amount,repeats,start_date,line_id) se
 insert into other_revenue(id,received_on,description,amount,line_id) select md5('or'||i)::uuid,current_date,'One-off '||i,2,(select id from business_lines where role='clients') from generate_series(1,1250) i;
 insert into followup_enrollments(id,plan_id,lead_id,org_id,starts_at) select md5('fe'||i)::uuid,(select id from followup_plans where key='new_lead'),md5('lead'||i)::uuid,md5('org'||i)::uuid,now() from generate_series(1,1250) i;
 insert into followup_messages(id,enrollment_id,step_id,org_id,lead_id,kind,state,subject,body,due_at) select md5('fm'||i)::uuid,md5('fe'||i)::uuid,(select id from followup_steps where template=1),md5('org'||i)::uuid,md5('lead'||i)::uuid,'email','waiting','Hi','Draft '||i,now() from generate_series(1,1250) i;
+insert into outreach_list_members(list_id,prospect_id,was_known) select md5('ol')::uuid,md5('op'||i)::uuid,i%5=0 from generate_series(1,3412) i;
+insert into ai_connections(id,name) values (md5('ai')::uuid,'ZZ AI');
+insert into outreach_lists(id,name,built_by,built_by_name,connection_id) select md5('oll'||i)::uuid,'ZZ list '||i,'ai','ZZ AI',md5('ai')::uuid from generate_series(1,1250) i;
+insert into ai_calls(connection_id,way,ok,what) select md5('ai')::uuid,'api',true,'Looked at its lists' from generate_series(1,1250) i;
 insert into outreach_enrollments(id,campaign_id,prospect_id,status,next_step,next_at) select md5('oe'||i)::uuid,(select id from outreach_campaigns order by name limit 1),md5('op'||i)::uuid,'active',1,now() from generate_series(1,1300) i;
 insert into outreach_messages(id,campaign_id,enrollment_id,prospect_id,step,subject,body,status,sent_at,delivered_at) select md5('om'||i)::uuid,(select id from outreach_campaigns order by name limit 1),md5('oe'||i)::uuid,md5('op'||i)::uuid,1,'Hi','Body','sent',now(),now() from generate_series(1,1300) i;
 insert into funnel_people(person_id,first_seen_at,landing_page,source) select md5('fp'||i)::uuid,now()-(i||' minutes')::interval,'/','direct' from generate_series(1,1300) i;

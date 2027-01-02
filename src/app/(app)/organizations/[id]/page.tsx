@@ -229,6 +229,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
             <p className="mt-1 text-[15px] text-[var(--muted)]">{[contactName, role, team && /^(Just|More)/.test(team) ? team : team && `${team} people`, kind].filter(Boolean).join(", ") || "No contact on file yet"}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {org.type === "active_client" && place === "open" ? <Badge tone="green">Client</Badge> : business?.step ? <Badge tone={PLACE_TONE[place]}>{PLACE_LABELS[place]}</Badge> : <Badge>{ORG_TYPE_LABELS[org.type]}</Badge>}
+              {business?.warm ? <Badge tone="green">Warm lead</Badge> : null}
               {org.status === "inactive" ? <Badge>Inactive</Badge> : null}
               {org.is_demo ? <Badge tone="yellow">Demo</Badge> : null}
             </div>
@@ -327,7 +328,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
               ["Website", website ? <Website key="w" value={website} /> : "Not given"],
               ["Business type", kind ?? (lead?.role === "none" ? "No business" : "Not asked")],
               ["Team size", team ?? (lead?.role === "none" ? "No business" : "Not asked")],
-              ["Where they came from", business?.source],
+              ["Where they came from", business?.from_list ? `${business.source ?? "Outreach"}. ${business.from_list}.` : business?.source],
               ["Kind of record", ORG_TYPE_LABELS[org.type]],
               ["Looked after by", overview.ownerName],
               ["Referred by", overview.referredByName],

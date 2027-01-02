@@ -8,7 +8,8 @@ import { isUuid } from "@/modules/automation/leads";
 import { SITE_URL } from "@/modules/marketing/siteUrl";
 import { importProspects, type ImportSource } from "@/modules/outreach/importer";
 import { readTags, REMOVED_LABELS, toProspect, type RemovedReason } from "@/modules/outreach/rules";
-import { takeLead } from "@/modules/qualify/intake";
+import type { Consent } from "@/modules/qualify/consent";
+import { takeLead, type IntakeFrom } from "@/modules/qualify/intake";
 import { companyProblem, nameProblem, tidyWebsite } from "@/modules/qualify/rules";
 import { businessTypeFrom, roleFrom, teamSizeFrom } from "./mapping";
 
@@ -23,7 +24,7 @@ type Fields = Record<string, string | undefined>;
 const EMAIL = /^[^\s@"<>(),;:\\]+@[^\s@"<>(),;:\\]+\.[^\s@"<>(),;:\\]+$/;
 
 /** The same checks and rules as the forms on the site. `quiet`: added with a key, so nobody is emailed. */
-export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: "webhook" | "api"; source: string; quiet: boolean }): Promise<{ id: string; orgId: string; existing: boolean; qualified: boolean | null; needsReview: boolean }> {
+export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: "webhook" | "api"; source: string; quiet: boolean; consent?: Consent | null; warm?: IntakeFrom["warm"] }): Promise<{ id: string; orgId: string; existing: boolean; qualified: boolean | null; needsReview: boolean }> {
   const fullName = (f.full_name ?? [f.first_name, f.last_name].filter(Boolean).join(" ")).trim().slice(0, 120);
   const companyName = (f.company ?? "").trim().slice(0, 160);
   const email = (f.email ?? "").trim().slice(0, 200);
@@ -40,17 +41,24 @@ export async function addLead(admin: SupabaseClient, f: Fields, from: { origin: 
       fullName, email, companyName, phone: (f.phone ?? "").slice(0, 40), revenueRange: "", employeeCount: null, biggestProblem: (f.message ?? "").slice(0, 2000), whatTheyWantBuilt: "", timeline: "",
       answers: { role, teamSize: noBusiness ? null : teamSizeFrom(f.team_size), ...(noBusiness ? { businessType: null, businessTypeOther: null } : businessTypeFrom(f.business_type)), website: noBusiness ? null : tidyWebsite(f.website) },
     },
-    { origin: from.origin, siteOrigin: SITE_URL, firstSource: from.source, quiet: from.quiet }
+    { origin: from.origin, siteOrigin: SITE_URL, firstSource: from.source, quiet: from.quiet, consent: from.consent, warm: from.warm }
   );
   const { emailId } = result;
-  if (emailId) after(() => deliverEmail(admin, emailId));
+  if (emailId) {
+    try {
+      after(() => deliverEmail(admin, emailId));
+    } catch {
+      // Not inside a request, which only happens in the tests.
+      await deliverEmail(admin, emailId);
+    }
+  }
   if (!result.lead) throw new RecordError("The company was saved, but its lead record wasn't. Look it up in COMPASS before sending it again.", 500);
   return { id: result.lead.id, orgId: result.lead.org_id, existing: result.submission !== null, qualified: result.qualified, needsReview: result.review };
 }
 
 export async function addProspect(admin: SupabaseClient, f: Fields, from: { source: Extract<ImportSource, "webhook" | "api">; listName: string }): Promise<{ id: string }> {
   const p = toProspect(f);
-  const summary = await importProspects(admin, [p], { source: from.source, listName: from.listName, tags: readTags(f.tags) });
+  const summary = await importProspects(admin, [p], { source: from.source, listName: from.listName, from: { name: from.source === "webhook" ? from.listName : "An API key" }, tags: readTags(f.tags) });
   const [reason] = Object.keys(summary.removed) as RemovedReason[];
   if (reason) throw new RecordError(`Not added. ${REMOVED_LABELS[reason]}.`);
   const { data, error } = await admin.from("outreach_prospects").select("id").eq("email", p.email).single();

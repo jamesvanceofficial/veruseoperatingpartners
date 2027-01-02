@@ -28,6 +28,8 @@ export type ReportPerson = Tags & {
   answers: [number, number | null][];
   /** The furthest step of the lead form, 1 to 7, and 8 once it was sent (Stage 74). 0: never saw it. */
   formStep?: number;
+  /** The outreach list their lead came from (Stage 76). */
+  list?: { id: string; name: string; builder: string } | null;
   score: number | null;
   band: string | null;
   /** The day their first lead was saved, whether or not it is inside the period. */

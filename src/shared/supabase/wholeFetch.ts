@@ -25,6 +25,9 @@ const KEYS: Record<string, string[]> = {
   v_billing: ["org_id"],
   v_threads: ["thread_key"],
   v_sources: ["source"],
+  outreach_list_members: ["list_id", "prospect_id"],
+  v_list_people: ["id", "list_id"],
+  ai_connection_days: ["connection_id", "day"],
 };
 
 const tableOf = (url: URL): string | null => /\/rest\/v1\/(?!rpc\/)([a-z_0-9]+)$/.exec(url.pathname)?.[1] ?? null;

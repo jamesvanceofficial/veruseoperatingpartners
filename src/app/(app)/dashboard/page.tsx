@@ -6,6 +6,7 @@ import { getDiskNeed } from "@/modules/server/disk";
 import { doNext, getTodayNumbers, lateSubscriptions, listNeeds, listSetup, type Need, type TodayNumbers } from "@/modules/dashboard/needs";
 import { getFollowUps, getLastWeek, getMoney, type FollowUps, type LastWeek, type Money } from "@/modules/dashboard/numbers";
 import { monthLabel, monthOf } from "@/modules/finance/rules";
+import { listResults, type Results } from "@/modules/outreach/results";
 import { getMarketingSettings } from "@/modules/marketingOps/settings";
 import { CLOSE_STEPS, STEPS } from "@/modules/opportunities/path";
 import { dayBounds } from "@/shared/dayBounds";
@@ -49,13 +50,14 @@ const dueWords = (f: FollowUps) =>
 async function Dashboard({ owner, all, page }: { owner: boolean; all: boolean; page: number }) {
   const [supabase, admin] = [await createClient(), createAdminClient()];
   const today = ownerToday();
-  const [numbers, followUps, week, meta, money, needs] = await Promise.all([
+  const [numbers, followUps, week, meta, money, needs, lists] = await Promise.all([
     section("numbers", getTodayNumbers(supabase, dayBounds(`${monthOf(today)}-01`, ownerZone()).from)),
     section("follow-ups", getFollowUps(admin)),
     section("last week", getAutomationSettings(supabase).then((s) => getLastWeek(supabase, s.booking_time_zone))),
     section("ads", getMarketingSettings(supabase)),
     owner ? section("money", getMoney(admin)) : null,
     section("needs", listNeeds(admin, all ? page : 1)),
+    section("lists", listResults(admin, false).then((r) => r.total)),
   ]);
   const setup = await section("setup", listSetup(admin, owner, money?.noCosts ?? false));
   const disk = owner ? await section("disk", getDiskNeed(admin)) : null;
@@ -97,7 +99,7 @@ async function Dashboard({ owner, all, page }: { owner: boolean; all: boolean; p
       <DoNext needs={needs} late={late} setup={setup} disk={disk} all={all} />
 
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-3">
-        <Leads numbers={numbers} week={week} />
+        <Leads numbers={numbers} week={week} lists={lists} />
         <FollowUpPanel f={followUps} />
         {owner ? <Financials m={money} /> : null}
       </div>
@@ -171,7 +173,7 @@ function Panel({ title, button, href, children }: { title: string; button: strin
   );
 }
 
-function Leads({ numbers, week }: { numbers: TodayNumbers | null; week: LastWeek | null }) {
+function Leads({ numbers, week, lists }: { numbers: TodayNumbers | null; week: LastWeek | null; lists: Results | null }) {
   const bars = numbers ? [...STEPS.slice(0, CLOSE_STEPS - 1).map((s) => ({ name: s.label, n: numbers.steps[s.step] ?? 0, href: `/crm-pipeline?step=${s.step}` })), { name: "Closed this month", n: numbers.closed, href: "/clients" }] : [];
   const most = Math.max(1, ...bars.map((b) => b.n));
   return (
@@ -193,6 +195,12 @@ function Leads({ numbers, week }: { numbers: TodayNumbers | null; week: LastWeek
         <Link href="/crm-pipeline?place=started" className="focus-ring flex min-h-11 items-center justify-between gap-3 rounded-[10px] border-t border-[var(--hairline)] pt-2 text-[14.5px] text-[var(--text)] hover:underline">
           <span>Started, did not finish</span>
           <span className="min-w-8 text-right font-semibold tabular-nums">{formatNumber(numbers.started)}</span>
+        </Link>
+      ) : null}
+      {lists?.leads ? (
+        <Link href="/marketing/outreach/lists" className="focus-ring flex min-h-11 items-center justify-between gap-3 rounded-[10px] text-[14.5px] text-[var(--text)] hover:underline">
+          <span>From outreach lists, so far</span>
+          <span className="text-right font-semibold tabular-nums">{[plural(lists.leads, "lead"), plural(lists.owners, "real owner"), `${plural(lists.booked, "call")} booked`].join(", ")}</span>
         </Link>
       ) : null}
       {week ? (

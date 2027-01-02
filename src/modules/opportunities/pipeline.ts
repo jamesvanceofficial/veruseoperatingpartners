@@ -32,6 +32,10 @@ export type Business = {
   hurts: string | null;
   /** When they started a form they never finished. */
   started_at: string | null;
+  /** "From the list Roofers, Ohio, built by Muse AI" (Stage 76). */
+  from_list: string | null;
+  /** An AI added them as a warm lead. */
+  warm: boolean;
 };
 
 export const PLACE_FILTERS = ["started", "nurture", "not_a_fit", "lost", "all"] as const;

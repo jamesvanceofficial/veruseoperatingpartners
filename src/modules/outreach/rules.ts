@@ -22,6 +22,15 @@ export type ProspectInput = {
   state: string | null;
   website: string | null;
   linkedin: string | null;
+  /** Stage 76. Words or a range: "2 to 20". */
+  team_size: string | null;
+  facebook: string | null;
+  /** The page they were found on. */
+  found_at: string | null;
+  /** In a sentence, from whoever built the list. */
+  why_fit: string | null;
+  /** Anything else that was sent about them, under the name it was sent with. */
+  extra: Record<string, string>;
 };
 
 const ADDRESS = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
@@ -38,7 +47,24 @@ export const isTestAddress = (email: string): boolean => /@([a-z0-9-]+\.)*exampl
 
 const clean = (v: unknown, max: number): string | null => (typeof v === "string" || typeof v === "number" ? String(v).replace(/[\s\p{C}]+/gu, " ").trim().slice(0, max).trim() || null : null);
 
-export function toProspect(raw: { [K in keyof RawProspect]?: unknown }): ProspectInput {
+const EXTRA_MAX = 30;
+/** What is left of a record once the fields we know are taken out: short texts, at most 30 of them. */
+export function readExtra(raw: Record<string, unknown>): Record<string, string> {
+  const words = (v: unknown, deep = 0): string | null => {
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (Array.isArray(v)) return clean(v.map((x) => words(x, deep + 1)).filter(Boolean).join(", "), 500);
+    if (v && typeof v === "object") return deep > 2 ? null : clean(Object.entries(v).map(([k, x]) => [plainLabel(k), words(x, deep + 1)]).filter(([, x]) => x).map((x) => x.join(": ")).join(", "), 500);
+    return clean(v, 500);
+  };
+  return Object.fromEntries(Object.entries(raw).flatMap(([k, v]) => { const [key, value] = [clean(k, 60), words(v)]; return key && value ? [[key, value]] : []; }).slice(0, EXTRA_MAX));
+}
+/** "years_inBusiness" -> "Years in business" */
+export function plainLabel(key: string): string {
+  const words = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return words ? words[0].toUpperCase() + words.slice(1) : key;
+}
+
+export function toProspect(raw: { [K in keyof RawProspect]?: unknown } & { extra?: Record<string, string> }): ProspectInput {
   const full = clean(raw.full_name, 160);
   const count = String(raw.employee_count ?? "").replace(/[,\s]/g, "");
   return {
@@ -55,6 +81,11 @@ export function toProspect(raw: { [K in keyof RawProspect]?: unknown }): Prospec
     state: clean(raw.state, 80),
     website: clean(raw.website, 200),
     linkedin: clean(raw.linkedin, 300),
+    team_size: clean(raw.team_size, 40),
+    facebook: clean(raw.facebook, 300),
+    found_at: clean(raw.found_at, 500),
+    why_fit: clean(raw.why_fit, 500),
+    extra: raw.extra ?? {},
   };
 }
 

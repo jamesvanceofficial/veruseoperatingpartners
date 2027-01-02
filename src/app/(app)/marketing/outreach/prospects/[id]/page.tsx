@@ -6,14 +6,14 @@ import { requireMarketing } from "@/modules/marketingOps/load";
 import { Panel, Quiet, Screen } from "@/modules/marketingOps/ui/Screen";
 import { listCampaigns } from "@/modules/outreach/campaigns";
 import { getProspectPage } from "@/modules/outreach/data";
-import { prospectName, prospectStatus } from "@/modules/outreach/rules";
+import { plainLabel, prospectName, prospectStatus } from "@/modules/outreach/rules";
 import { ProspectActions } from "@/modules/outreach/ui/ProspectActions";
 import { isWebAddress, tidyWebsite } from "@/modules/qualify/rules";
 import { createClient } from "@/shared/supabase/server";
 import { Badge } from "@/shared/ui/Badge";
 import { LocalTime } from "@/shared/ui/LocalTime";
 
-const HAPPENED: Record<string, string> = { added: "Added", enrolled: "Put in the campaign", removed: "Taken out of the campaign", replied: "Replied", opted_in: "Sent a form from their link", unsubscribed: "Unsubscribed", bounced: "Their address bounced", complained: "Reported the email as spam" };
+const HAPPENED: Record<string, string> = { added: "Added", enrolled: "Put in the campaign", removed: "Taken out of the campaign", replied: "Replied", opted_in: "Sent a form from their link", unsubscribed: "Unsubscribed", note: "Note", bounced: "Their address bounced", complained: "Reported the email as spam" };
 
 function Web({ value }: { value: string | null }) {
   const address = tidyWebsite(value);
@@ -27,18 +27,22 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
   const supabase = await createClient();
   const [found, campaigns] = await Promise.all([isUuid(id) ? getProspectPage(supabase, id) : null, listCampaigns(supabase)]);
   if (!found) notFound();
-  const { prospect: p, messages, events, enrollments } = found;
+  const { prospect: p, messages, events, enrollments, lists } = found;
   const names = new Map(campaigns.map((c) => [c.id, c.name]));
   const now = enrollments.find((e) => e.status === "active");
   const status = prospectStatus(p, now ? (names.get(now.campaign_id) ?? null) : null);
   const facts: [string, React.ReactNode][] = [
     ["Email", <a key="e" href={`mailto:${p.email}`} className="text-link break-all">{p.email}</a>],
     ["Phone", p.phone ? <a key="p" href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="text-link">{formatPhone(p.phone)}</a> : "—"],
-    ["Industry", p.industry ?? "—"],
-    ["Employees", p.employee_count ?? "—"],
+    ["Business type", p.industry ?? "—"],
+    ["Team size", p.team_size ?? p.employee_count ?? "—"],
     ["Place", [p.city, p.state].filter(Boolean).join(", ") || "—"],
     ["Website", <Web key="w" value={p.website} />],
     ["LinkedIn", <Web key="l" value={p.linkedin} />],
+    ["Facebook page", <Web key="f" value={p.facebook} />],
+    ["Where they were found", <Web key="a" value={p.found_at} />],
+    ["Why they fit", p.why_fit ?? "—"],
+    ["Lists", lists.length ? <span key="o" className="flex flex-wrap gap-x-3">{lists.map((l) => <Link key={l.id} href={`/marketing/outreach/lists/${l.id}`} className="text-link">{l.name}</Link>)}</span> : "—"],
   ];
   return (
     <Screen title={prospectName(p)} subtitle={[p.title, p.company].filter(Boolean).join(", ")} path="" back={{ href: "/marketing/outreach/prospects", label: "Prospects" }}>
@@ -56,6 +60,19 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
               </div>
             ))}
           </dl>
+          {Object.keys(p.extra).length ? (
+            <>
+              <h3 className="text-[16px] font-semibold">Other details</h3>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[14.5px]">
+                {Object.entries(p.extra).map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="text-[var(--muted)]">{plainLabel(label)}</dt>
+                    <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          ) : null}
           {p.notes ? <p className="whitespace-pre-wrap text-[14.5px]">{p.notes}</p> : null}
         </Panel>
         <ProspectActions id={p.id} tags={p.tags} replied={Boolean(p.replied_at)} unsubscribed={Boolean(p.unsubscribed_at)} inCampaign={Boolean(now)} />

@@ -27,6 +27,8 @@ export type IntakeFrom = {
   ref?: ProspectRef | null;
   /** Shown as their source when it isn't a visit to the site. */
   firstSource?: string;
+  /** Stage 76: an AI added them as a warm lead from this list, with its name as the campaign. */
+  warm?: { listId: string; listName: string };
   /** Added with an API key: nobody gets an email, now or later. */
   quiet?: boolean;
   /** Stage 67: they ticked the agreement to texts and emails on this form. */
@@ -81,7 +83,9 @@ export async function takeLead(admin: SupabaseClient, form: IntakeForm, from: In
       quiet: from.quiet,
       consent: from.consent,
       timeZone: from.timeZone,
-      touch: from.ref ? touchOf(from.ref) : from.firstSource ? { first_source: from.firstSource } : undefined,
+      touch: from.ref ? touchOf(from.ref) : from.firstSource ? { first_source: from.firstSource, ...(from.warm ? { utm_source: "list", utm_campaign: from.warm.listName } : {}) } : undefined,
+      listId: from.warm?.listId ?? from.ref?.listId,
+      warm: Boolean(from.warm),
     });
   } catch (err) {
     console.error("[automation] contact lead not captured:", err instanceof Error ? err.message : JSON.stringify(err));

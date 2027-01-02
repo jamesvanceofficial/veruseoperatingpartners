@@ -108,7 +108,7 @@ export async function POST(request: Request) {
       else {
         const { data: assessment, error } = await admin.from("assessments").select("org_id").eq("id", result.assessmentId).single();
         if (error) throw error;
-        lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, phone, visitId: body?.visitId, page: body?.page, answers: qualifying, reviewReason: repeat?.reviewReason, consent, touch: ref ? touchOf(ref) : undefined });
+        lead = await captureLead(admin, { orgId: assessment.org_id as string, origin: "quick_scan", fullName, email, companyName, phone, visitId: body?.visitId, page: body?.page, answers: qualifying, reviewReason: repeat?.reviewReason, consent, touch: ref ? touchOf(ref) : undefined, listId: ref?.listId });
       }
       await optInQuietly(admin, ref, lead);
     } catch (err) {

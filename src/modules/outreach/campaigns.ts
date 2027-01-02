@@ -51,42 +51,43 @@ export async function saveSteps(admin: SupabaseClient, campaignId: string, input
   }
 }
 
-/** Puts prospects in a campaign. Anyone who is in one already, has answered, or has become a lead or been stopped since, is left out, and counted by reason. */
+type Person = Pick<Prospect, "id" | "email" | "replied_at" | "opted_in_at" | "unsubscribed_at" | "bounced_at" | "complained_at">;
+const PERSON = "id, email, replied_at, opted_in_at, unsubscribed_at, bounced_at, complained_at";
+
+/** Puts prospects in a campaign. Nothing is sent by it. Anyone who is in one already, has answered, or has become a lead or been stopped since, is left out, and counted by reason. */
 export async function enroll(admin: SupabaseClient, campaignId: string, who: { prospectIds: string[] } | { listId: string }): Promise<{ added: number; left: Record<string, number> }> {
-  if (!(await getCampaign(admin, campaignId))) throw new OutreachError("That campaign is no longer there. Reload the page.");
-  const people: Prospect[] = [];
-  if ("listId" in who) {
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await admin.from("outreach_prospects").select("*").eq("list_id", who.listId).order("id", { ascending: true }).range(from, from + 999);
-      if (error) throw error;
-      people.push(...((data ?? []) as Prospect[]));
-      if ((data ?? []).length < 1000) break;
-    }
-  } else
-    for (let i = 0; i < who.prospectIds.length; i += 200) {
-      const { data, error } = await admin.from("outreach_prospects").select("*").in("id", who.prospectIds.slice(i, i + 200));
-      if (error) throw error;
-      people.push(...((data ?? []) as Prospect[]));
-    }
+  const campaign = (await getCampaign(admin, campaignId))?.campaign;
+  if (!campaign) throw new OutreachError("That campaign is no longer there. Reload the page.");
+  const listId = "listId" in who ? who.listId : null;
+  // Adding a list never sends by itself: starting, and starting again, stay the owner's click.
+  if (listId && campaign.status === "running") throw new OutreachError("That campaign is running, so its emails would start going out to this list at once. Pause it, add the list, then press Resume.");
+  if (listId) {
+    const { data: list, error: listError } = await admin.from("outreach_lists").select("archived_at").eq("id", listId).maybeSingle();
+    if (listError) throw listError;
+    if (!list || list.archived_at) throw new OutreachError(list ? "That list is archived. Bring it back first." : "That list is no longer there. Reload the page.");
+  }
+  const { data, error } = "listId" in who ? await admin.from("v_list_people").select(PERSON).eq("list_id", who.listId).order("id") : await admin.from("outreach_prospects").select(PERSON).in("id", who.prospectIds).order("id");
+  if (error) throw error;
+  const people = (data ?? []) as Person[];
   if (!people.length) throw new OutreachError("There is nobody to add.");
   const known = await knownAddresses(admin, people.map((p) => p.email));
   const left: Record<string, number> = {};
-  const skip = (why: string) => (left[why] = (left[why] ?? 0) + 1);
-  let added = 0;
-  for (const p of people) {
+  const skip = (why: string, n = 1) => n && (left[why] = (left[why] ?? 0) + n);
+  const ready = people.filter((p) => {
     const why = known.get(p.email);
     if (isDone(p)) skip("already answered or stopped");
     else if (why && why !== "prospect") skip("now a lead, client or contact, or on the stop list");
-    else {
-      const { error } = await admin.from("outreach_enrollments").insert({ campaign_id: campaignId, prospect_id: p.id });
-      if (error?.code === "23505") skip("already in a campaign, or was in this one before");
-      else if (error) throw error;
-      else {
-        added++;
-        await recordEvent(admin, p.id, campaignId, "enrolled");
-      }
-    }
+    else return true;
+    return false;
+  });
+  let added = 0;
+  for (let i = 0; i < ready.length; i += 500) {
+    const part = ready.slice(i, i + 500).map((p) => p.id);
+    const { data: n, error: addError } = await admin.rpc("fn_outreach_enroll", { p_campaign: campaignId, p_list: listId, p_prospects: part });
+    if (addError) throw addError;
+    added += Number(n);
   }
+  skip("already in a campaign, or was in this one before", ready.length - added);
   return { added, left };
 }
 

@@ -4,6 +4,7 @@ import { buttonClassName } from "@/shared/ui/buttonStyles";
 
 const TABS = [
   { key: "campaigns", label: "Campaigns", href: "/marketing/outreach" },
+  { key: "lists", label: "Lists", href: "/marketing/outreach/lists" },
   { key: "prospects", label: "Prospects", href: "/marketing/outreach/prospects" },
   { key: "import", label: "Import", href: "/marketing/outreach/import" },
 ] as const;

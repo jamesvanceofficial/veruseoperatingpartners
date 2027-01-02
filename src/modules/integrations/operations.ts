@@ -20,7 +20,9 @@ import type { ApiCaller, Permission } from "./apiKeys";
 import { businessTypeFrom } from "./mapping";
 import { addLead, addNote, addProspect, findCompany, RecordError } from "./records";
 
-export type Field = { type: "string" | "integer" | "array"; description: string; enum?: readonly string[]; minimum?: number; maximum?: number; maxLength?: number; items?: { type: "string" }; format?: string };
+export type Field = { type: "string" | "integer" | "array"; description: string; enum?: readonly string[]; minimum?: number; maximum?: number; maxLength?: number; items?: { type: "string" } | ItemSchema; /** The longest list. 50 if left out. */ maxItems?: number; format?: string };
+/** A list of records. Each one is checked by the operation, so one bad record never stops the others. */
+export type ItemSchema = { type: "object"; properties: Record<string, Field>; required?: string[]; additionalProperties: boolean };
 type Args = Record<string, unknown>;
 export type Operation = {
   name: string;
@@ -32,7 +34,7 @@ export type Operation = {
   path: string;
   fields: Record<string, Field>;
   required?: string[];
-  run: (admin: SupabaseClient, args: Args) => Promise<unknown>;
+  run: (admin: SupabaseClient, args: Args, caller: ApiCaller) => Promise<unknown>;
 };
 
 const ID: Field = { type: "string", format: "uuid", description: "The record's ID." };
@@ -49,7 +51,7 @@ const COLUMNS = {
   proposals: "id, org_id, opportunity_id, company_name, status, proposal_date, build_tier, build_price, deposit_amount, balance_amount, payment_terms, support_tier, support_price_label, valid_until, sent_at, accepted_at, declined_at, decline_reason, created_at",
   meetings: "id, org_id, opportunity_id, project_id, title, meeting_type, scheduled_at, duration_minutes, agenda, notes, decisions, follow_up_date, held_at, missed_at, cancelled_at, created_at",
   tasks: "id, org_id, project_id, title, description, status, priority, due_date, completed_at, notes, internal, created_at",
-  prospects: "id, email, first_name, last_name, title, company, phone, industry, employee_count, city, state, website, linkedin, notes, tags, list_id, lead_id, replied_at, opted_in_at, unsubscribed_at, bounced_at, complained_at, created_at",
+  prospects: "id, email, first_name, last_name, title, company, phone, industry, employee_count, city, state, website, linkedin, team_size, facebook, found_at, why_fit, notes, tags, lead_id, replied_at, opted_in_at, unsubscribed_at, bounced_at, complained_at, created_at",
 } as const;
 const TABLES = { companies: "organizations", contacts: "contacts", leads: "leads", pipeline: "opportunities", proposals: "proposals", meetings: "meetings", tasks: "tasks", prospects: "outreach_prospects" } as const;
 type Kind = keyof typeof COLUMNS;
@@ -227,6 +229,9 @@ export function argumentProblem(op: Pick<Operation, "fields" | "required">, args
     if (f.type === "integer") {
       if (!Number.isInteger(value)) return `"${key}" has to be a whole number.`;
       if ((f.minimum !== undefined && (value as number) < f.minimum) || (f.maximum !== undefined && (value as number) > f.maximum)) return `"${key}" has to be from ${f.minimum} to ${f.maximum}.`;
+    } else if (f.type === "array" && f.items?.type === "object") {
+      if (!Array.isArray(value) || !value.length || value.some((v) => !v || typeof v !== "object" || Array.isArray(v))) return `"${key}" has to be a list of records.`;
+      if (value.length > (f.maxItems ?? 50)) return `"${key}" can hold at most ${f.maxItems ?? 50} in one call. You sent ${value.length}. Split them over more calls.`;
     } else if (f.type === "array") {
       if (!Array.isArray(value) || value.length > 50 || value.some((v) => typeof v !== "string")) return `"${key}" has to be a list of up to 50 texts.`;
     } else {
@@ -247,7 +252,7 @@ export async function runOperation(admin: SupabaseClient, op: Operation, caller:
   if (!allowed(op, caller)) throw new RecordError("This key isn't allowed to do that.", 403);
   const problem = argumentProblem(op, args);
   if (problem) throw new RecordError(problem, 400);
-  const result = await op.run(admin, args);
+  const result = await op.run(admin, args, caller);
   if (op.permission !== "read") await audit(admin, { id: null, label: `API key: ${caller.name}` }, "Used a key to write", op.title, String((result as { id?: unknown })?.id ?? args.id ?? ""));
   return result;
 }
@@ -255,8 +260,8 @@ export async function runOperation(admin: SupabaseClient, op: Operation, caller:
 export const inputSchema = (op: Pick<Operation, "fields" | "required">) => ({ type: "object", properties: op.fields, required: op.required ?? [], additionalProperties: false });
 
 /** The operation behind a REST address, with the ID taken out of it. */
-export function matchRoute(method: string, segments: string[]): { op: Operation; id: string | null } | "wrong method" | null {
-  const fits = OPERATIONS.flatMap((op) => {
+export function matchRoute(method: string, segments: string[], operations: Operation[] = OPERATIONS): { op: Operation; id: string | null } | "wrong method" | null {
+  const fits = operations.flatMap((op) => {
     const parts = op.path.slice(1).split("/");
     if (parts.length !== segments.length || !parts.every((p, i) => p === "{id}" || p === segments[i])) return [];
     return [{ op, id: parts.includes("{id}") ? segments[parts.indexOf("{id}")] : null }];

@@ -23,6 +23,8 @@ export type Came = { campaign: string | null; /** The ad as a person would say i
 /** The campaign and ad behind a visit or lead, in names. null: the link named none. */
 export function cameFrom(t: { source: string | null | undefined; campaign: string | null | undefined; adSet: string | null | undefined; ad: string | null | undefined }, find: FindName): Came {
   if (t.source?.toLowerCase() === "outreach") return { campaign: t.campaign ? (find("outreach", t.campaign) ?? NOT_LOADED) : null, ad: null };
+  // Stage 76: a warm lead from an outreach list carries the list's own name.
+  if (t.source?.toLowerCase() === "list") return { campaign: t.campaign ?? null, ad: null };
   const ad = find("ad", t.ad);
   return { campaign: t.campaign ? (find("campaign", t.campaign) ?? NOT_LOADED) : null, ad: t.ad || t.adSet ? (find("ad_set", t.adSet) ?? (ad && shortAd(ad)) ?? NOT_LOADED) : null };
 }

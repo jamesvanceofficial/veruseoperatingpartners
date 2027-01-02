@@ -36,7 +36,7 @@ test("no cap: a read that stops early says why, in a comment that starts with \"
 
 test("no cap: a page of a list comes from readPage, with the true total", () => {
   const ranges = files.filter((f) => /\.range\(/.test(f.text)).map((f) => f.path).sort();
-  assert.deepEqual(ranges, ["src/modules/finance/rows.ts", "src/modules/integrations/operations.ts", "src/modules/outreach/campaigns.ts", "src/shared/paging.ts"], "use readPage() for a new list");
+  assert.deepEqual(ranges, ["src/modules/finance/rows.ts", "src/modules/integrations/ai/operations.ts", "src/modules/integrations/operations.ts", "src/shared/paging.ts"], "use readPage() for a new list");
   const uncounted = files.flatMap((f) => [...f.text.matchAll(/readPage(?:<[^(]*>)?\(\s*(?:async )?\(\)/g)].filter((m) => {
     const read = f.text.slice(m.index, m.index! + 900);
     // Some pages share their filters with their counts, in filtered().

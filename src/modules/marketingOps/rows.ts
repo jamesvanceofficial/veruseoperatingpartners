@@ -30,5 +30,17 @@ export function outreachRows(counts: Tally, catalog: Pick<Catalog, "find">): Row
   return [{ key: "outreach", name: "Outreach", status: null, counts: counts.outreach, children }];
 }
 
+/** Who an AI added as a warm lead, for the Campaigns screen. */
+export const warmRows = (counts: Tally): Row[] => (counts.warm.leads ? [{ key: "warm", name: "Warm leads from a list", status: null, counts: counts.warm }] : []);
+
+/** Outreach and warm leads by the list they came from and who built it. Together these rows count what outreachRows and warmRows count. */
+export function listRows(counts: Tally): Row[] {
+  const lists = [...counts.lists].map(([id, l]) => ({ key: `list:${id}`, name: `${l.name}, built by ${l.builder}`, href: `/marketing/outreach/lists/${id}`, status: null, counts: l.counts }));
+  return [
+    ...(lists.length ? [{ key: "lists", name: "Lists", status: null, counts: counts.listed, children: lists }] : []),
+    ...(counts.unlisted.visitors || counts.unlisted.leads ? [{ key: "unlisted", name: lists.length ? "Outreach, no list" : "Outreach", status: null, counts: counts.unlisted }] : []),
+  ];
+}
+
 /** Only the branches that brought in a lead. */
 export const withLeads = (rows: Row[]): Row[] => rows.filter((r) => r.counts.leads > 0).map((r) => (r.children ? fold({ ...r, children: withLeads(r.children) }) : r));

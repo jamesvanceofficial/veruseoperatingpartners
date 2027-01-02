@@ -53,6 +53,10 @@ export const IMPORT_FIELDS = [
   { key: "state", label: "State" },
   { key: "website", label: "Website" },
   { key: "linkedin", label: "LinkedIn" },
+  { key: "facebook", label: "Facebook page" },
+  { key: "team_size", label: "Team size" },
+  { key: "found_at", label: "Where they were found" },
+  { key: "why_fit", label: "Why they fit" },
 ] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number]["key"];
 /** Our field -> the column number it comes from. */
@@ -73,6 +77,10 @@ const KNOWN: Record<ImportField, string[]> = {
   state: ["state", "personstate", "companystate", "province", "region", "stateprovince"],
   website: ["website", "companywebsite", "websiteurl", "url", "domain", "companydomain"],
   linkedin: ["personlinkedinurl", "linkedin", "linkedinurl", "linkedinprofile", "personlinkedin", "contactlinkedinurl"],
+  facebook: ["facebook", "facebookurl", "facebookpage", "companyfacebookurl"],
+  team_size: ["teamsize"],
+  found_at: ["foundat", "foundon", "wherefound", "source", "sourceurl", "sourcelink"],
+  why_fit: ["whyfit", "whytheyfit", "reason", "fit"],
 };
 
 const plain = (header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, "");

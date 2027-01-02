@@ -46,8 +46,9 @@ export default async function ImportPage() {
             columns={[
               { key: "created_at", header: "When", sort: (i) => i.created_at, render: (i) => <LocalTime value={i.created_at} /> },
               { key: "source", header: "From", render: (i) => [SOURCES[i.source] ?? i.source, i.file_name].filter(Boolean).join(": ") },
-              { key: "list_id", header: "List", render: (i) => (i.list_id ? listName.get(i.list_id) : null) ?? "—" },
-              { key: "kept", header: "Kept", sort: (i) => i.kept, render: (i) => `${i.kept} of ${i.total}` },
+              { key: "list_id", header: "List", render: (i) => (i.list_id ? <Link href={`/marketing/outreach/lists/${i.list_id}`} className="text-link">{listName.get(i.list_id) ?? "Open the list"}</Link> : "—") },
+              { key: "kept", header: "New", sort: (i) => i.kept, render: (i) => `${i.kept} of ${i.total}` },
+              { key: "known", header: "Already known", sort: (i) => i.known },
               { key: "removed", header: "Left out", render: (i) => Object.entries(i.removed).map(([why, n]) => `${n} ${REMOVED_LABELS[why as RemovedReason]?.toLowerCase() ?? why}`).join("; ") || "—" },
             ]}
           />

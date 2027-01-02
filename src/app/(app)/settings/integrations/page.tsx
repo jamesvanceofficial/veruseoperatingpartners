@@ -3,7 +3,9 @@ import Link from "next/link";
 import { TWILIO_HOOK } from "@/modules/assistant/texts";
 import { callsNotReady, getCallSettings } from "@/modules/calls/calls";
 import { CallSettingsForm } from "@/modules/calls/ui/CallSettingsForm";
-import { KEY_PER_MINUTE, listApiKeys, PERMISSIONS } from "@/modules/integrations/apiKeys";
+import { KEY_PER_MINUTE, listApiKeys, PERMISSIONS, type Permission } from "@/modules/integrations/apiKeys";
+import { listAiConnections } from "@/modules/integrations/ai/connections";
+import { AiConnectionsPanel } from "@/modules/integrations/ai/AiConnectionsPanel";
 import { listAudit } from "@/modules/integrations/audit";
 import { listConnections } from "@/modules/integrations/connections";
 import { eventLabel } from "@/modules/integrations/events";
@@ -31,12 +33,15 @@ import { Table } from "@/shared/ui/Table";
 
 export const metadata: Metadata = { title: "Integrations | COMPASS", robots: { index: false } };
 
+const needs = (p: Permission) => (p === "lists" ? "" : PERMISSIONS[p]);
+
 const TABS = [
   { key: "connections", label: "Connections" },
   { key: "webhooks-out", label: "Webhooks out" },
   { key: "webhooks-in", label: "Webhooks in" },
   { key: "api-keys", label: "API keys" },
   { key: "mcp", label: "MCP" },
+  { key: "ai", label: "AI connections" },
 ] as const;
 
 /** Stage 64 — the owner only. Its tables have no database policy at all, so every read here is the server's, made after this check. */
@@ -58,7 +63,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           </Link>
         ))}
       </nav>
-      {tab === "connections" ? <Connections /> : tab === "webhooks-out" ? <WebhooksOut page={logPage} /> : tab === "webhooks-in" ? <WebhooksIn page={logPage} /> : tab === "api-keys" ? <ApiKeys /> : <Mcp />}
+      {tab === "connections" ? <Connections /> : tab === "webhooks-out" ? <WebhooksOut page={logPage} /> : tab === "webhooks-in" ? <WebhooksIn page={logPage} /> : tab === "api-keys" ? <ApiKeys /> : tab === "ai" ? <AiConnections /> : <Mcp />}
       <div id="history" />
       <Card className="flex flex-col gap-4">
         <Heading title="History" note="Every change, test and use of a key to write, latest first." />
@@ -203,12 +208,16 @@ async function ApiKeys() {
             { key: "path", header: "Request", render: (o) => <code className="whitespace-nowrap">{`${o.method} ${o.path}`}</code> },
             { key: "description", header: "What it does", render: (o) => o.description },
             { key: "fields", header: "Fields", render: (o) => <span className="break-words">{Object.keys(o.fields).filter((f) => f !== "id" || !o.path.includes("{id}")).map((f) => (o.required?.includes(f) ? `${f} (needed)` : f)).join(", ") || "—"}</span> },
-            { key: "permission", header: "Needs", sort: (o) => PERMISSIONS[o.permission], render: (o) => PERMISSIONS[o.permission] },
+            { key: "permission", header: "Needs", sort: (o) => needs(o.permission), render: (o) => needs(o.permission) },
           ]}
         />
       </Card>
     </>
   );
+}
+
+async function AiConnections() {
+  return <AiConnectionsPanel connections={await listAiConnections(createAdminClient())} />;
 }
 
 async function Mcp() {
@@ -236,7 +245,7 @@ async function Mcp() {
           <ul className="mt-2 flex flex-col gap-1.5 text-[14px]">
             {OPERATIONS.map((o) => (
               <li key={o.name}>
-                <code>{o.name}</code> <span className="text-[var(--muted)]">{o.description}{o.permission === "read" ? "" : ` Needs: ${PERMISSIONS[o.permission]}.`}</span>
+                <code>{o.name}</code> <span className="text-[var(--muted)]">{o.description}{o.permission === "read" ? "" : ` Needs: ${needs(o.permission)}.`}</span>
               </li>
             ))}
           </ul>

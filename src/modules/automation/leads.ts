@@ -49,6 +49,9 @@ export type Lead = {
   reviewed_at: string | null;
   /** Stage 64. Added with an API key: nothing is ever sent to them, or about them, automatically. */
   quiet?: boolean;
+  /** Stage 76. */
+  list_id?: string | null;
+  warm?: boolean;
   /** Stage 67. When they ticked the agreement to texts and emails. null: never, so they are never texted. */
   consent_at?: string | null;
   consent_page?: string | null;
@@ -87,7 +90,7 @@ export async function firstTouch(admin: SupabaseClient, visitId: string | null) 
 /** Records the lead for an organization one of the public forms just created. The CRM records themselves are only read. */
 export async function captureLead(
   admin: SupabaseClient,
-  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null; /** Where they came from, when we know it better than their first visit does. */ touch?: Partial<Record<"first_source" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content", string | null>>; quiet?: boolean; /** They ticked the agreement on this form. */ consent?: Consent | null; timeZone?: unknown }
+  input: { orgId: string; origin: Lead["origin"]; fullName: string; email: string; companyName: string; visitId: unknown; page: unknown; phone?: string; answers?: Answers; /** Set when staff must decide about them first. */ reviewReason?: string | null; /** Where they came from, when we know it better than their first visit does. */ touch?: Partial<Record<"first_source" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content", string | null>>; quiet?: boolean; /** They ticked the agreement on this form. */ consent?: Consent | null; timeZone?: unknown; /** Stage 76: the outreach list they came from. `warm`: an AI added them as a lead. */ listId?: string | null; warm?: boolean }
 ): Promise<Lead> {
   const answers = input.answers ?? NO_ANSWERS;
   const visitId = isUuid(input.visitId) ? input.visitId : null;
@@ -119,6 +122,8 @@ export async function captureLead(
       ...touch,
       ...(input.touch ? { utm_term: null, fbclid: null, ...input.touch } : {}),
       ...(input.quiet ? { quiet: true } : {}),
+      ...(input.listId ? { list_id: input.listId } : {}),
+      ...(input.warm ? { warm: true } : {}),
       ...consentColumns(input.consent),
       ...(isTimeZone(input.timeZone) ? { time_zone: input.timeZone } : {}),
       conversion_page: typeof input.page === "string" ? publicPath(input.page) : null,

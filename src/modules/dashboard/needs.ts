@@ -14,7 +14,7 @@ import { formatMoney } from "@/shared/format";
 import { formatPhone } from "@/shared/phone";
 import { countOf, mapPage, readPage, type Paged } from "@/shared/paging";
 
-export type NeedKind = "call" | "callback" | "reply" | "payment" | "ticket" | "followup" | "review" | "lead" | "proposal" | "task" | "unbilled" | "flag";
+export type NeedKind = "call" | "callback" | "reply" | "payment" | "ticket" | "followup" | "review" | "list" | "lead" | "proposal" | "task" | "unbilled" | "flag";
 export type NeedRow = { id: string; rank: number; kind: NeedKind; org_id: string | null; name: string; ref: string | null; at: string | null; extra: string | null; /** Leads and call backs only. */ phone?: string | null; score?: number | null; /** What hurts, in their words. */ hurts?: string | null };
 /** `line`: one sentence. `why`: the reason, in muted text, followed by `at` as a date and time. */
 export type Need = { id: string; /** Where it stands in the order: what moves money soonest comes first. */ rank: number; line: string; why: string; at?: string | null; /** None: there is nothing in COMPASS to open. */ button?: string; href?: string };
@@ -33,6 +33,12 @@ export function needWords(n: NeedRow): Need {
     case "ticket": return make(`${n.name}'s support request is late for a reply.`, `${n.extra}. An answer was due`, "Open the request", `/support-tickets/${n.ref}`, n.at);
     case "followup": return make(`A follow-up ${n.extra} to ${n.name} is waiting for your approval.`, "It was due", "Read and approve", page("follow-up"), n.at);
     case "review": return make(`${n.name} needs your review.`, "Nothing is sent to them until you decide. They came in", "Review", page("next"), n.at);
+    case "list": {
+      const [people, state] = (n.extra ?? "").split(":");
+      const [who, ...rest] = n.name.split(": ");
+      const count = `${Number(people).toLocaleString("en-US")} ${people === "1" ? "person" : "people"}`;
+      return make(state === "more" ? `${who} added people to the list ${rest.join(": ")}, ${count} now.` : `New list from ${who}: ${rest.join(": ")}, ${count}.`, "Nothing is sent to them until you decide. Last added", "Review list", `/marketing/outreach/lists/${n.ref}`, n.at);
+    }
     case "lead": return make(`Call ${n.name}.`, n.extra === "2" ? `${hurts}They finished the assessment${n.score === null || n.score === undefined ? "" : ` with ${n.score} of 100`} and have no call booked. They came in` : `${hurts}A new lead with no call booked. They came in`, call, page("script"), n.at);
     case "proposal": return make(`${n.name} opened the proposal and hasn't answered.`, "They last opened it", "Follow up", page("script"), n.at);
     case "task": return make(`Finish the task: ${n.name}`, n.extra === "late" ? "It is overdue." : "It is due today.", "Open the task", `/tasks/${n.ref}/edit`);

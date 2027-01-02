@@ -2837,6 +2837,38 @@ lead already is only noted on their page.
 *Entry video*: put `entry.mp4`, `entry.webm` and `entry.jpg` in `public/videos/hero/` and deploy: Home plays it behind the headline and the
 form in place of the compass. Without both videos the hero stays as it is.
 
+## Outreach lists and AI connections (Stage 76)
+
+There was no Stage 75 commit (no Partners page). Supersedes Stage 64 where it says a prospect has one list, and that
+`OPERATIONS` is the only list behind the API and the MCP tools.
+
+*Lists* (`outreach/lists.ts`, `/marketing/outreach/lists`): people are on lists through `outreach_list_members`;
+`outreach_prospects.list_id` is unused. Someone COMPASS has already joins a list without a second record: only blanks are
+filled in (`fn_outreach_fill`), and for an AI only where they were found and why they fit. `addPeople()` in `importer.ts`
+is the only way in. Adding a list to a campaign never sends: `enroll()` refuses a running one until it is paused.
+Merging moves members, enrollments and leads together (`fn_list_merge`) and archives the emptied list.
+
+*Where a lead came from*: `leads.list_id`, set when the lead is made (from `ProspectRef.listId`, or a warm lead).
+`fn_list_line()` is the one sentence, used by `v_businesses.from_list` and `v_timeline`. `utm_source = 'list'` is a warm
+lead, never an ad.
+
+*Results*: `listResults()` (`fn_list_results`) is the one source for every screen. Money comes from `loadFinance()`, for the
+owner only; an AI never gets it.
+
+*AI connections* (`integrations/ai/`, `/settings/integrations/ai/[id]`, owner only): a connection's key is an ordinary API
+key with `connection_id` and the permission `lists`. `AI_OPERATIONS` is everything it can do; the API, MCP tools, the post
+address (`/api/hooks/ai`) and the instructions are all made from it. Nothing in it may send, launch, delete, export, or read
+leads, clients, money or other connections, and every one checks that the list is the connection's own. Anything else is
+refused in words and logged (`ai_calls`). A refusal never says that someone is a lead or a client. The switch and limits are
+read on every call. "May also add warm leads" is off by default; such a lead is `quiet` unless proof of agreement came with
+it (`readAgreement()`).
+
+*Instructions* (`guide.ts`): screen, clipboard and PDF (`pdf.ts`, no library) from the same blocks. Never give it a key.
+
+*Review*: `outreach_lists.ai_added_at` after `reviewed_at` puts the list in Do next.
+
+*Tests*: `integrations/ai/ai.test.ts`; `shared/flows.lists.ts`, run by `flows.db.test.ts`.
+
 ## Migrations rule
 
 **Every schema change lands as a numbered SQL file under
@@ -3396,5 +3428,8 @@ other table below is still staff-write-only, no exceptions.
 - Stage 74, migration `0081`: `form_starts` (**staff-only read, no write policy**; its `token` can't be read by any login, so name the
   columns), three more steps in `funnel_events`, and new versions of `v_businesses` (place `started`, `hurts`, `started_at`), `v_timeline`,
   `v_needs`, `fn_today`, `fn_followup_outlook` and `fn_marketing_report`.
+- Stage 76, migration `0082`: `ai_connections`, `ai_calls`, `ai_connection_days`, `outreach_list_members` (**staff-only read, no write
+  policy**), the builder and review columns on `outreach_lists`, more fields on `outreach_prospects`, `outreach_enrollments.list_id`,
+  `leads.list_id`/`warm`, `api_keys.connection_id`, and new versions of `v_businesses`, `v_timeline`, `v_needs` and `fn_marketing_report`.
 - Storage bucket `brand` (public): holds an old uploaded logo, unused since
   Stage 58.

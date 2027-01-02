@@ -24,7 +24,7 @@ const HEAD = "First Name,Last Name,Title,Company Name,Email,Work Direct Phone,In
 test("import: an Apollo export matches by itself", () => {
   const [headers, ...rows] = parseCsv(`\uFEFF${HEAD}\r\nPat,Example,Owner,"Acme, Inc.",Pat@Acme.com,'+1 555 0100,construction,"1,200",Dayton,Ohio,http://acme.com,http://linkedin.com/in/pat\r\n\r\n`);
   assert.equal(rows.length, 1);
-  assert.deepEqual(toProspect(rowToProspect(rows[0], matchColumns(headers))), { email: "pat@acme.com", first_name: "Pat", last_name: "Example", title: "Owner", company: "Acme, Inc.", phone: "+1 555 0100", industry: "construction", employee_count: 1200, city: "Dayton", state: "Ohio", website: "http://acme.com", linkedin: "http://linkedin.com/in/pat" });
+  assert.deepEqual(toProspect(rowToProspect(rows[0], matchColumns(headers))), { email: "pat@acme.com", first_name: "Pat", last_name: "Example", title: "Owner", company: "Acme, Inc.", phone: "+1 555 0100", industry: "construction", employee_count: 1200, city: "Dayton", state: "Ohio", website: "http://acme.com", linkedin: "http://linkedin.com/in/pat", facebook: null, team_size: null, found_at: null, why_fit: null, extra: {} });
 });
 
 test("import: other files are mapped by hand, and odd ones still read", () => {
@@ -66,6 +66,21 @@ test("import: saves who stays, asks DNS only about them, and keeps a domain that
   assert.equal(tables.outreach_lists[0].name, "My list");
   assert.equal(tables.outreach_events.length, 2);
   assert.equal(new Set(tables.outreach_prospects.flatMap((p) => [p.link_token, p.stop_token])).size, 4, "every link is its own");
+});
+
+test("import: someone we have already joins the list without a second record, and the list says who built it", async () => {
+  const filled: Row[] = [];
+  const { db, tables } = testDb({ outreach_prospects: [{ id: "old", email: "old@acme.com", first_name: "Pat" }], profiles: [{ id: "u", full_name: "James Vance" }] }, (name, a) => (name === "fn_outreach_known" ? [{ email: "old@acme.com", why: "prospect" }, { email: "gone@acme.com", why: "stopped" }] : (filled.push(...((a.p_people as Row[]) ?? [])), 1)));
+  const people = ["old@acme.com", "new@acme.com", "gone@acme.com"].map((email) => toProspect({ email }));
+  const s = await importProspects(db, people, { source: "apollo", listName: "A", by: "u" }, async () => "yes");
+  assert.deepEqual([s.kept, s.known, s.removed], [1, 1, { stopped: 1 }]);
+  assert.equal(tables.outreach_prospects.length, 2);
+  assert.deepEqual(tables.outreach_list_members.map((m) => [m.prospect_id === "old", m.was_known]).sort(), [[false, false], [true, true]]);
+  assert.deepEqual(filled.map((f) => f.email), ["old@acme.com"]);
+  assert.deepEqual([tables.outreach_lists[0].built_by, tables.outreach_lists[0].built_by_name], ["apollo", "James"]);
+  await importProspects(db, people, { source: "csv", listName: "B" }, async () => "yes");
+  assert.equal(tables.outreach_lists.length, 2, "the same person on two lists, still stored once");
+  assert.equal(tables.outreach_prospects.length, 2);
 });
 
 test("merge fields: filled in, with safe words when something is missing or isn't a name", () => {
@@ -132,6 +147,14 @@ const SETTINGS = { id: 1, daily_start: 10, weekly_step: 5, daily_max: 30, bounce
 const steps = (campaign: string): Row[] => [0, 3, 7].map((day, i) => ({ id: `${campaign}-s${i + 1}`, campaign_id: campaign, number: i + 1, day_offset: day, subject: `Subject ${i + 1}`, body: "Hi {{first_name}}, {{link}}" }));
 const person = (id: string, email = `${id}@acme.com`): Row => ({ id, email, first_name: "Pat", last_name: "Example", company: "Acme", phone: null, tags: [], lead_id: null, replied_at: null, opted_in_at: null, unsubscribed_at: null, bounced_at: null, complained_at: null, ...prospectTokens() });
 
+/** What fn_outreach_enroll does: anyone in a campaign already is passed over. */
+let inCampaign: Row[] = [];
+function enrollIn(_people: Row[], a: Row): number {
+  const fresh = (a.p_prospects as string[]).filter((id) => !inCampaign.some((e) => e.prospect_id === id));
+  inCampaign.push(...fresh.map((id) => ({ id: `n-${id}`, campaign_id: a.p_campaign, prospect_id: id, list_id: a.p_list, status: "active", next_step: 1, next_at: "2026-01-01T00:00:00.000Z", first_sent_at: null, created_at: "2026-01-01T00:00:00.000Z" })));
+  return fresh.length;
+}
+
 function world(o: { status?: string; people?: Row[]; known?: Record<string, RemovedReason> } = {}) {
   const people = o.people ?? [person("p1")];
   return testDb(
@@ -143,7 +166,7 @@ function world(o: { status?: string; people?: Row[]; known?: Record<string, Remo
       outreach_enrollments: people.map((p, i) => ({ id: `e${i + 1}`, campaign_id: "c1", prospect_id: p.id, status: "active", next_step: 1, next_at: "2026-01-01T00:00:00.000Z", first_sent_at: null, created_at: "2026-01-01T00:00:00.000Z" })),
       outreach_messages: [], outreach_events: [], email_stops: [], profiles: [{ id: "o", role: "verus_admin", email: "owner@example.com", created_at: "2026-01-01" }],
     },
-    (name, a) => (name === "fn_outreach_known" ? (a.p_emails as string[]).flatMap((email) => [{ email, why: o.known?.[email] ?? "prospect" }]) : null)
+    (name, a) => (name === "fn_outreach_enroll" ? enrollIn(people, a) : name === "fn_outreach_known" ? (a.p_emails as string[]).flatMap((email) => [{ email, why: o.known?.[email] ?? "prospect" }]) : null)
   );
 }
 function fakeProvider(fail = false): { provider: OutreachProvider; mail: OutreachMail[] } {
@@ -317,7 +340,7 @@ test("an email that isn't accepted is tried three times, as the same email, then
 
 test("one campaign at a time; taking someone out before any email leaves no trace in it", async () => {
   const { db, tables } = world({ people: [person("p1"), { ...person("p2"), unsubscribed_at: "2027-01-01" }], known: {} });
-  tables.outreach_enrollments = [];
+  tables.outreach_enrollments = inCampaign = [];
   assert.deepEqual(await enroll(db, "c1", { prospectIds: ["p1", "p2"] }), { added: 1, left: { "already answered or stopped": 1 } });
   assert.equal((await enroll(db, "c1", { prospectIds: ["p1"] })).added, 0);
   await takeOut(db, "p1");

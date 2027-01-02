@@ -16,7 +16,7 @@ export function ProspectBulk({ campaigns, lists, children }: { campaigns: { id: 
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ?? "";
-        void run<EnrollResult & { changed: number }>(action, "POST", "/api/outreach/prospects", { action, ids: form.getAll("prospect"), campaign: form.get("campaign"), tag: form.get("tag"), list: form.get("list") }, (r) => (action === "campaign" ? enrollText(r) : `${r.changed} changed.`));
+        void run<EnrollResult & { changed: number }>(action, "POST", "/api/outreach/prospects", { action, ids: form.getAll("prospect"), campaign: form.get("campaign"), tag: form.get("tag"), list: form.get("list") }, (r) => (action === "campaign" ? enrollText(r) : action === "list" ? `${r.changed} on the list now.` : `${r.changed} changed.`));
       }}
     >
       <fieldset className="glass-panel flex flex-col gap-4 p-5">
@@ -61,7 +61,7 @@ export function ProspectBulk({ campaigns, lists, children }: { campaigns: { id: 
               </FormField>
             </div>
             <Button type="submit" value="list" loading={busy === "list"} disabled={busy !== null}>
-              Move
+              Add to list
             </Button>
           </div>
         </div>

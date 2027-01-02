@@ -35,7 +35,7 @@ export function ImportForm({ lists }: { lists: string[] }) {
     <Card className="flex flex-col gap-5">
       <div>
         <h2 className="text-[18px] font-semibold">From a CSV file</h2>
-        <p className="max-w-[80ch] text-[14px] text-[var(--muted)]">An Apollo export is matched by itself. For any other file, check the columns below. Duplicates, bad or shared addresses, and anyone who is already a lead, client or contact, disqualified or on the stop list are left out.</p>
+        <p className="max-w-[80ch] text-[14px] text-[var(--muted)]">An Apollo export is matched by itself. For any other file, check the columns below. People COMPASS knows already join the list without a second record. Duplicates, bad or shared addresses, and anyone who is already a lead, client or contact, disqualified or on the stop list are left out.</p>
       </div>
       <FormField label="File" htmlFor="import-file">
         <input id="import-file" type="file" accept=".csv,text/csv" className="text-[14px] file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-[var(--hairline)] file:bg-transparent file:px-4 file:font-semibold file:text-[var(--text)]" onChange={(e) => choose(e.target.files?.[0])} />

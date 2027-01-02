@@ -31,7 +31,6 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
   const filtered = Boolean(f.q || f.list || f.tag || f.campaign || f.state);
   const { page, ...keep } = f;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const listName = new Map(lists.map((l) => [l.id, l.name]));
   const filters = [
     { name: "list", label: "List", value: f.list, options: lists.map((l) => [l.id, l.name]) },
     { name: "tag", label: "Tag", value: f.tag, options: tags.map((t) => [t, t]) },
@@ -76,7 +75,7 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
               { key: "company", header: "Company", sort: (p) => p.company, render: (p) => p.company ?? "—" },
               { key: "email", header: "Email", sort: (p) => p.email, render: (p) => <span className="break-all">{p.email}</span> },
               { key: "place", header: "Place", sort: (p) => p.state, render: (p) => [p.city, p.state].filter(Boolean).join(", ") || "—" },
-              { key: "list", header: "List", sort: (p) => listName.get(p.list_id ?? "") ?? null, render: (p) => listName.get(p.list_id ?? "") ?? "—" },
+              { key: "list", header: "Lists", sort: (p) => p.lists[0] ?? null, render: (p) => p.lists.join(", ") || "—" },
               { key: "tags", header: "Tags", render: (p) => p.tags.join(", ") || "—" },
               { key: "status", header: "Status", sort: (p) => prospectStatus(p, p.campaign).label, render: (p) => { const s = prospectStatus(p, p.campaign); return <Badge tone={s.tone}>{s.label}</Badge>; } },
             ]}

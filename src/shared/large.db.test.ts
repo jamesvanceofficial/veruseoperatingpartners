@@ -27,6 +27,9 @@ import { listOrganizations, listOrgOptions } from "@/modules/organizations/data"
 import { listEvents } from "@/modules/organizations/timeline";
 import { getFigures } from "@/modules/outreach/campaigns";
 import { listProspects } from "@/modules/outreach/data";
+import { listAiCalls } from "@/modules/integrations/ai/connections";
+import { getList, listOutreachLists, listPeople } from "@/modules/outreach/lists";
+import { listResults } from "@/modules/outreach/results";
 import { listProjects } from "@/modules/projects/data";
 import { listProposals } from "@/modules/proposals/data";
 import { listStripeSubscriptions, listSyncRuns } from "@/modules/stripe/data";
@@ -50,6 +53,8 @@ const count = async (table: string, narrow: (q: any) => any = (q) => q): Promise
 };
 
 type List = [name: string, read: (page: number) => Promise<{ rows: unknown[]; total: number }>, truth: () => Promise<number>, keyOf?: string];
+/** From scripts/large-data.sql. */
+const [LIST, AI] = ["9d5da4f3-1edd-c5ee-a1c1-222da1d7ff12", "4921c0e2-d1f6-005a-be1f-9ec2e2041909"];
 const LISTS: List[] = [
   ["pipeline", (page) => listBusinesses(db, { page, place: "all" }), () => count("v_businesses", (q) => q.not("step", "is", null).eq("is_demo", false)), "org_id"],
   ["clients", (page) => listOrganizations(db, { page }), () => count("organizations")],
@@ -64,6 +69,9 @@ const LISTS: List[] = [
   ["billing", (page) => listBilling(db, { page }, true), () => count("v_billing", (q) => q.eq("is_demo", false)), "org_id"],
   ["conversations", (page) => listThreads(db, { view: "all", page }), () => count("v_threads"), "thread_key"],
   ["prospects", (page) => listProspects(db, { q: "", list: "", tag: "", campaign: "", state: "", page }, []), () => count("outreach_prospects")],
+  ["lists", (page) => listOutreachLists(db, { page }), () => count("outreach_lists")],
+  ["people on a list", (page) => listPeople(db, LIST, { page }), () => count("outreach_list_members", (q) => q.eq("list_id", LIST))],
+  ["an AI's log", (page) => listAiCalls(db, AI, page), () => count("ai_calls")],
   ["messages waiting for approval", (page) => listWaiting(db, page), () => count("followup_messages", (q) => q.eq("state", "waiting"))],
   ["needs you today", (page) => listNeeds(db, page), () => count("v_needs")],
   ["change history", (page) => listAudit(db, page), () => count("integration_audit")],
@@ -71,6 +79,15 @@ const LISTS: List[] = [
   ["webhook calls in", (page) => listCalls(db, page), () => count("inbound_calls")],
   ["Stripe syncs", (page) => listSyncRuns(db, page), () => count("stripe_sync_runs")],
 ];
+
+test("large: a list of 3,412 people is whole: on its page, in its file, in its results, and for its AI", { skip }, async () => {
+  const [list, every, r] = await Promise.all([getList(db, LIST), listPeople(db, LIST, {}), listResults(db, false)]);
+  assert.deepEqual([list!.people, list!.known, list!.new], [3412, 682, 2730]);
+  assert.equal(new Set(every.rows.map((p) => p.id)).size, 3412);
+  assert.equal(r.lists.length, await count("outreach_lists"));
+  assert.equal(r.lists.find((l) => l.id === LIST)!.people, 3412);
+  assert.equal((await listPeople(db, LIST, { q: "x3412@example" })).total, 1);
+});
 
 test("large: every list shows the true total and reaches the last record", { skip, concurrency: 4 }, async (t) => {
   await Promise.all(LISTS.map(([name, read, truth, keyOf = "id"]) => t.test(name, async () => {
